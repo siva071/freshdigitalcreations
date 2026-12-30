@@ -24,6 +24,35 @@ function loadAnalytics() {
 }
 loadAnalytics()
 
+const SEO = {
+  '/': ['FlyMyCart | International and Domestic Courier', 'Book courier services, compare quote options and track shipments with FlyMyCart.'],
+  '/shipping_rate': ['Shipping Rate Calculator | FlyMyCart', 'Calculate international courier shipping rates and review package details.'],
+  '/domestic-quote': ['Domestic Courier Quote | FlyMyCart', 'Get domestic courier quote options for deliveries across India.'],
+  '/shopza': ['Shopza | Shop and Ship from India', 'Explore Shopza products and shopping options delivered from India.'],
+  '/offers': ['Courier Offers | FlyMyCart', 'View available courier and shopping offers.'],
+  '/social': ['Blog and Updates | FlyMyCart', 'Read FlyMyCart shipping guides, updates and customer stories.'],
+  '/track': ['Track Your Shipment | FlyMyCart', 'Track your FlyMyCart shipment by AWB number.'],
+  '/signin': ['Sign In | FlyMyCart', 'Sign in to your FlyMyCart customer account.'],
+  '/signup': ['Sign Up | FlyMyCart', 'Create a FlyMyCart customer account.'],
+  '/vendor': ['Vendor Registration | FlyMyCart', 'Apply to become a FlyMyCart vendor.'],
+  '/profile': ['My Account | FlyMyCart', 'Manage your bookings, orders and courier account details.'],
+  '/terms': ['Terms and Conditions | FlyMyCart', 'Read the FlyMyCart terms and conditions.'],
+  '/privacy': ['Privacy Policy | FlyMyCart', 'Read the FlyMyCart privacy policy.'],
+}
+
+function PageSeo() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    const [title, description] = SEO[pathname] || ['FlyMyCart', 'International and domestic courier services and shipment tracking.']
+    document.title = title
+    const descriptionMeta = document.querySelector('meta[name="description"]')
+    if (descriptionMeta) descriptionMeta.setAttribute('content', description)
+    const canonical = document.querySelector('link[rel="canonical"]')
+    if (canonical) canonical.setAttribute('href', `https://flymycart-clone.vercel.app${pathname}`)
+  }, [pathname])
+  return null
+}
+
 function ScrollTop() {
   const { pathname } = useLocation()
   useEffect(() => {
@@ -33,7 +62,7 @@ function ScrollTop() {
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode><BrowserRouter><ScrollTop/><Header/>
+  <React.StrictMode><BrowserRouter><PageSeo/><ScrollTop/><Header/>
     <Routes>
       <Route path="/" element={<HomePage/>}/>
       <Route path="/shipping_rate" element={<RatePage/>}/>
