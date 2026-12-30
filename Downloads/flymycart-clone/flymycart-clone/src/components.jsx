@@ -17,40 +17,49 @@ export const Fade = ({ children, delay = 0, className }) => (
 
 export function Header() {
   const [open, setOpen] = useState(false)
-  const nav = [['Home','/'],['Shipping Rate','/shipping_rate'],['Shopza','/shopza'],['Services','/#services'],['Offers','/offers'],['Blog','/social']]
+  const [servicesOpen, setServicesOpen] = useState(false)
+  const nav = [['Home','/'],['Shipping Rate','/shipping_rate'],['Shopza','/shopza'],['Offers','/offers'],['Blog','/social']]
   return (
     <header className="sticky top-0 z-50 shadow-md">
+      <div className="bg-amber-400 text-navy text-center text-xs sm:text-sm font-extrabold px-3 py-1.5">
+        Demo site - features and rates are not live
+      </div>
       <div className="bg-navy text-white text-[13px]">
         <div className="max-w-7xl mx-auto px-4 py-2 flex flex-wrap gap-x-5 gap-y-1 items-center justify-between">
-          <div className="flex gap-5 flex-wrap"><span className="font-semibold">International &amp; Domestic Courier</span><span className="hidden sm:inline">Ship to 240+ Countries</span><span className="hidden md:inline">Trusted by 15,000+ Customers</span></div>
+          <div className="flex gap-5 flex-wrap"><span className="font-semibold">International &amp; Domestic Courier</span></div>
           <div className="flex gap-4 items-center">
             <a className="flex items-center gap-1 font-bold" href={`tel:${PHONE.replace(/\s/g,'')}`}><Phone size={14}/>{PHONE}</a>
-            <a className="hidden sm:flex items-center gap-1 text-green-300 font-semibold" href={waLink()} target="_blank" rel="noreferrer"><MessageCircle size={14}/>Chat on WhatsApp</a>
             <Link to="/track" className="hidden md:inline">Help &amp; Support</Link>
-            <Link to="/vendor" className="hidden md:inline">Vendor Login</Link>
-            <span className="hidden md:flex items-center gap-1"><Globe size={14}/>English<ChevronDown size={12}/></span>
           </div>
         </div>
       </div>
       <div className="bg-white">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-3">
-            <img src="/images/logo.webp" alt="Fly My Cart International Courier" className="h-11 w-auto rounded-lg bg-navy object-contain" fetchPriority="high" />
-            <span className="leading-tight"><b className="text-navy text-lg block">Fly My Cart</b><span className="text-xs text-slate-500 font-semibold">INTERNATIONAL COURIER</span></span>
+          <Link to="/" className="shrink-0" aria-label="Home">
+            <img src="/images/logo.webp" alt="Company logo" className="h-11 w-auto max-w-[180px] object-contain" fetchPriority="high" />
           </Link>
           <nav className="hidden lg:flex gap-7 font-semibold text-navy">
             {nav.map(([t, to]) => <NavLink key={t} to={to} className={({isActive}) => isActive ? 'text-brand' : 'hover:text-brand'}>{t}</NavLink>)}
+            <div className="relative">
+              <button type="button" className="flex items-center gap-1 hover:text-brand" aria-expanded={servicesOpen} onClick={() => setServicesOpen(v => !v)}>Services<ChevronDown size={14}/></button>
+              {servicesOpen && <div className="absolute right-0 mt-3 w-64 rounded-2xl border bg-white p-2 shadow-xl">
+                <Link to="/shipping_rate" onClick={() => setServicesOpen(false)} className="block rounded-xl px-4 py-3 hover:bg-slate-50">International Courier</Link>
+                <Link to="/domestic-quote" onClick={() => setServicesOpen(false)} className="block rounded-xl px-4 py-3 hover:bg-slate-50">Domestic Courier</Link>
+                <Link to="/shopza" onClick={() => setServicesOpen(false)} className="block rounded-xl px-4 py-3 hover:bg-slate-50">Shopping &amp; Shopza</Link>
+              </div>}
+            </div>
           </nav>
           <div className="hidden lg:flex gap-3">
-            <Link to="/signin" className="btn border-2 border-navy text-navy !py-2">Sign In</Link>
-            <Link to="/signup" className="btn bg-sun text-navy !py-2">Sign Up</Link>
+            <span className="btn border-2 border-slate-300 text-slate-400 !py-2 cursor-not-allowed" title="Sign-ups are disabled until launch">Sign In</span>
+            <span className="btn bg-slate-300 text-slate-500 !py-2 cursor-not-allowed" title="Sign-ups are disabled until launch">Sign Up</span>
           </div>
           <button className="lg:hidden" aria-label="Open menu" onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
         </div>
         {open && <nav className="lg:hidden px-4 pb-4 flex flex-col gap-3 font-semibold text-navy">
           {nav.map(([t,to]) => <Link key={t} to={to} onClick={() => setOpen(false)}>{t}</Link>)}
-          <Link to="/signin" onClick={() => setOpen(false)}>Sign In</Link>
-          <Link to="/signup" onClick={() => setOpen(false)}>Sign Up</Link>
+          <Link to="/shipping_rate" onClick={() => setOpen(false)}>International Courier</Link>
+          <Link to="/domestic-quote" onClick={() => setOpen(false)}>Domestic Courier</Link>
+          <span className="text-slate-400">Sign In / Sign Up disabled until launch</span>
         </nav>}
       </div>
     </header>
@@ -113,8 +122,8 @@ export function Footer() {
 
 export function WhatsAppFloat() {
   return <a href={waLink()} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp"
-    className="fixed bottom-5 right-5 z-50 bg-wa text-white rounded-full shadow-2xl px-5 py-3.5 flex items-center gap-2 font-extrabold hover:scale-105 transition">
-    <MessageCircle/> WhatsApp</a>
+    className="fixed bottom-4 right-4 z-50 bg-wa text-white rounded-full shadow-lg p-3 sm:px-4 sm:py-3 flex items-center justify-center gap-2 font-extrabold">
+    <MessageCircle size={18}/><span className="hidden sm:inline text-sm">WhatsApp</span></a>
 }
 
 export function QuoteWidget({ compact = false }) {
