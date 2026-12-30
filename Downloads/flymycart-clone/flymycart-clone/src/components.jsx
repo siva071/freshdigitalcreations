@@ -50,8 +50,8 @@ export function Header() {
             </div>
           </nav>
           <div className="hidden lg:flex gap-3">
-            <span className="btn border-2 border-slate-300 text-slate-400 !py-2 cursor-not-allowed" title="Sign-ups are disabled until launch">Sign In</span>
-            <span className="btn bg-slate-300 text-slate-500 !py-2 cursor-not-allowed" title="Sign-ups are disabled until launch">Sign Up</span>
+            <Link to="/signin" className="btn border-2 border-navy text-navy !py-2">Sign In</Link>
+            <Link to="/signup" className="btn bg-sun text-navy !py-2">Sign Up</Link>
           </div>
           <button className="lg:hidden" aria-label="Open menu" onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
         </div>
@@ -59,7 +59,8 @@ export function Header() {
           {nav.map(([t,to]) => <Link key={t} to={to} onClick={() => setOpen(false)}>{t}</Link>)}
           <Link to="/shipping_rate" onClick={() => setOpen(false)}>International Courier</Link>
           <Link to="/domestic-quote" onClick={() => setOpen(false)}>Domestic Courier</Link>
-          <span className="text-slate-400">Sign In / Sign Up disabled until launch</span>
+          <Link to="/signin" onClick={() => setOpen(false)}>Sign In</Link>
+          <Link to="/signup" onClick={() => setOpen(false)}>Sign Up</Link>
         </nav>}
       </div>
     </header>

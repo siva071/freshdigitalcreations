@@ -481,8 +481,31 @@ export function SignInPage() {
     </form></AuthShell>
 }
 export function SignUpPage() {
-  return <AuthShell title="Sign Up" sub="Registration is disabled until launch">
-    <p className="text-sm font-semibold text-amber-700 bg-amber-50 rounded-xl p-4 text-center">Sign-ups are unavailable while this demo site is prepared for launch.</p>
+  const [form, setForm] = useState({ name:'', email:'', phone:'', password:'' })
+  const [err, setErr] = useState('')
+  const navigate = useNavigate()
+  const set = key => event => setForm({ ...form, [key]: event.target.value })
+  const submit = async event => {
+    event.preventDefault()
+    setErr('')
+    try {
+      const response = await api('/api/auth/signup', { method:'POST', body: form })
+      setToken(response.access_token)
+      navigate('/profile')
+    } catch (error) {
+      setErr(error.message)
+    }
+  }
+  return <AuthShell title="Sign Up" sub="Create your FlyMyCart account">
+    <form onSubmit={submit} className="space-y-4">
+      <input className="input" required placeholder="Full name" value={form.name} onChange={set('name')}/>
+      <input className="input" type="email" required placeholder="Email address" value={form.email} onChange={set('email')}/>
+      <input className="input" required pattern="[6-9][0-9]{9}" placeholder="10-digit mobile number" value={form.phone} onChange={set('phone')}/>
+      <input className="input" type="password" required minLength={6} placeholder="Create password" value={form.password} onChange={set('password')}/>
+      <ErrBox msg={err}/>
+      <button className="btn bg-sun text-navy w-full">Create Account</button>
+      <p className="text-center text-sm">Already have an account? <Link className="text-brand font-bold" to="/signin">Sign In</Link></p>
+    </form>
   </AuthShell>
 }
 export function VendorPage() {
