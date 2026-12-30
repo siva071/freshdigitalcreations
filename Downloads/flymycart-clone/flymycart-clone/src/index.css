@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;color:#0b1633;background:#fff}
+.input{@apply w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 bg-white}
+.btn{@apply inline-flex items-center justify-center gap-2 rounded-full font-bold px-6 py-3 transition hover:-translate-y-0.5}
+.card{@apply bg-white rounded-3xl shadow-lg shadow-slate-200/70 border border-slate-100}
+.no-scrollbar::-webkit-scrollbar{display:none}
