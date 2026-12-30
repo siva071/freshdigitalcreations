@@ -82,7 +82,7 @@ export function Footer() {
         <div><h4 className="text-white font-extrabold mb-4">Quick Links</h4>
           <ul className="space-y-2 text-sm">
             <li><Link to="/shipping_rate">Get Quote</Link></li><li><Link to="/track">Track Shipment</Link></li>
-            <li><Link to="/profile">My Account</Link></li><li><Link to="/terms">Terms &amp; Conditions</Link></li><li><Link to="/privacy">Privacy Policy</Link></li>
+            <li><Link to="/profile">My Account</Link></li><li><Link to="/blog">Courier Guides (Blog)</Link></li><li><Link to="/courier-from-bangalore-to-usa">Courier Bangalore to USA</Link></li><li><Link to="/courier-from-bangalore-to-uae">Courier Bangalore to UAE</Link></li><li><Link to="/terms">Terms &amp; Conditions</Link></li><li><Link to="/privacy">Privacy Policy</Link></li>
           </ul></div>
         <div><h4 className="text-white font-extrabold mb-4">Services</h4>
           <ul className="space-y-2 text-sm">

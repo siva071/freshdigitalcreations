@@ -6,6 +6,9 @@ import { Capacitor } from '@capacitor/core'
 import './index.css'
 import { Header, Footer, WhatsAppFloat } from './components.jsx'
 import { HomePage, RatePage, ShopzaPage, OffersPage, SocialPage, TrackPage, SignInPage, SignUpPage, VendorPage, ProfilePage, LegalPage, NotFound } from './pages.jsx'
+import { CourierRoutePage, BlogIndexPage, BlogPostPage } from './seoPages.jsx'
+import { cityBySlug, countryBySlug } from './seoData.js'
+import { BLOG_POSTS } from './blogData.js'
 
 setup(React.createElement)
 console.info('FlyMyCart running on', Capacitor.getPlatform()) // Capacitor native bridge ready
@@ -38,12 +41,25 @@ const SEO = {
   '/profile': ['My Account | FlyMyCart', 'Manage your bookings, orders and courier account details.'],
   '/terms': ['Terms and Conditions | FlyMyCart', 'Read the FlyMyCart terms and conditions.'],
   '/privacy': ['Privacy Policy | FlyMyCart', 'Read the FlyMyCart privacy policy.'],
+  '/blog': ['International Courier Blog and Guides | FlyMyCart', 'Guides on sending parcels, medicines, food and student luggage abroad from India: customs documents, volumetric weight, tracking and more.'],
 }
 
 function PageSeo() {
   const { pathname } = useLocation()
   useEffect(() => {
-    const [title, description] = SEO[pathname] || ['FlyMyCart', 'International and domestic courier services and shipment tracking.']
+    let seo = SEO[pathname]
+    const routeMatch = pathname.match(/^\/courier-from-([a-z-]+)-to-([a-z-]+)$/)
+    if (!seo && routeMatch && cityBySlug[routeMatch[1]] && countryBySlug[routeMatch[2]]) {
+      const city = cityBySlug[routeMatch[1]], country = countryBySlug[routeMatch[2]]
+      seo = [`Courier from ${city.name} to ${country.name} | Rates, Transit Time and Pickup | FlyMyCart`,
+             `Send courier from ${city.name}, ${city.state} to ${country.name} with doorstep pickup, typical transit ${country.transit} working days, customs help and live tracking. Get an instant quote.`]
+    }
+    const blogMatch = pathname.match(/^\/blog\/([a-z0-9-]+)$/)
+    if (!seo && blogMatch) {
+      const post = BLOG_POSTS.find(p => p.slug === blogMatch[1])
+      if (post) seo = [`${post.title} | FlyMyCart`, post.description]
+    }
+    const [title, description] = seo || ['FlyMyCart', 'International and domestic courier services and shipment tracking.']
     document.title = title
     const descriptionMeta = document.querySelector('meta[name="description"]')
     if (descriptionMeta) descriptionMeta.setAttribute('content', description)
@@ -77,6 +93,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <Route path="/profile" element={<ProfilePage/>}/>
       <Route path="/terms" element={<LegalPage kind="terms"/>}/>
       <Route path="/privacy" element={<LegalPage kind="privacy"/>}/>
+      <Route path="/courier-from-:city-to-:country" element={<CourierRoutePage/>}/>
+      <Route path="/blog" element={<BlogIndexPage/>}/>
+      <Route path="/blog/:slug" element={<BlogPostPage/>}/>
       <Route path="*" element={<NotFound/>}/>
     </Routes>
   <Footer/><WhatsAppFloat/></BrowserRouter></React.StrictMode>
