@@ -456,7 +456,7 @@ export function TrackPage() {
 /* ---------------- AUTH / VENDOR / PROFILE (FastAPI backend) ---------------- */
 function AuthShell({ title, sub, children }) {
   return (<section className="py-14 bg-slate-50 min-h-[65vh]"><div className="max-w-md mx-auto px-4">
-    <div className="card p-8"><img src="/images/logo.webp" alt="FlyMyCart" className="h-11 rounded-lg bg-navy mx-auto"/>
+    <div className="card p-8"><div className="text-navy text-2xl font-black text-center">Fly<span className="text-brand">My</span>Cart</div>
     <h1 className="text-3xl font-black text-navy text-center mt-4">{title}</h1><p className="text-slate-500 text-center mt-1">{sub}</p>
     <div className="mt-6">{children}</div>
     </div></div></section>)

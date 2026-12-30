@@ -36,7 +36,9 @@ export function Header() {
       <div className="bg-white">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
           <Link to="/" className="shrink-0" aria-label="Home">
-            <img src="/images/logo.webp" alt="Company logo" className="h-11 w-auto max-w-[180px] object-contain" fetchPriority="high" />
+            <span className="block text-navy text-xl sm:text-2xl font-black leading-none">
+              Fly<span className="text-brand">My</span>Cart
+            </span>
           </Link>
           <nav className="hidden lg:flex gap-7 font-semibold text-navy">
             {nav.map(([t, to]) => <NavLink key={t} to={to} className={({isActive}) => isActive ? 'text-brand' : 'hover:text-brand'}>{t}</NavLink>)}
@@ -73,7 +75,7 @@ export function Footer() {
     <footer className="bg-navy text-slate-200 mt-0">
       <div className="max-w-7xl mx-auto px-4 py-14 grid md:grid-cols-4 gap-10">
         <div>
-          <img src="/images/logo.webp" alt="Fly My Cart International Courier" className="h-12 rounded-lg mb-4" loading="lazy" />
+          <div className="text-white text-2xl font-black mb-4">Fly<span className="text-sun">My</span>Cart</div>
           <p className="text-sm leading-relaxed">Your trusted partner for international shipping. Fast, secure, and reliable delivery worldwide since 2020.</p>
           <div className="flex gap-2 mt-4 text-xs font-bold"><span className="bg-white/10 rounded-full px-3 py-1">DHL</span><span className="bg-white/10 rounded-full px-3 py-1">FedEx</span><span className="bg-white/10 rounded-full px-3 py-1">UPS</span><span className="bg-white/10 rounded-full px-3 py-1">Aramex</span></div>
         </div>
