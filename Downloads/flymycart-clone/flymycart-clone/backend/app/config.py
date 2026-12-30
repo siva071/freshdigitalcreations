@@ -1,0 +1,33 @@
+"""App settings, read from environment variables (see .env.example)."""
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()  # loads backend/.env when running locally; real env vars win
+
+
+def _database_url() -> str:
+    url = os.getenv("DATABASE_URL", "sqlite:///./flymycart.db")
+    # Neon/Heroku style URLs -> SQLAlchemy + psycopg driver
+    if url.startswith("postgres://"):
+        url = "postgresql+psycopg://" + url[len("postgres://"):]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+psycopg://" + url[len("postgresql://"):]
+    return url
+
+
+DATABASE_URL = _database_url()
+JWT_SECRET = os.getenv("JWT_SECRET", "dev-only-secret-change-me")
+JWT_ALGORITHM = "HS256"
+JWT_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "10080"))  # 7 days
+CORS_ORIGINS = [
+    o.strip()
+    for o in os.getenv(
+        "CORS_ORIGINS",
+        "http://localhost:5173,https://flymycart-clone.vercel.app",
+    ).split(",")
+    if o.strip()
+]
+PORT = int(os.getenv("PORT", "8000"))
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "").strip().lower()
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")

@@ -3,13 +3,19 @@
 Rebuilt from 6 SingleFile saves uploaded 30 Dec 2026 (Home, Shipping Rate, Offers,
 Social/Blog, Shopza; one duplicate). Same tech stack as detected by Wappalyzer.
 
-## Run it
+## Run it (frontend + backend)
 ```bash
+# Terminal 1 — FastAPI backend (SQLite, zero setup)
+cd backend && python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000   # docs: http://localhost:8000/docs
+
+# Terminal 2 — React frontend
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # http://localhost:5173  (calls VITE_API_URL, default http://localhost:8000)
 npm run build      # production build -> dist/  (verified passing)
-npm run preview
 ```
+Backend details, API list, Neon + Render deploy steps: see `backend/README.md`.
 
 ## Tech stack (Wappalyzer → where it is used)
 | Detected | Used here |
@@ -42,7 +48,8 @@ npx cap open android
 
 ## Env vars (copy `.env.example` to `.env`)
 `VITE_GA4_ID`, `VITE_GTM_ID`, `VITE_CLARITY_ID` (use YOUR OWN ids — the original
-site's IDs are intentionally not included), `VITE_WHATSAPP_NUMBER`.
+site's IDs are intentionally not included), `VITE_WHATSAPP_NUMBER`,
+`VITE_API_URL` (FastAPI backend URL; set the deployed backend URL in Vercel).
 
 ## Pages
 `/` Home · `/shipping_rate` · `/domestic-quote` · `/shopza` · `/offers` ·
@@ -57,13 +64,22 @@ carrier table, stats, reviews, FAQs, Christmas offer XMAS15 (15% off,
 Motichoor Laddu ₹4,500, Mysore Pak ₹150, Ghee Laddu ₹78), festival collections,
 video titles, and images extracted from the saves (`public/images/`, resized).
 
+**Backend (FastAPI, `backend/`):** real signup/login (JWT + bcrypt), profile,
+addresses, server-side rate **estimates**, bookings with AWB + tracking events,
+public tracking (real 404 for unknown AWB), Shopza products/orders
+(server-side totals), offers + validate, vendor applications (admin list),
+enquiries. Tests: `cd backend && .venv/bin/python -m pytest -q` (9 passing).
+Frontend falls back to a labelled local estimate if the backend is offline.
+**Backend is NOT deployed yet** — push to GitHub, create Neon DB, deploy on
+Render, set `VITE_API_URL` in Vercel (steps in `backend/README.md`).
+
 **Placeholder / not included:**
 - The ~4,000 SEO route pages in the real sitemap are NOT rebuilt (only main pages).
-- No backend: login/signup/vendor/profile are UI stubs with validation.
-- Shipping rates are a client-side ESTIMATE table, clearly labelled — connect
-  real DHL/FedEx/UPS/Aramex rate APIs for live prices. Booking goes via WhatsApp.
-- Tracking shows a demo status timeline — connect carrier tracking APIs.
+- Shipping rates are an ESTIMATE table (now server-side), clearly labelled —
+  live DHL/FedEx/UPS/Aramex rate + tracking APIs need carrier accounts/keys.
+- Tracking shows our booking events only, not carrier GPS/milestones.
+- Shopza payment is pending via WhatsApp/COD; no Razorpay gateway yet.
+- No OTP/SMS/email verification, no admin UI, no official WhatsApp API.
 - Terms/Privacy text is placeholder (not present in the saves) — replace with
   official legal text before going live.
-- Shopza cart checkout goes via WhatsApp; no payment gateway.
 - Analytics IDs are empty until you fill `.env`.
