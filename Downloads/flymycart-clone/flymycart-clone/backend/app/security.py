@@ -1,0 +1,35 @@
+"""Password hashing (bcrypt via pwdlib) and JWT tokens (PyJWT)."""
+from datetime import datetime, timedelta, timezone
+
+import jwt
+from pwdlib import PasswordHash
+from pwdlib.hashers.bcrypt import BcryptHasher
+
+from .config import JWT_ALGORITHM, JWT_EXPIRE_MINUTES, JWT_SECRET
+
+_password_hash = PasswordHash((BcryptHasher(),))
+
+
+def hash_password(password: str) -> str:
+    return _password_hash.hash(password)
+
+
+def verify_password(password: str, hashed: str) -> bool:
+    return _password_hash.verify(password, hashed)
+
+
+def create_access_token(user_id: int) -> str:
+    payload = {
+        "sub": str(user_id),
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=JWT_EXPIRE_MINUTES),
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+def decode_access_token(token: str) -> int | None:
+    """Return user id from a valid token, else None."""
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        return int(payload["sub"])
+    except (jwt.PyJWTError, KeyError, ValueError):
+        return None

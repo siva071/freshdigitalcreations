@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { api, getToken, setToken, isLoggedIn } from './lib/api.js'
 import { motion } from 'framer-motion'
 import { Plane, ShoppingBag, Truck, PackageSearch, Globe2, MapPin, CheckCircle2, ChevronDown, Gift, Play, Search, ShoppingCart, Star, Copy, ArrowRight, BadgeCheck, FileText, Boxes, Home } from 'lucide-react'
 import { Badge, Fade, QuoteWidget, TrustRow, Stars } from './components.jsx'
@@ -138,21 +139,46 @@ export function RatePage({ domestic = false }) {
   const [dims, setDims] = useState({ l:'', w:'', h:'' })
   const [fromPin, setFromPin] = useState(''); const [toPin, setToPin] = useState('')
   const [result, setResult] = useState(null); const [err, setErr] = useState('')
-  const submit = e => {
-    e.preventDefault(); setErr('')
-    const w = parseFloat(weight)
-    if (tab==='International' && !country) return setErr('Please select destination country.')
-    if (!cat) return setErr('Please select package category.')
-    if (!w || w <= 0) return setErr('Enter actual weight in kg.')
-    if (!/^[6-9]\d{9}$/.test(phone.replace(/\s/g,''))) return setErr('Enter a valid 10-digit Indian phone number.')
-    if (tab==='Domestic' && (!/^\d{6}$/.test(fromPin) || !/^\d{6}$/.test(toPin))) return setErr('Enter valid 6-digit pickup and delivery pincodes.')
+  const [bookMsg, setBookMsg] = useState('')
+  const navigate = useNavigate()
+  const localEstimate = w => {
     const dimW = (parseFloat(dims.l)||0)*(parseFloat(dims.w)||0)*(parseFloat(dims.h)||0)/5000
     const chargeable = Math.max(w, dimW, 0.5)
     const perKg = tab==='Domestic' ? 90 : (ZONE[country] || 750)
     const carriers = tab==='Domestic'
       ? [['Blue Dart','1-3 Days',1.15],['Delhivery','2-4 Days',1]]
       : [['DHL Express','2-4 Days',1.18],['FedEx Priority','3-5 Days',1.08],['UPS Worldwide','3-5 Days',1],['Aramex Priority','2-4 Days',0.94]]
-    setResult({ chargeable, dimW, rows: carriers.map(([n,t,m]) => ({ n, t, price: Math.round(chargeable*perKg*m) })) })
+    return { chargeable, dimW, source:'local estimate (backend offline)',
+      rows: carriers.map(([n,t,m]) => ({ n, t, price: Math.round(chargeable*perKg*m) })) }
+  }
+  const submit = async e => {
+    e.preventDefault(); setErr(''); setBookMsg('')
+    const w = parseFloat(weight)
+    if (tab==='International' && !country) return setErr('Please select destination country.')
+    if (!cat) return setErr('Please select package category.')
+    if (!w || w <= 0) return setErr('Enter actual weight in kg.')
+    if (!/^[6-9]\d{9}$/.test(phone.replace(/\s/g,''))) return setErr('Enter a valid 10-digit Indian phone number.')
+    if (tab==='Domestic' && (!/^\d{6}$/.test(fromPin) || !/^\d{6}$/.test(toPin))) return setErr('Enter valid 6-digit pickup and delivery pincodes.')
+    try {
+      const q = await api('/api/rates/quote', { method:'POST', body: {
+        shipment_type: tab.toLowerCase(), destination_country: country,
+        pickup_pincode: fromPin, delivery_pincode: toPin, category: cat, weight_kg: w,
+        length_cm: parseFloat(dims.l)||null, width_cm: parseFloat(dims.w)||null, height_cm: parseFloat(dims.h)||null } })
+      setResult({ chargeable: q.chargeable_weight_kg, dimW: q.dimensional_weight_kg,
+        source:'backend estimate', rows: q.quotes.map(x => ({ n:x.carrier, t:x.transit, price:x.price })) })
+    } catch { setResult(localEstimate(w)) } // backend down -> local estimate, labelled below
+  }
+  const book = async row => {
+    if (!isLoggedIn()) return navigate('/signin')
+    setBookMsg('')
+    try {
+      const b = await api('/api/bookings', { method:'POST', auth:true, body: {
+        shipment_type: tab.toLowerCase(), carrier: row.n, category: cat,
+        destination_country: country, pickup_pincode: fromPin, delivery_pincode: toPin,
+        weight_kg: parseFloat(weight), phone,
+        length_cm: parseFloat(dims.l)||null, width_cm: parseFloat(dims.w)||null, height_cm: parseFloat(dims.h)||null } })
+      setBookMsg(`Booked ✓ Your AWB is ${b.awb}. Track it on the Track page. Estimated ₹${b.estimated_price.toLocaleString('en-IN')} (final price after pickup re-weigh).`)
+    } catch (e2) { setBookMsg(e2.message) }
   }
   return (<>
     <section className="bg-navy text-white py-12"><div className="max-w-7xl mx-auto px-4 grid lg:grid-cols-2 gap-8 items-center">
@@ -192,15 +218,19 @@ export function RatePage({ domestic = false }) {
       </form>
       {result && <motion.div initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} className="card p-7 mt-6">
         <h3 className="font-black text-navy text-xl">Estimated Carrier Rates</h3>
-        <p className="text-sm text-slate-500">Chargeable weight: <b>{result.chargeable.toFixed(2)} kg</b>{result.dimW>0 && <> · Dimensional weight: {result.dimW.toFixed(2)} kg</>}</p>
+        <p className="text-sm text-slate-500">Chargeable weight: <b>{result.chargeable.toFixed(2)} kg</b>{result.dimW>0 && <> · Dimensional weight: {result.dimW.toFixed(2)} kg</>} · Source: <b>{result.source}</b></p>
         <div className="mt-4 space-y-3">{result.rows.map(r => (
           <div key={r.n} className="flex flex-wrap justify-between items-center gap-3 border rounded-2xl p-4">
             <span><b className="text-navy">{r.n}</b><span className="block text-sm text-slate-500">{r.t} · Free doorstep pickup</span></span>
             <span className="text-2xl font-black text-brand">₹{r.price.toLocaleString('en-IN')}</span>
+            <span className="flex gap-2">
+            <button className="btn bg-brand text-white !py-2 text-sm" onClick={() => book(r)}>Book</button>
             <a className="btn bg-wa text-white !py-2 text-sm" target="_blank" rel="noreferrer"
                href={waLink(`Hi FlyMyCart, I want to book ${r.n} ${tab} shipment${country?` to ${country}`:''}, ${result.chargeable.toFixed(2)} kg, category ${cat}. Estimated ₹${r.price}. Please confirm final price.`)}>Book on WhatsApp</a>
+            </span>
           </div>))}</div>
-        <p className="text-xs text-amber-700 bg-amber-50 rounded-xl p-3 mt-4"><b>Estimate only:</b> this clone has no live rate backend. Final price is confirmed by the FlyMyCart team on WhatsApp ({PHONE}) after re-weighing at pickup.</p>
+        {bookMsg && <p className="text-sm font-semibold text-navy bg-blue-50 rounded-xl p-3 mt-4">{bookMsg}</p>}
+        <p className="text-xs text-amber-700 bg-amber-50 rounded-xl p-3 mt-4"><b>Estimate only:</b> live DHL/FedEx/UPS/Aramex rate APIs are not connected yet. Final price is confirmed by the FlyMyCart team on WhatsApp ({PHONE}) after re-weighing at pickup. Booking needs sign-in.</p>
       </motion.div>}
       <div className="grid md:grid-cols-3 gap-5 mt-10">
         {[[Globe2,'Worldwide Shipping','International shipping through available courier partners across 220+ countries and territories.'],
@@ -220,10 +250,33 @@ export function RatePage({ domestic = false }) {
 export function ShopzaPage() {
   const [cart, setCart] = useState({})
   const [q, setQ] = useState('')
+  const [products, setProducts] = useState(PRODUCTS) // fallback if backend offline
+  const [orderMsg, setOrderMsg] = useState('')
+  useEffect(() => { // load real products (with ids) from backend when available
+    api('/api/shopza/products').then(list => {
+      if (list.length) setProducts(list.map(p => ({ ...p, desc: p.description, img: p.image,
+        off: p.mrp > p.price ? `${Math.round((1 - p.price/p.mrp) * 100)}% off` : '',
+        per: '', sizes: [] })))
+    }).catch(() => {})
+  }, [])
   const count = Object.values(cart).reduce((a,b) => a+b, 0)
-  const total = PRODUCTS.reduce((s,p) => s + (cart[p.name]||0)*p.price, 0)
+  const total = products.reduce((s,p) => s + (cart[p.name]||0)*p.price, 0)
+  const checkout = async () => {
+    const lines = Object.entries(cart).map(([n,c]) => `${n} x${c}`).join(', ')
+    if (isLoggedIn() && products.every(p => p.id)) {
+      try {
+        const order = await api('/api/shopza/orders', { method:'POST', auth:true, body: {
+          items: products.filter(p => cart[p.name]).map(p => ({ product_id: p.id, quantity: cart[p.name] })),
+          payment_method: 'whatsapp' } })
+        setOrderMsg(`Order #${order.id} placed ✓ Total ₹${order.total.toLocaleString('en-IN')} (payment pending — confirm on WhatsApp).`)
+        window.open(waLink(`Hi Shopza, I placed order #${order.id}: ${lines}. Total ₹${order.total}. Please confirm price, shipping & payment.`), '_blank')
+        return
+      } catch (e) { setOrderMsg(e.message) }
+    }
+    window.open(waLink(`Hi Shopza, I want to order: ${lines}. Total ₹${total}. Please confirm price & shipping.`), '_blank')
+  }
   const cats = [['Sweets & Snacks','Mithai, namkeen and festive treats','/images/snacks.webp'],['Ethnic Wear','Sarees, kurtas and festive outfits','/images/ethnic.webp'],['Gifts & Decor','Hampers, gift boxes and festive décor','/images/decor.webp'],['Pooja Essentials','Diyas, incense, kumkum and pooja kits','/images/pooja.webp'],['Handicrafts','Handmade crafts from Indian artisans','/images/golu.webp'],['Home & Kitchen','Brassware, cookware and home textiles','/images/kitchen.webp'],['Spices & Staples','Masalas, ready mixes, tea and staples','/images/spices.webp'],['Diwali gifting','Shop the edit','/images/diwali.webp']]
-  const shown = PRODUCTS.filter(p => p.name.toLowerCase().includes(q.toLowerCase()))
+  const shown = products.filter(p => p.name.toLowerCase().includes(q.toLowerCase()))
   return (<>
     <div className="bg-amber-50 border-b"><div className="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center gap-4 justify-between">
       <div className="leading-none"><b className="text-3xl font-black text-navy">Shopza</b><span className="block text-sm font-bold text-amber-700">by FlyMyCart</span></div>
@@ -283,9 +336,9 @@ export function ShopzaPage() {
           </div>))}
       </div>
       {count>0 && <div className="card p-5 mt-6 flex flex-wrap justify-between items-center gap-4">
-        <b className="text-navy">Cart total: ₹{total.toLocaleString('en-IN')} <span className="text-slate-500 font-semibold text-sm">(prices in Indian rupees; international shipping quoted separately)</span></b>
-        <a target="_blank" rel="noreferrer" className="btn bg-wa text-white"
-           href={waLink(`Hi Shopza, I want to order: ${Object.entries(cart).map(([n,c]) => `${n} x${c}`).join(', ')}. Total ₹${total}. Please confirm price & shipping.`)}>Checkout on WhatsApp</a></div>}
+        <b className="text-navy">Cart total: ₹{total.toLocaleString('en-IN')} <span className="text-slate-500 font-semibold text-sm">(prices in Indian rupees; international shipping quoted separately{isLoggedIn() ? '; order is saved to your account' : '; sign in to save the order'})</span></b>
+        <button className="btn bg-wa text-white" onClick={checkout}>Checkout on WhatsApp</button></div>}
+      {orderMsg && <p className="text-sm font-semibold text-navy bg-blue-50 rounded-xl p-3 mt-4">{orderMsg}</p>}
       <p className="text-center text-slate-500 mt-8">Discover premium sweet collections — Festive gift boxes · Assorted sweet hampers · Celebration packs</p>
     </div></section>
 
@@ -367,98 +420,133 @@ export function SocialPage() {
 
 /* ---------------- TRACK ---------------- */
 export function TrackPage() {
-  const [awb, setAwb] = useState(''); const [res, setRes] = useState(null); const [err, setErr] = useState(''); const [loading, setLoading] = useState(false)
-  const submit = async e => { e.preventDefault()
-    if (awb.trim().length < 6) { setErr('Enter a valid AWB / tracking number (min 6 characters).'); setRes(null); return }
-    setErr(''); setRes(null); setLoading(true)
-    const endpoint = import.meta.env.VITE_TRACKING_API_URL
-    if (!endpoint) { setLoading(false); setErr('Live tracking is not connected. Please try again after the API is configured.'); return }
-    try {
-      const response = await fetch(endpoint, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ awb: awb.trim().toUpperCase() }) })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.message || 'AWB not found.')
-      setRes(data)
-    } catch (error) {
-      setErr(error.message || 'Unable to find that AWB.')
-    } finally { setLoading(false) }
-  }
-  const statusSteps = ['Booked','Picked up','In transit','Customs','Out for delivery','Delivered']
+  const [awb, setAwb] = useState(''); const [res, setRes] = useState(null); const [err, setErr] = useState('')
+  const submit = async e => { e.preventDefault(); setErr(''); setRes(null)
+    if (awb.trim().length < 6) return setErr('Enter a valid AWB / tracking number (min 6 characters).')
+    try { setRes(await api(`/api/track/${encodeURIComponent(awb.trim().toUpperCase())}`)) }
+    catch (e2) { setErr(e2.status === 404 ? e2.message
+      : `Tracking backend not reachable right now. Confirm live status on WhatsApp ${PHONE}.`) } }
+  const label = s => s.replaceAll('_',' ').replace(/\b\w/g, c => c.toUpperCase())
   return (<section className="py-14 bg-slate-50 min-h-[65vh]"><div className="max-w-3xl mx-auto px-4">
     <div className="text-center"><Badge>Shipment Tracking</Badge><h1 className="text-4xl font-black text-navy mt-3">Track Your Shipment</h1>
-    <p className="text-slate-500 mt-2">Enter the AWB number shown on your booking.</p></div>
+    <p className="text-slate-500 mt-2">Enter your AWB number for a real tracking result.</p></div>
     <form onSubmit={submit} className="card p-7 mt-8 flex flex-col sm:flex-row gap-3">
       <input className="input grow" placeholder="Enter AWB / Tracking Number" value={awb} onChange={e => setAwb(e.target.value)}/>
-      <button className="btn bg-brand text-white" disabled={loading}><PackageSearch size={18}/>{loading ? 'Tracking...' : 'Track'}</button>
+      <button className="btn bg-brand text-white"><PackageSearch size={18}/>Track</button>
     </form>
     {err && <p className="bg-red-50 text-red-600 font-semibold rounded-xl p-3 mt-4">{err}</p>}
     {res && <motion.div initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} className="card p-7 mt-6">
-      <h3 className="font-black text-navy">AWB: {res.awb || awb.trim().toUpperCase()}</h3>
-      <ol className="mt-6 space-y-0">{statusSteps.map((t,i) => (
-        <li key={t} className="flex gap-4">
-          <div className="flex flex-col items-center"><span className={`rounded-full p-1.5 ${i <= statusSteps.indexOf(res.status) ? 'bg-wa text-white' : 'bg-slate-200 text-slate-400'}`}><CheckCircle2 size={18}/></span>
-          {i<statusSteps.length-1 && <span className="w-0.5 h-10 bg-slate-200"/>}</div>
-          <div className="pb-6"><b className="text-navy">{t}</b></div>
+      <h3 className="font-black text-navy">AWB: {res.awb}</h3>
+      <p className="text-sm text-slate-500 mt-1">Status: <b className="text-brand">{label(res.status)}</b>
+        {res.carrier && <> · Carrier: {res.carrier}</>}
+        {res.destination_country && <> · Destination: {res.destination_country}</>}</p>
+      <ol className="mt-6 space-y-0">{res.events.map((ev,i) => (
+        <li key={i} className="flex gap-4">
+          <div className="flex flex-col items-center"><span className="rounded-full p-1.5 bg-wa text-white"><CheckCircle2 size={18}/></span>
+          {i<res.events.length-1 && <span className="w-0.5 h-10 bg-wa"/>}</div>
+          <div className="pb-6"><b className="text-navy">{label(ev.status)}</b>
+          <p className="text-sm text-slate-500">{ev.description}{ev.location && <> · {ev.location}</>}</p>
+          <p className="text-xs text-slate-400">{new Date(ev.created_at).toLocaleString('en-IN')}</p></div>
         </li>))}</ol>
+      <a className="btn bg-wa text-white" target="_blank" rel="noreferrer" href={waLink(`Hi FlyMyCart, please share live status for AWB ${res.awb}.`)}>Ask on WhatsApp</a>
     </motion.div>}
   </div></section>)
 }
 
-/* ---------------- AUTH / VENDOR / PROFILE (UI stubs) ---------------- */
+/* ---------------- AUTH / VENDOR / PROFILE (FastAPI backend) ---------------- */
 function AuthShell({ title, sub, children }) {
   return (<section className="py-14 bg-slate-50 min-h-[65vh]"><div className="max-w-md mx-auto px-4">
     <div className="card p-8"><img src="/images/logo.webp" alt="FlyMyCart" className="h-11 rounded-lg bg-navy mx-auto"/>
     <h1 className="text-3xl font-black text-navy text-center mt-4">{title}</h1><p className="text-slate-500 text-center mt-1">{sub}</p>
     <div className="mt-6">{children}</div>
-    <p className="text-xs text-amber-700 bg-amber-50 rounded-xl p-3 mt-5"><b>UI stub:</b> no real auth backend in this clone — wire your API/Firebase/Supabase here.</p>
     </div></div></section>)
 }
-const useStub = () => { const [msg,setMsg]=useState('Sign-in and sign-up are disabled until launch.'); return [msg, e => { e.preventDefault(); setMsg('Sign-in and sign-up are disabled until launch.') }] }
+const ErrBox = ({ msg }) => msg
+  ? <p className="text-sm font-semibold text-red-600 bg-red-50 rounded-xl p-3">{msg}</p> : null
 
 export function SignInPage() {
-  const [msg, submit] = useStub()
+  const [form, setForm] = useState({ email:'', password:'' })
+  const [err, setErr] = useState(''); const navigate = useNavigate()
+  const submit = async e => { e.preventDefault(); setErr('')
+    try { const r = await api('/api/auth/login', { method:'POST', body: form })
+      setToken(r.access_token); navigate('/profile') }
+    catch (e2) { setErr(e2.message) } }
   return <AuthShell title="Sign In" sub="Welcome back to FlyMyCart">
     <form onSubmit={submit} className="space-y-4">
-      <input className="input" type="email" required placeholder="Email address"/>
-      <input className="input" type="password" required minLength={6} placeholder="Password"/>
-      <button className="btn bg-brand text-white w-full" disabled>Sign In</button>
-      {msg && <p className="text-sm font-semibold text-navy bg-blue-50 rounded-xl p-3">{msg}</p>}
+      <input className="input" type="email" required placeholder="Email address" value={form.email} onChange={e => setForm({...form, email:e.target.value})}/>
+      <input className="input" type="password" required minLength={6} placeholder="Password" value={form.password} onChange={e => setForm({...form, password:e.target.value})}/>
+      <ErrBox msg={err}/>
+      <button className="btn bg-brand text-white w-full">Sign In</button>
       <p className="text-center text-sm">New here? <Link className="text-brand font-bold" to="/signup">Sign Up</Link></p>
     </form></AuthShell>
 }
 export function SignUpPage() {
-  const [msg, submit] = useStub()
-  return <AuthShell title="Sign Up" sub="Create your FlyMyCart account">
-    <form onSubmit={submit} className="space-y-4">
-      <input className="input" required placeholder="Full name"/>
-      <input className="input" type="email" required placeholder="Email address"/>
-      <input className="input" required pattern="[6-9][0-9]{9}" placeholder="10-digit mobile number"/>
-      <input className="input" type="password" required minLength={6} placeholder="Create password"/>
-      <button className="btn bg-sun text-navy w-full" disabled>Create Account</button>
-      {msg && <p className="text-sm font-semibold text-navy bg-blue-50 rounded-xl p-3">{msg}</p>}
-      <p className="text-center text-sm">Already have an account? <Link className="text-brand font-bold" to="/signin">Sign In</Link></p>
-    </form></AuthShell>
+  return <AuthShell title="Sign Up" sub="Registration is disabled until launch">
+    <p className="text-sm font-semibold text-amber-700 bg-amber-50 rounded-xl p-4 text-center">Sign-ups are unavailable while this demo site is prepared for launch.</p>
+  </AuthShell>
 }
 export function VendorPage() {
-  const [msg, submit] = useStub()
-  return <AuthShell title="Vendor Login" sub="For FlyMyCart partner vendors & sellers">
+  const [form, setForm] = useState({ business_name:'', contact_name:'', email:'', phone:'', city:'', message:'' })
+  const [msg, setMsg] = useState(''); const [err, setErr] = useState('')
+  const set = k => e => setForm({ ...form, [k]: e.target.value })
+  const submit = async e => { e.preventDefault(); setErr(''); setMsg('')
+    try { const r = await api('/api/vendor/apply', { method:'POST', body: form }); setMsg(r.message) }
+    catch (e2) { setErr(e2.message) } }
+  return <AuthShell title="Become a Vendor" sub="Sell via Shopza / partner with FlyMyCart">
     <form onSubmit={submit} className="space-y-4">
-      <input className="input" required placeholder="Vendor ID / registered email"/>
-      <input className="input" type="password" required minLength={6} placeholder="Password"/>
-      <button className="btn bg-navy text-white w-full">Vendor Sign In</button>
+      <input className="input" required placeholder="Business name" value={form.business_name} onChange={set('business_name')}/>
+      <input className="input" required placeholder="Your name" value={form.contact_name} onChange={set('contact_name')}/>
+      <input className="input" type="email" required placeholder="Email address" value={form.email} onChange={set('email')}/>
+      <input className="input" placeholder="10-digit mobile number" value={form.phone} onChange={set('phone')}/>
+      <input className="input" placeholder="City" value={form.city} onChange={set('city')}/>
+      <textarea className="input" rows={3} placeholder="What do you sell? (optional)" value={form.message} onChange={set('message')}/>
+      <ErrBox msg={err}/>
       {msg && <p className="text-sm font-semibold text-navy bg-blue-50 rounded-xl p-3">{msg}</p>}
-      <p className="text-center text-sm">Want to sell via Shopza? <a className="text-brand font-bold" href={waLink('Hi, I want to become a FlyMyCart vendor.')} target="_blank" rel="noreferrer">Chat on WhatsApp</a></p>
+      <button className="btn bg-navy text-white w-full">Apply as Vendor</button>
+      <p className="text-center text-sm">Prefer chat? <a className="text-brand font-bold" href={waLink('Hi, I want to become a FlyMyCart vendor.')} target="_blank" rel="noreferrer">Chat on WhatsApp</a></p>
     </form></AuthShell>
 }
 export function ProfilePage() {
+  const [me, setMe] = useState(null); const [bookings, setBookings] = useState([])
+  const [orders, setOrders] = useState([]); const [err, setErr] = useState('')
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (!isLoggedIn()) return
+    api('/api/auth/me', { auth:true }).then(setMe).catch(e => {
+      if (e.status === 401) setToken(null); setErr(e.message) })
+    api('/api/bookings', { auth:true }).then(setBookings).catch(() => {})
+    api('/api/shopza/orders', { auth:true }).then(setOrders).catch(() => {})
+  }, [])
+  if (!isLoggedIn()) return (<section className="py-14 bg-slate-50 min-h-[65vh]"><div className="max-w-md mx-auto px-4 text-center">
+    <div className="card p-8"><h1 className="text-3xl font-black text-navy">My Account</h1>
+    <p className="text-slate-500 mt-2">Sign in to see your bookings, Shopza orders and AWBs.</p>
+    <div className="flex gap-3 justify-center mt-6"><Link to="/signin" className="btn bg-brand text-white">Sign In</Link>
+    <Link to="/signup" className="btn bg-sun text-navy">Sign Up</Link></div></div></div></section>)
   return (<section className="py-14 bg-slate-50 min-h-[65vh]"><div className="max-w-5xl mx-auto px-4">
-    <h1 className="text-4xl font-black text-navy">My Account</h1>
-    <p className="text-slate-500 mt-1">Everything managed in one app — orders, quotes, invoices and AWB.</p>
-    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-8">
-      {[[Boxes,'My Orders','Shopza orders & courier bookings'],[FileText,'Shipping Quote','Your saved rate quotes'],[FileText,'Download Invoice','GST invoices for every shipment'],[Plane,'AWB','Download airway bills'],[PackageSearch,'Track Shipment','Live milestone tracking'],[Home,'Support','Chat with our team on WhatsApp']].map(([Icon,t,d]) => (
-        <div key={t} className="card p-6"><Icon className="text-brand"/><b className="block text-navy mt-3">{t}</b><p className="text-sm text-slate-500">{d}</p>
-        <Link to={t==='Track Shipment'?'/track':t==='Support'?'/track':'/signin'} className="text-brand font-bold text-sm inline-block mt-3">Open →</Link></div>))}
+    <div className="flex flex-wrap justify-between items-center gap-4">
+      <div><h1 className="text-4xl font-black text-navy">My Account</h1>
+      <p className="text-slate-500 mt-1">{me ? `${me.name} · ${me.email}${me.phone ? ` · ${me.phone}` : ''}` : 'Loading…'}</p></div>
+      <button className="btn border border-navy text-navy !py-2" onClick={() => { setToken(null); navigate('/signin') }}>Sign Out</button>
     </div>
-    <p className="text-xs text-amber-700 bg-amber-50 rounded-xl p-3 mt-6"><b>UI stub:</b> sign in with a real backend to load live orders, invoices and AWBs.</p>
+    <ErrBox msg={err}/>
+    <h2 className="text-2xl font-black text-navy mt-10">My Bookings</h2>
+    {bookings.length === 0 ? <p className="text-slate-500 mt-2">No bookings yet. <Link className="text-brand font-bold" to="/shipping_rate">Get a quote & book →</Link></p>
+    : <div className="space-y-3 mt-4">{bookings.map(b => (
+      <div key={b.id} className="card p-5 flex flex-wrap justify-between gap-3">
+        <span><b className="text-navy">AWB {b.awb}</b><span className="block text-sm text-slate-500">
+          {b.carrier || b.shipment_type}{b.destination_country && ` → ${b.destination_country}`} · {b.chargeable_weight_kg} kg · Est. ₹{b.estimated_price.toLocaleString('en-IN')}</span></span>
+        <span className="flex items-center gap-3"><span className="bg-blue-50 text-brand font-bold text-sm rounded-full px-3 py-1">{b.status.replaceAll('_',' ')}</span>
+        <Link className="text-brand font-bold text-sm" to="/track">Track →</Link></span>
+      </div>))}</div>}
+    <h2 className="text-2xl font-black text-navy mt-10">My Shopza Orders</h2>
+    {orders.length === 0 ? <p className="text-slate-500 mt-2">No Shopza orders yet. <Link className="text-brand font-bold" to="/shopza">Shop now →</Link></p>
+    : <div className="space-y-3 mt-4">{orders.map(o => (
+      <div key={o.id} className="card p-5 flex flex-wrap justify-between gap-3">
+        <span><b className="text-navy">Order #{o.id}</b><span className="block text-sm text-slate-500">
+          {o.items.map(i => `${i.product_name} x${i.quantity}`).join(', ')}</span></span>
+        <span className="text-right"><b className="text-navy">₹{o.total.toLocaleString('en-IN')}</b>
+        <span className="block text-sm text-slate-500">{o.status} · payment {o.payment_status} ({o.payment_method})</span></span>
+      </div>))}</div>}
   </div></section>)
 }
 
