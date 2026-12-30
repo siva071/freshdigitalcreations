@@ -30,9 +30,8 @@ export function HomePage() {
           <h1 className="text-5xl md:text-6xl font-black leading-[1.05] mt-4">Courier at<br/><span className="text-sun">Low Rate</span></h1>
           <p className="text-xl mt-4 text-blue-100">Send Documents &amp; Parcels Worldwide from India</p>
           <div className="flex flex-wrap gap-3 mt-6 font-bold text-sm">
-            <span className="bg-white/10 rounded-full px-4 py-2">✓ Trusted Global Partners</span>
             <span className="bg-white/10 rounded-full px-4 py-2">✓ Doorstep Pickup</span>
-            <span className="bg-white/10 rounded-full px-4 py-2">✓ Best Price Guarantee</span>
+            <span className="bg-white/10 rounded-full px-4 py-2">✓ Online Rate Quote</span>
           </div>
           <div className="flex gap-3 mt-8 flex-wrap">
             <Link to="/shipping_rate" className="btn bg-sun text-navy">Get Shipping Rate</Link>
@@ -42,8 +41,8 @@ export function HomePage() {
         </motion.div>
         <motion.div initial={{opacity:0,y:30}} animate={{opacity:1,y:0}} transition={{duration:.6,delay:.15}}>
           <QuoteWidget />
-          <div className="grid grid-cols-3 gap-3 mt-4 text-center text-sm font-bold">
-            <div className="bg-white/10 rounded-2xl p-3">International Courier<br/><span className="text-sun">240+ Countries</span></div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4 text-center text-sm font-bold">
+            <div className="bg-white/10 rounded-2xl p-3">International Courier<br/><span className="text-sun">Global destinations</span></div>
             <div className="bg-white/10 rounded-2xl p-3">Domestic Pan-India<br/><span className="text-sun">All Pincodes</span></div>
             <div className="bg-white/10 rounded-2xl p-3">Track Package<br/><span className="text-sun">Live GPS</span></div>
           </div>
@@ -80,13 +79,6 @@ export function HomePage() {
       <p className="text-center text-slate-500 mt-6">My Orders · Shipping Quote · Download Invoice · AWB · Track Shipment · Support — get all your order details, invoices and AWB in the app without any separate request.</p>
     </Section>
 
-    <Section dark eyebrow="From India to the World" title="We are Available in Bengaluru & Serving 240+ Countries" sub="Fully Made in India, for Indians Worldwide">
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-5 text-center">
-        {[['240+','Countries Covered','Every continent connected'],['50K+','Parcels Delivered','Families & businesses served'],['99.8%','On-Time Transit','Direct flight logistics'],['40%','Volume Savings','Via smart repacking'],['4.9★','Customer Rating','From 1,200+ Google reviews']].map(([n,t,d]) => (
-          <div key={t} className="bg-white/5 border border-white/10 rounded-3xl p-6"><div className="text-4xl font-black text-sun">{n}</div><b className="block mt-2">{t}</b><span className="text-sm text-slate-400">{d}</span></div>))}
-      </div>
-    </Section>
-
     <Section eyebrow="Carrier Ecosystem" title="World’s Best Courier Networks in One Place"
       sub="Compare service levels, transit windows, and prices across leading global couriers with our negotiated enterprise discounts.">
       <div className="overflow-x-auto card"><table className="w-full text-left min-w-[820px]">
@@ -110,15 +102,6 @@ export function HomePage() {
         <p className="text-sm text-slate-500 mt-4">Shipped from India by FlyMyCart International Courier</p></Fade>
     </div></section>
 
-    <Section eyebrow="Verified Customer Feedback" title="Loved by Families, Students & Businesses"
-      sub="Read genuine reviews from over 1,200+ customers who trust FlyMyCart with their worldwide shipments. Google Reviews 4.7 (958)">
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {REVIEWS.map(([name, text]) => (
-          <Fade key={name}><div className="card p-6 h-full"><Stars/><p className="text-slate-600 mt-3 text-[15px] leading-relaxed">{text}</p>
-          <div className="flex items-center gap-3 mt-4"><span className="w-10 h-10 rounded-full bg-navy text-sun grid place-items-center font-black">{name[0]}</span><b className="text-navy">{name}</b></div></div></Fade>))}
-      </div>
-    </Section>
-
     <Section eyebrow="Frequently Asked Questions" title="Everything You Need to Know Before Shipping"
       sub="Have questions about custom duties, packing, or prohibited items? We are here to help.">
       <div className="max-w-3xl mx-auto space-y-3">
@@ -139,7 +122,6 @@ export function HomePage() {
         <a href={waLink()} target="_blank" rel="noreferrer" className="btn bg-wa text-white">Chat on WhatsApp (+91 9945786417)</a>
         <a href="tel:+919945786417" className="btn bg-white/10 border border-white/30 text-white">Call: +91 9945786417</a>
       </div>
-      <div className="flex flex-wrap justify-center gap-6 mt-8 font-bold text-sm"><span>✓ Zero Hidden Fees</span><span>✓ Free Doorstep Pickup in Bangalore</span><span>✓ 240+ Countries Covered</span><span>✓ Live GPS Tracking</span></div>
     </div></section>
   </>)
 }
@@ -446,8 +428,8 @@ export function TrackPage() {
       : `Tracking backend not reachable right now. Confirm live status on WhatsApp ${PHONE}.`) } }
   const label = s => s.replaceAll('_',' ').replace(/\b\w/g, c => c.toUpperCase())
   return (<section className="py-14 bg-slate-50 min-h-[65vh]"><div className="max-w-3xl mx-auto px-4">
-    <div className="text-center"><Badge>Live GPS Tracking</Badge><h1 className="text-4xl font-black text-navy mt-3">Track Your Shipment</h1>
-    <p className="text-slate-500 mt-2">Enter your AWB number (from your booking) for real milestone updates.</p></div>
+    <div className="text-center"><Badge>Shipment Tracking</Badge><h1 className="text-4xl font-black text-navy mt-3">Track Your Shipment</h1>
+    <p className="text-slate-500 mt-2">Enter your AWB number for a real tracking result.</p></div>
     <form onSubmit={submit} className="card p-7 mt-8 flex flex-col sm:flex-row gap-3">
       <input className="input grow" placeholder="Enter AWB / Tracking Number" value={awb} onChange={e => setAwb(e.target.value)}/>
       <button className="btn bg-brand text-white"><PackageSearch size={18}/>Track</button>
@@ -499,23 +481,9 @@ export function SignInPage() {
     </form></AuthShell>
 }
 export function SignUpPage() {
-  const [form, setForm] = useState({ name:'', email:'', phone:'', password:'' })
-  const [err, setErr] = useState(''); const navigate = useNavigate()
-  const set = k => e => setForm({ ...form, [k]: e.target.value })
-  const submit = async e => { e.preventDefault(); setErr('')
-    try { const r = await api('/api/auth/signup', { method:'POST', body: form })
-      setToken(r.access_token); navigate('/profile') }
-    catch (e2) { setErr(e2.message) } }
-  return <AuthShell title="Sign Up" sub="Create your FlyMyCart account">
-    <form onSubmit={submit} className="space-y-4">
-      <input className="input" required placeholder="Full name" value={form.name} onChange={set('name')}/>
-      <input className="input" type="email" required placeholder="Email address" value={form.email} onChange={set('email')}/>
-      <input className="input" required pattern="[6-9][0-9]{9}" placeholder="10-digit mobile number" value={form.phone} onChange={set('phone')}/>
-      <input className="input" type="password" required minLength={6} placeholder="Create password" value={form.password} onChange={set('password')}/>
-      <ErrBox msg={err}/>
-      <button className="btn bg-sun text-navy w-full">Create Account</button>
-      <p className="text-center text-sm">Already have an account? <Link className="text-brand font-bold" to="/signin">Sign In</Link></p>
-    </form></AuthShell>
+  return <AuthShell title="Sign Up" sub="Registration is disabled until launch">
+    <p className="text-sm font-semibold text-amber-700 bg-amber-50 rounded-xl p-4 text-center">Sign-ups are unavailable while this demo site is prepared for launch.</p>
+  </AuthShell>
 }
 export function VendorPage() {
   const [form, setForm] = useState({ business_name:'', contact_name:'', email:'', phone:'', city:'', message:'' })
