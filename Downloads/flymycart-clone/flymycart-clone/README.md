@@ -46,6 +46,13 @@ npx cap sync
 npx cap open android
 ```
 
+## SEO pages
+Admin → SEO pages saves to the backend database. Vercel sends `/seo/<slug>` and
+`/sitemap.xml` to the backend (`vercel.json`), which returns finished HTML
+(`backend/app/seo_render.py`). A saved change is live at once, no rebuild.
+Unknown and draft slugs return a real 404. For your own domain, set `SITE_URL`
+on the backend and update the `Sitemap:` line in `public/robots.txt`.
+
 ## Env vars (copy `.env.example` to `.env`)
 `VITE_GA4_ID`, `VITE_GTM_ID`, `VITE_CLARITY_ID` (use YOUR OWN ids — the original
 site's IDs are intentionally not included), `VITE_WHATSAPP_NUMBER`,

@@ -9,18 +9,20 @@ from datetime import datetime, timezone
 from xml.sax.saxutils import escape
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import Response
+from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from ..config import SITE_URL
 from ..database import get_db
 from ..models import SEO_CATEGORIES, SeoPage
+from ..seo_render import render_missing, render_page
 from .admin import require_admin_token
 
 router = APIRouter(tags=["seo-pages"])
 
-SITE = "https://flymycart-clone.vercel.app"
+SITE = SITE_URL
 BLOG_SLUGS = [
     "how-to-send-medicines-abroad-from-india",
     "volumetric-weight-explained",
@@ -255,11 +257,11 @@ def public_list(search: str = "", category: str = "", social: bool = False,
     return out
 
 
-@router.get("/api/seo-pages/{slug}")
-def public_get(slug: str, db: Session = Depends(get_db)):
-    p = db.scalar(select(SeoPage).where(SeoPage.slug == slug, SeoPage.status == "published"))
-    if p is None:
-        raise HTTPException(404, "Page not found.")
+def _published(db, slug):
+    return db.scalar(select(SeoPage).where(SeoPage.slug == slug, SeoPage.status == "published"))
+
+
+def _related(db, p):
     related = db.scalars(
         select(SeoPage).where(SeoPage.status == "published", SeoPage.id != p.id,
                               SeoPage.category == p.category)
@@ -270,10 +272,27 @@ def public_get(slug: str, db: Session = Depends(get_db)):
             .order_by(SeoPage.updated_at.desc()).limit(6)).all()
         seen = {r.id for r in related}
         related += [r for r in more if r.id not in seen]
+    return related[:6]
+
+
+@router.get("/seo/{slug}", response_class=HTMLResponse)
+def public_html(slug: str, db: Session = Depends(get_db)):
+    """Finished HTML page. The frontend's vercel.json sends /seo/<slug> here."""
+    p = _published(db, slug)
+    if p is None:
+        return HTMLResponse(render_missing(), status_code=404)
+    return HTMLResponse(render_page(p, _related(db, p), SITE))
+
+
+@router.get("/api/seo-pages/{slug}")
+def public_get(slug: str, db: Session = Depends(get_db)):
+    p = _published(db, slug)
+    if p is None:
+        raise HTTPException(404, "Page not found.")
     data = page_out(p)
     data["related"] = [
         {"title": r.title, "slug": r.slug, "category": r.category,
-         "meta_description": r.meta_description} for r in related[:6]
+         "meta_description": r.meta_description} for r in _related(db, p)
     ]
     return data
 
@@ -286,6 +305,8 @@ def sitemap(db: Session = Depends(get_db)):
     pages = db.scalars(select(SeoPage).where(SeoPage.status == "published")
                        .order_by(SeoPage.slug)).all()
     for p in pages:
+        if "noindex" in (p.robots or ""):
+            continue  # a sitemap should list only pages Google may index
         lastmod = p.updated_at.date().isoformat() if p.updated_at else None
         urls.append((f"{SITE}/seo/{p.slug}", lastmod,
                      f"{p.priority:.1f}" if p.priority is not None else "0.8",

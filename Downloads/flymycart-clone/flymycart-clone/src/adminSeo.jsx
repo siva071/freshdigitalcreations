@@ -80,7 +80,13 @@ export function splitFullHtml(text) {
   const meta = sel => doc.querySelector(sel)?.getAttribute('content')?.trim() || ''
   const cssParts = [...doc.querySelectorAll('style')].map(el => el.textContent.trim()).filter(Boolean)
   const jsParts = []
+  const ldParts = []
   doc.querySelectorAll('script').forEach(el => {
+    const type = (el.getAttribute('type') || '').toLowerCase()
+    if (type === 'application/ld+json') {
+      try { ldParts.push(JSON.parse(el.textContent)) } catch { /* broken JSON-LD is left out */ }
+      return
+    }
     const src = el.getAttribute('src')
     if (src) jsParts.push(`(function(){var s=document.createElement('script');s.src=${JSON.stringify(src)};document.body.appendChild(s);})();`)
     else if (el.textContent.trim()) jsParts.push(el.textContent.trim())
@@ -96,6 +102,7 @@ export function splitFullHtml(text) {
     content_type: 'html',
     custom_css: cssParts.join('\n\n'),
     custom_js: jsParts.join('\n\n'),
+    json_ld: ldParts.length ? JSON.stringify(ldParts.length === 1 ? ldParts[0] : ldParts, null, 2) : '',
     title,
     seo_title: title.slice(0, 255),
     meta_description: meta('meta[name="description"]'),
@@ -414,7 +421,7 @@ export function SeoPagesAdmin({ adminApi }) {
         custom_js: join(f.custom_js || '', split.custom_js, 'JS') }
       ;['title', 'seo_title', 'meta_description', 'meta_keywords', 'canonical_url',
         'og_title', 'og_description', 'og_image', 'twitter_title',
-        'twitter_description', 'twitter_image'].forEach(k => {
+        'twitter_description', 'twitter_image', 'json_ld'].forEach(k => {
         if (!next[k] && split[k]) next[k] = split[k]
       })
       return next
@@ -555,7 +562,7 @@ export function SeoPagesAdmin({ adminApi }) {
           <div className="space-y-4">
             {area('AI summary', 'ai_summary', 3, { placeholder: 'One short summary of this page. It shows under the heading.' })}
             {area('JSON-LD structured data', 'json_ld', 10, { placeholder: '{"@context":"https://schema.org","@type":"Service","name":"..."}', className: `${inputCls} font-mono` })}
-            <p className="text-xs text-slate-500">Leave blank if you do not need it. The save checks the JSON and rejects bad JSON.</p>
+            <p className="text-xs text-slate-500">Leave blank to use a basic WebPage schema. The save checks the JSON and rejects bad JSON.</p>
           </div>
         )}
 

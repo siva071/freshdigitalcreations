@@ -2,5 +2,4 @@ User-agent: *
 Allow: /
 Disallow:
 
-Sitemap: https://flymycart-api.vercel.app/api/sitemap.xml
 Sitemap: https://flymycart-clone.vercel.app/sitemap.xml
