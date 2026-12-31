@@ -7,6 +7,7 @@ import './index.css'
 import { Header, Footer, WhatsAppFloat } from './components.jsx'
 import { HomePage, RatePage, ShopzaPage, OffersPage, SocialPage, TrackPage, SignInPage, SignUpPage, VendorPage, ProfilePage, LegalPage, NotFound } from './pages.jsx'
 import { CourierRoutePage, BlogIndexPage, BlogPostPage } from './seoPages.jsx'
+import { AdminPage } from './admin.jsx'
 import { cityBySlug, countryBySlug } from './seoData.js'
 import { BLOG_POSTS } from './blogData.js'
 
@@ -96,6 +97,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <Route path="/courier-from-:city-to-:country" element={<CourierRoutePage/>}/>
       <Route path="/blog" element={<BlogIndexPage/>}/>
       <Route path="/blog/:slug" element={<BlogPostPage/>}/>
+      <Route path="/admin" element={<AdminPage/>}/>
       <Route path="*" element={<NotFound/>}/>
     </Routes>
   <Footer/><WhatsAppFloat/></BrowserRouter></React.StrictMode>

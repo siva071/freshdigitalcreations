@@ -1,0 +1,371 @@
+"""Admin panel API: password login + full control of all database content.
+
+Login: POST /api/admin/login {password} checked (constant-time) against the
+ADMIN_PASSWORD env var. Returns a 12-hour admin JWT. Every other /api/admin/*
+endpoint requires that token (Authorization: Bearer <token>).
+"""
+import hmac
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from ..config import ADMIN_PASSWORD
+from ..database import get_db
+from ..models import (
+    BOOKING_STATUSES, Booking, Enquiry, Offer, Product, ShopzaOrder,
+    TrackingEvent, User, VendorApplication,
+)
+from ..security import create_admin_token, is_admin_token
+
+router = APIRouter(prefix="/api/admin", tags=["admin"])
+
+
+def require_admin_token(authorization: str | None = Header(default=None)):
+    token = authorization[7:] if authorization and authorization.startswith("Bearer ") else None
+    if not is_admin_token(token):
+        raise HTTPException(status_code=401, detail="Admin login required.")
+    return True
+
+
+class AdminLoginIn(BaseModel):
+    password: str
+
+
+@router.post("/login")
+def admin_login(body: AdminLoginIn):
+    if not ADMIN_PASSWORD:
+        raise HTTPException(status_code=503, detail="Admin password is not configured on the server (ADMIN_PASSWORD).")
+    if not hmac.compare_digest(body.password, ADMIN_PASSWORD):
+        raise HTTPException(status_code=401, detail="Wrong admin password.")
+    return {"access_token": create_admin_token(), "token_type": "bearer"}
+
+
+# ---------- helpers ----------
+def _dt(v):
+    return v.isoformat() if v else None
+
+
+def booking_out(b: Booking):
+    return {
+        "id": b.id, "awb": b.awb, "user_id": b.user_id,
+        "user_name": b.user.name if b.user else "", "user_email": b.user.email if b.user else "",
+        "shipment_type": b.shipment_type, "carrier": b.carrier, "category": b.category,
+        "origin": b.origin, "destination_country": b.destination_country,
+        "pickup_pincode": b.pickup_pincode, "delivery_pincode": b.delivery_pincode,
+        "weight_kg": b.weight_kg, "chargeable_weight_kg": b.chargeable_weight_kg,
+        "estimated_price": b.estimated_price, "phone": b.phone,
+        "pickup_address": b.pickup_address, "receiver_name": b.receiver_name,
+        "receiver_address": b.receiver_address, "status": b.status,
+        "created_at": _dt(b.created_at),
+        "events": [{"id": e.id, "status": e.status, "description": e.description,
+                    "location": e.location, "created_at": _dt(e.created_at)} for e in b.events],
+    }
+
+
+def product_out(p: Product):
+    return {"id": p.id, "name": p.name, "brand": p.brand, "tag": p.tag,
+            "description": p.description, "price": p.price, "mrp": p.mrp,
+            "image": p.image, "rating": p.rating, "is_active": p.is_active,
+            "stock": getattr(p, "stock", 0) or 0}
+
+
+def offer_out(o: Offer):
+    return {"id": o.id, "code": o.code, "title": o.title, "description": o.description,
+            "discount_percent": o.discount_percent, "valid_from": o.valid_from,
+            "valid_to": o.valid_to, "is_active": o.is_active}
+
+
+def order_out(o: ShopzaOrder):
+    return {"id": o.id, "user_id": o.user_id,
+            "user_name": o.user.name if o.user else "", "user_email": o.user.email if o.user else "",
+            "total": o.total, "status": o.status, "payment_status": o.payment_status,
+            "payment_method": o.payment_method, "delivery_country": o.delivery_country,
+            "note": o.note, "created_at": _dt(o.created_at),
+            "items": [{"product_id": i.product_id, "product_name": i.product_name,
+                       "unit_price": i.unit_price, "quantity": i.quantity} for i in o.items]}
+
+
+# ---------- dashboard ----------
+@router.get("/stats", dependencies=[Depends(require_admin_token)])
+def stats(db: Session = Depends(get_db)):
+    def count(model, *where):
+        return db.scalar(select(func.count()).select_from(model).where(*where)) or 0
+    return {
+        "users": count(User), "bookings": count(Booking),
+        "bookings_active": count(Booking, Booking.status != "delivered"),
+        "products": count(Product), "products_active": count(Product, Product.is_active),
+        "orders": count(ShopzaOrder), "offers": count(Offer), "offers_active": count(Offer, Offer.is_active),
+        "enquiries": count(Enquiry), "enquiries_unhandled": count(Enquiry, Enquiry.handled.is_(False)),
+        "vendor_applications": count(VendorApplication),
+        "vendor_pending": count(VendorApplication, VendorApplication.status == "pending"),
+        "revenue_orders_total": db.scalar(select(func.coalesce(func.sum(ShopzaOrder.total), 0))) or 0,
+        "booking_statuses": BOOKING_STATUSES,
+    }
+
+
+# ---------- bookings ----------
+@router.get("/bookings", dependencies=[Depends(require_admin_token)])
+def list_bookings(db: Session = Depends(get_db)):
+    return [booking_out(b) for b in db.scalars(select(Booking).order_by(Booking.id.desc())).all()]
+
+
+class BookingUpdateIn(BaseModel):
+    status: str | None = None
+    carrier: str | None = None
+    estimated_price: int | None = None
+    location: str = ""
+    description: str = ""
+
+
+@router.patch("/bookings/{booking_id}", dependencies=[Depends(require_admin_token)])
+def update_booking(booking_id: int, body: BookingUpdateIn, db: Session = Depends(get_db)):
+    b = db.get(Booking, booking_id)
+    if b is None:
+        raise HTTPException(404, "Booking not found.")
+    if body.carrier is not None:
+        b.carrier = body.carrier
+    if body.estimated_price is not None:
+        b.estimated_price = body.estimated_price
+    if body.status is not None and body.status != b.status:
+        if body.status not in BOOKING_STATUSES:
+            raise HTTPException(422, f"Status must be one of {BOOKING_STATUSES}")
+        b.status = body.status
+        db.add(TrackingEvent(
+            booking_id=b.id, status=body.status,
+            description=body.description or body.status.replace("_", " ").title(),
+            location=body.location))
+    db.commit(); db.refresh(b)
+    return booking_out(b)
+
+
+@router.delete("/bookings/{booking_id}", dependencies=[Depends(require_admin_token)])
+def delete_booking(booking_id: int, db: Session = Depends(get_db)):
+    b = db.get(Booking, booking_id)
+    if b is None:
+        raise HTTPException(404, "Booking not found.")
+    db.delete(b); db.commit()
+    return {"message": "Booking deleted.", "id": booking_id}
+
+
+# ---------- users ----------
+@router.get("/users", dependencies=[Depends(require_admin_token)])
+def list_users(db: Session = Depends(get_db)):
+    return [{"id": u.id, "name": u.name, "email": u.email, "phone": u.phone,
+             "is_admin": u.is_admin, "created_at": _dt(u.created_at),
+             "bookings": len(u.bookings), "orders": len(u.orders)}
+            for u in db.scalars(select(User).order_by(User.id.desc())).all()]
+
+
+@router.delete("/users/{user_id}", dependencies=[Depends(require_admin_token)])
+def delete_user(user_id: int, db: Session = Depends(get_db)):
+    u = db.get(User, user_id)
+    if u is None:
+        raise HTTPException(404, "User not found.")
+    db.delete(u); db.commit()
+    return {"message": "User deleted.", "id": user_id}
+
+
+# ---------- products ----------
+class ProductIn(BaseModel):
+    name: str = Field(min_length=1, max_length=160)
+    brand: str = "Kanti Sweets"
+    tag: str = ""
+    description: str = ""
+    price: int = Field(ge=0)
+    mrp: int = 0
+    image: str = ""
+    rating: str = ""
+    is_active: bool = True
+    stock: int = 0
+
+
+@router.get("/products", dependencies=[Depends(require_admin_token)])
+def list_products(db: Session = Depends(get_db)):
+    return [product_out(p) for p in db.scalars(select(Product).order_by(Product.id.desc())).all()]
+
+
+@router.post("/products", status_code=201, dependencies=[Depends(require_admin_token)])
+def create_product(body: ProductIn, db: Session = Depends(get_db)):
+    if db.scalar(select(Product).where(Product.name == body.name)):
+        raise HTTPException(409, "A product with this name already exists.")
+    p = Product(**body.model_dump())
+    db.add(p); db.commit(); db.refresh(p)
+    return product_out(p)
+
+
+@router.put("/products/{product_id}", dependencies=[Depends(require_admin_token)])
+def update_product(product_id: int, body: ProductIn, db: Session = Depends(get_db)):
+    p = db.get(Product, product_id)
+    if p is None:
+        raise HTTPException(404, "Product not found.")
+    dup = db.scalar(select(Product).where(Product.name == body.name, Product.id != product_id))
+    if dup:
+        raise HTTPException(409, "A product with this name already exists.")
+    for k, v in body.model_dump().items():
+        setattr(p, k, v)
+    db.commit(); db.refresh(p)
+    return product_out(p)
+
+
+@router.delete("/products/{product_id}", dependencies=[Depends(require_admin_token)])
+def delete_product(product_id: int, db: Session = Depends(get_db)):
+    p = db.get(Product, product_id)
+    if p is None:
+        raise HTTPException(404, "Product not found.")
+    db.delete(p); db.commit()
+    return {"message": "Product deleted.", "id": product_id}
+
+
+# ---------- orders ----------
+ORDER_STATUSES = ["placed", "confirmed", "packed", "shipped", "delivered", "cancelled"]
+
+
+@router.get("/orders", dependencies=[Depends(require_admin_token)])
+def list_orders(db: Session = Depends(get_db)):
+    return [order_out(o) for o in db.scalars(select(ShopzaOrder).order_by(ShopzaOrder.id.desc())).all()]
+
+
+class OrderUpdateIn(BaseModel):
+    status: str | None = None
+    payment_status: str | None = None
+
+
+@router.patch("/orders/{order_id}", dependencies=[Depends(require_admin_token)])
+def update_order(order_id: int, body: OrderUpdateIn, db: Session = Depends(get_db)):
+    o = db.get(ShopzaOrder, order_id)
+    if o is None:
+        raise HTTPException(404, "Order not found.")
+    if body.status is not None:
+        if body.status not in ORDER_STATUSES:
+            raise HTTPException(422, f"Status must be one of {ORDER_STATUSES}")
+        o.status = body.status
+    if body.payment_status is not None:
+        o.payment_status = body.payment_status
+    db.commit(); db.refresh(o)
+    return order_out(o)
+
+
+@router.delete("/orders/{order_id}", dependencies=[Depends(require_admin_token)])
+def delete_order(order_id: int, db: Session = Depends(get_db)):
+    o = db.get(ShopzaOrder, order_id)
+    if o is None:
+        raise HTTPException(404, "Order not found.")
+    db.delete(o); db.commit()
+    return {"message": "Order deleted.", "id": order_id}
+
+
+# ---------- offers ----------
+class OfferIn(BaseModel):
+    code: str = Field(min_length=1, max_length=40)
+    title: str = Field(min_length=1, max_length=160)
+    description: str = ""
+    discount_percent: int = Field(ge=0, le=100)
+    valid_from: str = ""
+    valid_to: str = ""
+    is_active: bool = True
+
+
+@router.get("/offers", dependencies=[Depends(require_admin_token)])
+def list_offers(db: Session = Depends(get_db)):
+    return [offer_out(o) for o in db.scalars(select(Offer).order_by(Offer.id.desc())).all()]
+
+
+@router.post("/offers", status_code=201, dependencies=[Depends(require_admin_token)])
+def create_offer(body: OfferIn, db: Session = Depends(get_db)):
+    data = body.model_dump(); data["code"] = data["code"].strip().upper()
+    if db.scalar(select(Offer).where(Offer.code == data["code"])):
+        raise HTTPException(409, "An offer with this code already exists.")
+    o = Offer(**data)
+    db.add(o); db.commit(); db.refresh(o)
+    return offer_out(o)
+
+
+@router.put("/offers/{offer_id}", dependencies=[Depends(require_admin_token)])
+def update_offer(offer_id: int, body: OfferIn, db: Session = Depends(get_db)):
+    o = db.get(Offer, offer_id)
+    if o is None:
+        raise HTTPException(404, "Offer not found.")
+    data = body.model_dump(); data["code"] = data["code"].strip().upper()
+    if db.scalar(select(Offer).where(Offer.code == data["code"], Offer.id != offer_id)):
+        raise HTTPException(409, "An offer with this code already exists.")
+    for k, v in data.items():
+        setattr(o, k, v)
+    db.commit(); db.refresh(o)
+    return offer_out(o)
+
+
+@router.delete("/offers/{offer_id}", dependencies=[Depends(require_admin_token)])
+def delete_offer(offer_id: int, db: Session = Depends(get_db)):
+    o = db.get(Offer, offer_id)
+    if o is None:
+        raise HTTPException(404, "Offer not found.")
+    db.delete(o); db.commit()
+    return {"message": "Offer deleted.", "id": offer_id}
+
+
+# ---------- enquiries ----------
+@router.get("/enquiries", dependencies=[Depends(require_admin_token)])
+def list_enquiries(db: Session = Depends(get_db)):
+    return [{"id": e.id, "name": e.name, "email": e.email, "phone": e.phone,
+             "subject": e.subject, "message": e.message, "handled": bool(e.handled),
+             "created_at": _dt(e.created_at)}
+            for e in db.scalars(select(Enquiry).order_by(Enquiry.id.desc())).all()]
+
+
+class EnquiryUpdateIn(BaseModel):
+    handled: bool
+
+
+@router.patch("/enquiries/{enquiry_id}", dependencies=[Depends(require_admin_token)])
+def update_enquiry(enquiry_id: int, body: EnquiryUpdateIn, db: Session = Depends(get_db)):
+    e = db.get(Enquiry, enquiry_id)
+    if e is None:
+        raise HTTPException(404, "Enquiry not found.")
+    e.handled = body.handled
+    db.commit()
+    return {"id": e.id, "handled": bool(e.handled)}
+
+
+@router.delete("/enquiries/{enquiry_id}", dependencies=[Depends(require_admin_token)])
+def delete_enquiry(enquiry_id: int, db: Session = Depends(get_db)):
+    e = db.get(Enquiry, enquiry_id)
+    if e is None:
+        raise HTTPException(404, "Enquiry not found.")
+    db.delete(e); db.commit()
+    return {"message": "Enquiry deleted.", "id": enquiry_id}
+
+
+# ---------- vendor applications ----------
+@router.get("/vendor-applications", dependencies=[Depends(require_admin_token)])
+def list_vendors(db: Session = Depends(get_db)):
+    return [{"id": v.id, "business_name": v.business_name, "contact_name": v.contact_name,
+             "email": v.email, "phone": v.phone, "city": v.city, "message": v.message,
+             "status": v.status, "created_at": _dt(v.created_at)}
+            for v in db.scalars(select(VendorApplication).order_by(VendorApplication.id.desc())).all()]
+
+
+class VendorUpdateIn(BaseModel):
+    status: str
+
+
+@router.patch("/vendor-applications/{app_id}", dependencies=[Depends(require_admin_token)])
+def update_vendor(app_id: int, body: VendorUpdateIn, db: Session = Depends(get_db)):
+    v = db.get(VendorApplication, app_id)
+    if v is None:
+        raise HTTPException(404, "Application not found.")
+    if body.status not in ("pending", "approved", "rejected"):
+        raise HTTPException(422, "Status must be pending, approved or rejected.")
+    v.status = body.status
+    db.commit()
+    return {"id": v.id, "status": v.status}
+
+
+@router.delete("/vendor-applications/{app_id}", dependencies=[Depends(require_admin_token)])
+def delete_vendor(app_id: int, db: Session = Depends(get_db)):
+    v = db.get(VendorApplication, app_id)
+    if v is None:
+        raise HTTPException(404, "Application not found.")
+    db.delete(v); db.commit()
+    return {"message": "Application deleted.", "id": app_id}

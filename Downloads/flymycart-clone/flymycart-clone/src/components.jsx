@@ -117,7 +117,7 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10 py-5 text-center text-sm">
-        © 2026 GoViaFly Cargo and Logistics Pvt Ltd. All rights reserved. · <Link to="/terms" className="underline">Terms</Link> · <Link to="/privacy" className="underline">Privacy</Link>
+        © 2026 GoViaFly Cargo and Logistics Pvt Ltd. All rights reserved. · <Link to="/terms" className="underline">Terms</Link> · <Link to="/privacy" className="underline">Privacy</Link> · <Link to="/admin" className="underline">Admin</Link>
       </div>
     </footer>
   )

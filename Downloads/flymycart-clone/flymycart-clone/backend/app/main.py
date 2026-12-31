@@ -10,8 +10,23 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import CORS_ORIGINS
 from .database import Base, SessionLocal, engine
-from .routers import auth, bookings, misc, shopza
+from .routers import admin, auth, bookings, misc, shopza
 from .seed import seed_all
+
+
+def _migrate():
+    """Add columns introduced after first deploy (create_all won't alter tables)."""
+    from sqlalchemy import text
+    stmts = [
+        "ALTER TABLE products ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0",
+        "ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS handled BOOLEAN DEFAULT FALSE",
+    ]
+    try:
+        with engine.begin() as conn:
+            for s in stmts:
+                conn.execute(text(s))
+    except Exception:
+        pass  # SQLite (tests/local): fresh tables already have the columns
 
 
 @asynccontextmanager
@@ -19,6 +34,7 @@ async def lifespan(_app: FastAPI):
     # Create tables (SQLite locally / Neon Postgres in production) + seed data.
     # For bigger schema changes later, switch to Alembic migrations.
     Base.metadata.create_all(bind=engine)
+    _migrate()
     with SessionLocal() as db:
         seed_all(db)
     yield
@@ -34,6 +50,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(admin.router)
 app.include_router(auth.router)
 app.include_router(bookings.router)
 app.include_router(shopza.router)

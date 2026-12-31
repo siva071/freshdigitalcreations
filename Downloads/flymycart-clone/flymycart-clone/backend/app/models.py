@@ -115,6 +115,7 @@ class Product(Base):
     image: Mapped[str] = mapped_column(String(255), default="")
     rating: Mapped[str] = mapped_column(String(30), default="")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    stock: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class ShopzaOrder(Base):
@@ -186,4 +187,5 @@ class Enquiry(Base):
     phone: Mapped[str] = mapped_column(String(20), default="")
     subject: Mapped[str] = mapped_column(String(160), default="")
     message: Mapped[str] = mapped_column(Text)
+    handled: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
