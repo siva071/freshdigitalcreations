@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
+import { SeoPagesAdmin } from './adminSeo.jsx'
 
 const API_URL = (import.meta.env.VITE_API_URL || 'https://flymycart-api.vercel.app').replace(/\/$/, '')
 const KEY = 'fmc_admin_token'
@@ -62,6 +63,7 @@ function Dashboard({ go }) {
     ['Offers', data.offers, `${data.offers_active} active`, 'offers'],
     ['Enquiries', data.enquiries, `${data.enquiries_unhandled} unhandled`, 'enquiries'],
     ['Vendor Applications', data.vendor_applications, `${data.vendor_pending} pending`, 'vendors'],
+    ['SEO pages', data.seo_pages ?? 0, `${data.seo_pages_published ?? 0} published`, 'seo'],
   ]
   return (
     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -326,7 +328,7 @@ function Vendors() {
 const TABS = [
   ['dashboard', 'Dashboard'], ['bookings', 'Bookings & Tracking'], ['users', 'Users'],
   ['products', 'Shopza Products'], ['orders', 'Shopza Orders'], ['offers', 'Offers'],
-  ['enquiries', 'Enquiries'], ['vendors', 'Vendor Applications'],
+  ['enquiries', 'Enquiries'], ['vendors', 'Vendor Applications'], ['seo', 'SEO pages'],
 ]
 
 export function AdminPage() {
@@ -386,6 +388,7 @@ export function AdminPage() {
             {tab === 'offers' && <Offers />}
             {tab === 'enquiries' && <Enquiries />}
             {tab === 'vendors' && <Vendors />}
+            {tab === 'seo' && <SeoPagesAdmin adminApi={adminApi} />}
           </section>
         </div>
       </div>

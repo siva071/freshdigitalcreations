@@ -8,6 +8,7 @@ import { Header, Footer, WhatsAppFloat, MobileActionBar } from './components.jsx
 import { HomePage, RatePage, ShopzaPage, OffersPage, SocialPage, TrackPage, SignInPage, SignUpPage, VendorPage, ProfilePage, LegalPage, NotFound } from './pages.jsx'
 import { CourierRoutePage, BlogIndexPage, BlogPostPage } from './seoPages.jsx'
 import { AdminPage } from './admin.jsx'
+import { SeoIndexPage, SeoPageView } from './seoPublic.jsx'
 import { cityBySlug, countryBySlug } from './seoData.js'
 import { BLOG_POSTS } from './blogData.js'
 
@@ -42,12 +43,14 @@ const SEO = {
   '/profile': ['My account | FlyMyCart', 'Manage your bookings, orders and courier account details.'],
   '/terms': ['Terms and conditions | FlyMyCart', 'Read the FlyMyCart terms and conditions.'],
   '/privacy': ['Privacy policy | FlyMyCart', 'Read the FlyMyCart privacy policy.'],
+  '/seo': ['Courier services and guides | FlyMyCart', 'Pages on courier routes, services and shipping rules from India.'],
   '/blog': ['Courier guides | FlyMyCart', 'Guides on sending parcels, medicines, food and student luggage abroad from India. The guides cover customs documents, volumetric weight and tracking.'],
 }
 
 function PageSeo() {
   const { pathname } = useLocation()
   useEffect(() => {
+    if (/^\/seo\/.+/.test(pathname)) return // SEO page sets its own meta tags
     let seo = SEO[pathname]
     const routeMatch = pathname.match(/^\/courier-from-([a-z-]+)-to-([a-z-]+)$/)
     if (!seo && routeMatch && cityBySlug[routeMatch[1]] && countryBySlug[routeMatch[2]]) {
@@ -97,6 +100,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <Route path="/courier-from-:city-to-:country" element={<CourierRoutePage/>}/>
       <Route path="/blog" element={<BlogIndexPage/>}/>
       <Route path="/blog/:slug" element={<BlogPostPage/>}/>
+      <Route path="/seo" element={<SeoIndexPage/>}/>
+      <Route path="/seo/:slug" element={<SeoPageView/>}/>
       <Route path="/admin" element={<AdminPage/>}/>
       <Route path="*" element={<NotFound/>}/>
     </Routes>

@@ -444,6 +444,10 @@ export function OffersPage() {
 
 /* ---------------- SOCIAL / BLOG ---------------- */
 export function SocialPage() {
+  const [feedPages, setFeedPages] = useState([])
+  useEffect(() => {
+    api('/api/seo-pages?social=true').then(list => setFeedPages(Array.isArray(list) ? list : [])).catch(() => setFeedPages([]))
+  }, [])
   const imgs = ['/images/team.webp','/images/shop-ship.webp','/images/decor.webp','/images/ethnic.webp','/images/snacks.webp','/images/taste-india.webp','/images/festive.webp','/images/pickles.webp','/images/warehouse.webp','/images/diwali.webp','/images/holi.webp','/images/christmas.webp','/images/newyear.webp','/images/golu.webp']
   return (<section className="py-14 bg-slate-50"><div className="max-w-7xl mx-auto px-4">
     <div className="text-center"><h1 className="text-4xl font-black text-navy">Videos</h1>
@@ -455,6 +459,18 @@ export function SocialPage() {
           <span className="absolute inset-0 grid place-items-center"><span className="bg-navy/80 text-sun rounded-full p-4"><Play fill="currentColor"/></span></span></div>
           <p className="p-5 font-bold text-navy">{v}</p></a></Fade>))}
     </div>
+    {feedPages.length > 0 && (<>
+      <h2 className="text-3xl font-black text-navy text-center mt-14">Guides from FlyMyCart</h2>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
+        {feedPages.map(p => (
+          <Fade key={p.id}><Link to={`/seo/${p.slug}`} className="card overflow-hidden block h-full hover:-translate-y-1 hover:shadow-xl transition">
+            {p.featured_image_url && <img src={p.featured_image_url} alt={p.image_alt || p.title} loading="lazy" className="h-40 w-full object-cover"/>}
+            <div className="p-5"><span className="text-xs font-extrabold text-brand uppercase tracking-wide">{p.category}</span>
+            <h3 className="font-black text-navy mt-1">{p.title}</h3>
+            {p.meta_description && <p className="text-slate-500 text-sm mt-1">{p.meta_description}</p>}</div>
+          </Link></Fade>))}
+      </div>
+    </>)}
     <p className="text-center mt-8 text-slate-500">More videos on <a className="text-brand font-bold" href="https://www.instagram.com/flymycart/" target="_blank" rel="noreferrer">Instagram</a> · <a className="text-brand font-bold" href="https://www.facebook.com/flymycart" target="_blank" rel="noreferrer">Facebook</a></p>
   </div></section>)
 }

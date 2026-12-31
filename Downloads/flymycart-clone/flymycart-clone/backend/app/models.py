@@ -190,3 +190,38 @@ class Enquiry(Base):
     message: Mapped[str] = mapped_column(Text)
     handled: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+SEO_CATEGORIES = ["Services", "Guides", "Blog", "Destinations", "Landing Pages", "Legal & Info"]
+
+
+class SeoPage(Base):
+    __tablename__ = "seo_pages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(255))
+    slug: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    category: Mapped[str] = mapped_column(String(60), default="Services")
+    content_type: Mapped[str] = mapped_column(String(20), default="markdown")  # markdown | html | text
+    content: Mapped[str] = mapped_column(Text, default="")
+    seo_title: Mapped[str] = mapped_column(String(255), default="")
+    meta_description: Mapped[str] = mapped_column(Text, default="")
+    meta_keywords: Mapped[str] = mapped_column(String(500), default="")
+    canonical_url: Mapped[str] = mapped_column(String(500), default="")
+    robots: Mapped[str] = mapped_column(String(60), default="index, follow")
+    priority: Mapped[float] = mapped_column(Float, default=0.8)
+    change_frequency: Mapped[str] = mapped_column(String(20), default="weekly")
+    featured_image_url: Mapped[str] = mapped_column(Text, default="")
+    image_alt: Mapped[str] = mapped_column(String(255), default="")
+    og_title: Mapped[str] = mapped_column(String(255), default="")
+    og_description: Mapped[str] = mapped_column(Text, default="")
+    og_image: Mapped[str] = mapped_column(Text, default="")
+    twitter_title: Mapped[str] = mapped_column(String(255), default="")
+    twitter_description: Mapped[str] = mapped_column(Text, default="")
+    twitter_image: Mapped[str] = mapped_column(Text, default="")
+    ai_summary: Mapped[str] = mapped_column(Text, default="")
+    json_ld: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="draft")  # draft | published
+    show_in_social: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)

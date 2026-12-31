@@ -15,7 +15,7 @@ from ..config import ADMIN_PASSWORD
 from ..database import get_db
 from ..models import (
     BOOKING_STATUSES, Booking, Enquiry, Offer, Product, ShopzaOrder,
-    TrackingEvent, User, VendorApplication,
+    SeoPage, TrackingEvent, User, VendorApplication,
 )
 from ..security import create_admin_token, is_admin_token
 
@@ -102,6 +102,7 @@ def stats(db: Session = Depends(get_db)):
         "vendor_applications": count(VendorApplication),
         "vendor_pending": count(VendorApplication, VendorApplication.status == "pending"),
         "revenue_orders_total": db.scalar(select(func.coalesce(func.sum(ShopzaOrder.total), 0))) or 0,
+        "seo_pages": count(SeoPage), "seo_pages_published": count(SeoPage, SeoPage.status == "published"),
         "booking_statuses": BOOKING_STATUSES,
     }
 

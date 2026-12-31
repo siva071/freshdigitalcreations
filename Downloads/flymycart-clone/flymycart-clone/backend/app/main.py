@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import CORS_ORIGINS
 from .database import Base, SessionLocal, engine
-from .routers import admin, auth, bookings, misc, shopza
+from .routers import admin, auth, bookings, misc, seo_pages, shopza
 from .seed import seed_all
 
 
@@ -56,6 +56,7 @@ app.include_router(auth.router)
 app.include_router(bookings.router)
 app.include_router(shopza.router)
 app.include_router(misc.router)
+app.include_router(seo_pages.router)
 
 
 @app.get("/")
