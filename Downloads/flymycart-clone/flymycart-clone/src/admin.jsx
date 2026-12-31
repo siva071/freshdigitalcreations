@@ -137,7 +137,7 @@ function Products() {
     if (!file.type.startsWith('image/')) { alert('Please choose an image file.'); return }
     if (file.size > 1.5 * 1024 * 1024) { alert('Image is too large. Please choose an image under 1.5 MB.'); return }
     const reader = new FileReader()
-    reader.onload = () => setForm(f => ({ ...f, image_url: reader.result }))
+    reader.onload = () => setForm(f => ({ ...f, image: reader.result }))
     reader.readAsDataURL(file)
   }
   const save = async e => {
@@ -215,6 +215,15 @@ function Offers() {
   const { data, err, reload } = useLoad('/api/admin/offers')
   const [form, setForm] = useState(emptyOffer)
   const [editId, setEditId] = useState(null)
+  const onImageFile = e => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    if (!file.type.startsWith('image/')) { alert('Please choose an image file.'); return }
+    if (file.size > 1.5 * 1024 * 1024) { alert('Image is too large. Please choose an image under 1.5 MB.'); return }
+    const reader = new FileReader()
+    reader.onload = () => setForm(f => ({ ...f, image_url: reader.result }))
+    reader.readAsDataURL(file)
+  }
   const save = async e => {
     e.preventDefault()
     try {
