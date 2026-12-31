@@ -16,6 +16,12 @@ const emptyPage = {
   ai_summary: '', json_ld: '', custom_css: '', custom_js: '', status: 'draft', show_in_social: false,
 }
 
+const NOTICE = {
+  sent: ' Bing and other IndexNow search engines were told. Google finds it through the sitemap.',
+  failed: ' The page is live, but Bing could not be told this time. Save again to retry.',
+}
+const searchNotice = r => NOTICE[r.search_notice] || ''
+
 function downloadJson(name, data) {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
   const a = document.createElement('a')
@@ -388,7 +394,7 @@ export function SeoPagesAdmin({ adminApi }) {
       const saved = await adminApi(editId ? `/api/admin/seo-pages/${editId}` : '/api/admin/seo-pages',
         { method: editId ? 'PUT' : 'POST', body: { ...form, priority: Number(form.priority) } })
       setForm({ ...emptyPage, ...saved }); setEditId(saved.id)
-      setMsg(`Saved. Page URL: ${saved.url}${saved.status === 'draft' ? ' (draft, not public yet)' : ''}`)
+      setMsg(`Saved. Page URL: ${saved.url}${saved.status === 'draft' ? ' (draft, not public yet)' : ''}${searchNotice(saved)}`)
       load()
     } catch (ex) { alert(ex.message) }
   }
@@ -398,7 +404,7 @@ export function SeoPagesAdmin({ adminApi }) {
       const parsed = JSON.parse(text)
       const pages = Array.isArray(parsed) ? parsed : (parsed.pages || [parsed])
       const r = await adminApi('/api/admin/seo-pages/import', { method: 'POST', body: { pages } })
-      setMsg(`Import done. Created ${r.created}, updated ${r.updated}, errors ${r.errors.length}.` +
+      setMsg(`Import done. Created ${r.created}, updated ${r.updated}, errors ${r.errors.length}.${searchNotice(r)}` +
         (r.errors.length ? ` First error: ${r.errors[0].error}` : ''))
       setShowImport(false); setImportText(''); load()
     } catch (e) { alert(`Import failed. ${e.message}`) }

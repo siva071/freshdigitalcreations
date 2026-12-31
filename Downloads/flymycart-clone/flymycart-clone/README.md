@@ -50,7 +50,9 @@ npx cap open android
 Admin → SEO pages saves to the backend database. Vercel sends `/seo/<slug>` and
 `/sitemap.xml` to the backend (`vercel.json`), which returns finished HTML
 (`backend/app/seo_render.py`). A saved change is live at once, no rebuild.
-Unknown and draft slugs return a real 404. For your own domain, set `SITE_URL`
+Unknown and draft slugs return a real 404.
+Every publish, edit, unpublish, delete and import also notifies Bing and other
+IndexNow search engines (`backend/app/indexnow.py`). Google reads the sitemap. For your own domain, set `SITE_URL`
 on the backend and update the `Sitemap:` line in `public/robots.txt`.
 
 ## Env vars (copy `.env.example` to `.env`)
