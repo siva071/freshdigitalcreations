@@ -61,11 +61,11 @@ class SeoPageIn(BaseModel):
     slug: str = ""
     category: str = "Services"
     content_type: str = "markdown"
-    content: str = ""
-    seo_title: str = ""
+    content: str = Field(default="", max_length=2_000_000)
+    seo_title: str = Field(default="", max_length=255)
     meta_description: str = ""
-    meta_keywords: str = ""
-    canonical_url: str = ""
+    meta_keywords: str = Field(default="", max_length=500)
+    canonical_url: str = Field(default="", max_length=500)
     robots: str = "index, follow"
     priority: float = Field(default=0.8, ge=0, le=1)
     change_frequency: str = "weekly"
@@ -78,9 +78,9 @@ class SeoPageIn(BaseModel):
     twitter_description: str = ""
     twitter_image: str = Field(default="", max_length=3_000_000)
     ai_summary: str = ""
-    json_ld: str = ""
-    custom_css: str = ""
-    custom_js: str = ""
+    json_ld: str = Field(default="", max_length=500_000)
+    custom_css: str = Field(default="", max_length=2_000_000)
+    custom_js: str = Field(default="", max_length=2_000_000)
     status: str = "draft"
     show_in_social: bool = False
 

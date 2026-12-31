@@ -70,20 +70,33 @@ export function renderContent(content, contentType) {
 }
 
 
-// Same safe rendering as renderContent, as an HTML string for the admin preview iframe.
+
+// Clean pasted HTML for display: drop scripts, styles, frames and event
+// handlers. Layout, classes and inline styles stay, so the design shows.
+export function sanitizeHtml(html) {
+  const text = String(html || '')
+  if (typeof DOMParser === 'undefined') {
+    return text.replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/<style[\s\S]*?<\/style>/gi, '')
+      .replace(/\son\w+="[^"]*"/gi, '').replace(/\son\w+='[^']*'/gi, '')
+  }
+  const doc = new DOMParser().parseFromString(text, 'text/html')
+  doc.querySelectorAll('script, style, iframe, object, embed, base, meta, title, link[rel="stylesheet"]').forEach(el => el.remove())
+  doc.querySelectorAll('*').forEach(el => {
+    ;[...el.attributes].forEach(a => {
+      const name = a.name.toLowerCase()
+      if (name.startsWith('on')) el.removeAttribute(a.name)
+      if ((name === 'href' || name === 'src' || name === 'xlink:href') &&
+          /^\s*(javascript|data:text\/html)/i.test(a.value)) el.removeAttribute(a.name)
+    })
+  })
+  return doc.body ? doc.body.innerHTML : ''
+}
+
+// HTML string for the admin preview iframe. HTML type keeps its markup.
 export function renderContentHtml(content, contentType) {
   let text = content || ''
-  if (contentType === 'html') {
-    text = text
-      .replace(/<script[\s\S]*?<\/script>/gi, '')
-      .replace(/<style[\s\S]*?<\/style>/gi, '')
-      .replace(/<h[12][^>]*>/gi, '\n## ').replace(/<h[34][^>]*>/gi, '\n### ')
-      .replace(/<li[^>]*>/gi, '\n- ')
-      .replace(/<\/(p|div|h[1-6]|li|ul|ol|tr)>/gi, '\n')
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<[^>]+>/g, '')
-      .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
-  }
+  if (contentType === 'html') return sanitizeHtml(text)
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   const inl = s => esc(s)
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
@@ -201,13 +214,13 @@ export function SeoPageView() {
       } catch { /* invalid JSON-LD never reaches the page */ }
     }
     document.head.querySelectorAll('style[data-seo-custom-css]').forEach(el => el.remove())
-    if ((page.custom_css || '').trim()) {
+    if (page.content_type !== 'html' && (page.custom_css || '').trim()) {
       const st = document.createElement('style')
       st.dataset.seoCustomCss = '1'
       st.textContent = page.custom_css
       document.head.appendChild(st)
     }
-    if ((page.custom_js || '').trim()) {
+    if (page.content_type !== 'html' && (page.custom_js || '').trim()) {
       const sc = document.createElement('script')
       sc.dataset.seoCustomJs = '1'
       sc.textContent = page.custom_js
@@ -237,7 +250,14 @@ export function SeoPageView() {
       {page.featured_image_url && (
         <img src={page.featured_image_url} alt={page.image_alt || page.title} className="w-full max-h-96 object-cover rounded-3xl mt-6" />
       )}
-      <div className="mt-4">{renderContent(page.content, page.content_type)}</div>
+      {page.content_type === 'html' ? (
+        <iframe title={page.title}
+          sandbox={(page.custom_js || '').trim() ? 'allow-scripts' : ''}
+          srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{font-family:system-ui,sans-serif;margin:0;color:#334155}img{max-width:100%}</style><style>${String(page.custom_css || '').replace(/<\/style/gi, '<\\/style')}</style></head><body><main id="seo-page" class="seo-page">${sanitizeHtml(page.content)}</main><script>${String(page.custom_js || '').replace(/<\/script/gi, '<\\/script')}<\/script></body></html>`}
+          className="w-full h-[85vh] border border-slate-200 rounded-3xl mt-6 bg-white" />
+      ) : (
+        <div className="mt-4">{renderContent(page.content, page.content_type)}</div>
+      )}
       <div className="flex flex-wrap gap-3 mt-10">
         <Link to="/shipping_rate" className="btn bg-brand text-white"><Plane size={18} />Get a shipping rate</Link>
         <Link to="/track" className="btn border-2 border-navy text-navy"><PackageSearch size={18} />Track a package</Link>

@@ -67,6 +67,49 @@ function SeoPreview({ form, runToken = '' }) {
 }
 
 
+
+// A pasted full HTML document gets split: body HTML stays in the HTML
+// editor, style goes to CSS, script goes to JS, head fields fill the SEO
+// fields when empty. Returns null when the text is not a full document.
+export function splitFullHtml(text) {
+  const head = String(text || '').slice(0, 4000)
+  const isDoc = /<!doctype\s+html/i.test(head) || /<html[\s>]/i.test(head) ||
+    (/<head[\s>]/i.test(head) && /<body[\s>]/i.test(text))
+  if (!isDoc) return null
+  const doc = new DOMParser().parseFromString(text, 'text/html')
+  const meta = sel => doc.querySelector(sel)?.getAttribute('content')?.trim() || ''
+  const cssParts = [...doc.querySelectorAll('style')].map(el => el.textContent.trim()).filter(Boolean)
+  const jsParts = []
+  doc.querySelectorAll('script').forEach(el => {
+    const src = el.getAttribute('src')
+    if (src) jsParts.push(`(function(){var s=document.createElement('script');s.src=${JSON.stringify(src)};document.body.appendChild(s);})();`)
+    else if (el.textContent.trim()) jsParts.push(el.textContent.trim())
+  })
+  // External stylesheets keep working: they ride along at the top of the body.
+  const links = [...doc.querySelectorAll('link[rel="stylesheet"][href]')]
+    .map(el => `<link rel="stylesheet" href="${el.getAttribute('href')}">`).join('\n')
+  doc.querySelectorAll('script, style').forEach(el => el.remove())
+  const bodyHtml = (links ? links + '\n' : '') + (doc.body ? doc.body.innerHTML.trim() : '')
+  const title = (doc.title || '').trim()
+  return {
+    content: bodyHtml,
+    content_type: 'html',
+    custom_css: cssParts.join('\n\n'),
+    custom_js: jsParts.join('\n\n'),
+    title,
+    seo_title: title.slice(0, 255),
+    meta_description: meta('meta[name="description"]'),
+    meta_keywords: meta('meta[name="keywords"]').slice(0, 500),
+    canonical_url: doc.querySelector('link[rel="canonical"]')?.getAttribute('href')?.trim().slice(0, 500) || '',
+    og_title: meta('meta[property="og:title"]').slice(0, 255),
+    og_description: meta('meta[property="og:description"]'),
+    og_image: meta('meta[property="og:image"]'),
+    twitter_title: meta('meta[name="twitter:title"]').slice(0, 255),
+    twitter_description: meta('meta[name="twitter:description"]'),
+    twitter_image: meta('meta[name="twitter:image"]'),
+  }
+}
+
 // ---- Compiler checks. Basic checks only, not a full linter. ----
 function checkJs(code) {
   if (!code.trim()) return []
@@ -118,7 +161,7 @@ function checkContent(code, contentType) {
 
 // Code textarea with line numbers, synced scroll, Tab inserts two spaces,
 // Ctrl+Enter runs.
-function CodeArea({ value, onChange, placeholder, onRun, textareaRef }) {
+function CodeArea({ value, onChange, placeholder, onRun, textareaRef, onPaste }) {
   const gutterRef = useRef(null)
   const lines = Math.max(1, String(value || '').split('\n').length)
   const onKeyDown = e => {
@@ -134,10 +177,10 @@ function CodeArea({ value, onChange, placeholder, onRun, textareaRef }) {
     <div className="flex border border-slate-300 rounded-lg overflow-hidden bg-white focus-within:ring-2 focus-within:ring-brand/40">
       <div ref={gutterRef} aria-hidden="true"
         className="bg-slate-50 text-slate-400 text-right select-none overflow-hidden py-2 px-2 font-mono text-[13px] leading-5 h-[500px] min-w-[44px]">
-        {Array.from({ length: lines }, (_, i) => <div key={i}>{i + 1}</div>)}
+        <pre className="font-mono text-[13px] leading-5 m-0">{Array.from({ length: lines }, (_, i) => i + 1).join('\n')}</pre>
       </div>
       <textarea ref={textareaRef} value={value} placeholder={placeholder} spellCheck={false}
-        onChange={e => onChange(e.target.value)} onKeyDown={onKeyDown}
+        onChange={e => onChange(e.target.value)} onKeyDown={onKeyDown} onPaste={onPaste}
         onScroll={e => { if (gutterRef.current) gutterRef.current.scrollTop = e.target.scrollTop }}
         className="flex-1 h-[500px] resize-none outline-none py-2 px-3 font-mono text-[13px] leading-5 text-slate-900 bg-white" />
     </div>
@@ -148,7 +191,7 @@ const TAB_LABEL = { content: 'HTML / content', css: 'CSS', js: 'JS' }
 
 // CodePen style compiler: HTML, CSS and JS editors, Run compiles all three
 // into the preview. Console output and errors show below.
-function SeoCompiler({ form, set, codeTab, setCodeTab }) {
+function SeoCompiler({ form, set, codeTab, setCodeTab, onPasteFullHtml, pasteNotice }) {
   const [compiled, setCompiled] = useState(form)
   const [status, setStatus] = useState(null)
   const [problems, setProblems] = useState([])
@@ -182,7 +225,8 @@ function SeoCompiler({ form, set, codeTab, setCodeTab }) {
 
   // Auto-run as he types, after a short pause. Run button forces it now.
   useEffect(() => {
-    const id = setTimeout(compile, 600)
+    const big = (form.content || '').length + (form.custom_css || '').length + (form.custom_js || '').length > 50000
+    const id = setTimeout(compile, big ? 1200 : 600)
     return () => clearTimeout(id)
   }, [compile, form.content, form.custom_css, form.custom_js, form.title,
       form.seo_title, form.meta_description, form.ai_summary,
@@ -230,6 +274,9 @@ function SeoCompiler({ form, set, codeTab, setCodeTab }) {
         </button>
         <span className="text-xs text-slate-500 font-semibold">or press Ctrl+Enter</span>
       </div>
+      {pasteNotice && (
+        <p className="bg-blue-50 text-blue-800 rounded-xl px-3 py-2 text-sm font-bold">{pasteNotice}</p>
+      )}
       {status && (
         <p className={`rounded-xl px-3 py-2 text-sm font-bold ${status.ok ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'}`}>
           {status.text}
@@ -238,7 +285,8 @@ function SeoCompiler({ form, set, codeTab, setCodeTab }) {
       <div className="grid lg:grid-cols-2 gap-5 items-start">
         <div>
           <label className={labelCls}>{TAB_LABEL[codeTab]} code</label>
-          <CodeArea value={ed.value} onChange={ed.set} placeholder={ed.placeholder} onRun={compile} />
+          <CodeArea value={ed.value} onChange={ed.set} placeholder={ed.placeholder} onRun={compile}
+            onPaste={codeTab === 'content' ? onPasteFullHtml : undefined} />
           <p className="text-xs text-slate-500 mt-1">{ed.hint}</p>
           {problems.length > 0 && (
             <div className="mt-3 border border-slate-200 rounded-xl overflow-hidden">
@@ -299,6 +347,7 @@ export function SeoPagesAdmin({ adminApi }) {
   const [importText, setImportText] = useState('')
   const [showImport, setShowImport] = useState(false)
   const [msg, setMsg] = useState('')
+  const [pasteNotice, setPasteNotice] = useState('')
   const [err, setErr] = useState('')
   const contentRef = useRef(null)
 
@@ -346,6 +395,31 @@ export function SeoPagesAdmin({ adminApi }) {
         (r.errors.length ? ` First error: ${r.errors[0].error}` : ''))
       setShowImport(false); setImportText(''); load()
     } catch (e) { alert(`Import failed. ${e.message}`) }
+  }
+
+
+  // Paste of a full HTML document: split it across the editors.
+  const onPasteFullHtml = e => {
+    const text = e.clipboardData?.getData('text') || ''
+    const split = text.length > 200 ? splitFullHtml(text) : null
+    if (!split) return // normal paste
+    e.preventDefault()
+    setForm(f => {
+      const join = (old, add, label) => !add ? old
+        : old && old.trim() && !old.includes(add.slice(0, 200))
+          ? `${old}\n\n${label === 'JS' ? '//' : '/*'} ${label} from pasted page ${label === 'JS' ? '' : '*/'}\n${add}`
+          : add
+      const next = { ...f, content: split.content, content_type: 'html',
+        custom_css: join(f.custom_css || '', split.custom_css, 'CSS'),
+        custom_js: join(f.custom_js || '', split.custom_js, 'JS') }
+      ;['title', 'seo_title', 'meta_description', 'meta_keywords', 'canonical_url',
+        'og_title', 'og_description', 'og_image', 'twitter_title',
+        'twitter_description', 'twitter_image'].forEach(k => {
+        if (!next[k] && split[k]) next[k] = split[k]
+      })
+      return next
+    })
+    setPasteNotice('Full HTML page detected. Split into HTML, CSS and JS.')
   }
 
   const insertMd = (before, after = '') => {
@@ -418,8 +492,9 @@ export function SeoPagesAdmin({ adminApi }) {
                 <button type="button" className={ghostCls} onClick={() => insertMd('\n- ', '\n')}>List item</button>
                 <button type="button" className={ghostCls} onClick={() => insertMd('[', '](/shipping_rate)')}>Link</button>
               </div>
+              {pasteNotice && <p className="bg-blue-50 text-blue-800 rounded-xl px-3 py-2 text-sm font-bold mb-2">{pasteNotice}</p>}
               <CodeArea textareaRef={contentRef} value={form.content}
-                onChange={v => set('content', v)}
+                onChange={v => set('content', v)} onPaste={onPasteFullHtml}
                 placeholder={'Write the page here.\n\n## Heading\nParagraph text.\n\n- List item'} />
               <p className="text-xs text-slate-500 mt-1">Markdown: ## for heading, - for list, **bold**, [text](/shipping_rate) for a link.</p>
             </div>
@@ -485,7 +560,8 @@ export function SeoPagesAdmin({ adminApi }) {
         )}
 
         {tab === 'code' && (
-          <SeoCompiler form={form} set={set} codeTab={codeTab} setCodeTab={setCodeTab} />
+          <SeoCompiler form={form} set={set} codeTab={codeTab} setCodeTab={setCodeTab}
+            onPasteFullHtml={onPasteFullHtml} pasteNotice={pasteNotice} />
         )}
 
         <div className="flex flex-wrap items-center gap-4 border-t border-slate-100 pt-4">

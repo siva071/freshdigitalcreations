@@ -93,3 +93,23 @@ def test_seo_custom_css_js_round_trip(client):
     page = client.get("/api/seo-pages/styled-page").json()
     assert page["custom_css"] == ".seo-page { background: #fff7ed; }"
     assert page["custom_js"] == ""
+
+
+def test_seo_large_page_round_trip(client):
+    """A pasted full page can be large. 200 KB HTML plus CSS and JS,
+    over 500 KB in total, must save and come back whole."""
+    h = _headers(client)
+    block = "<section><h2>Heading</h2><p>" + ("Parcel text. " * 40) + "</p></section>\n"
+    content = block * 400  # about 200 KB of generated HTML
+    css = ".seo-page section { margin: 8px; }\n" * 4500
+    js = "console.log('ready');\n" * 7000
+    assert len(content) > 200_000
+    assert len(content) + len(css) + len(js) > 500_000
+    r = client.post("/api/admin/seo-pages", headers=h, json={
+        "title": "Large Pasted Page", "slug": "large-pasted-page",
+        "content_type": "html", "content": content,
+        "custom_css": css, "custom_js": js, "status": "published"})
+    assert r.status_code == 201, r.text[:300]
+    page = client.get("/api/seo-pages/large-pasted-page").json()
+    assert page["content"] == content
+    assert page["custom_css"] == css and page["custom_js"] == js
