@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, getToken, setToken, isLoggedIn } from './lib/api.js'
 import { motion } from 'framer-motion'
-import { Plane, ShoppingBag, Truck, PackageSearch, Globe2, MapPin, CheckCircle2, ChevronDown, Gift, Play, Search, ShoppingCart, Star, Copy, ArrowRight, BadgeCheck, FileText, Boxes, Home } from 'lucide-react'
+import { Plane, ShoppingBag, Truck, PackageSearch, Globe2, MapPin, CheckCircle2, ChevronDown, Gift, Play, Search, ShoppingCart, Star, Copy, ArrowRight, BadgeCheck, MessageCircle, FileText, Boxes, Home } from 'lucide-react'
 import { Badge, Counter, Fade, QuoteWidget, TrustRow, Stars } from './components.jsx'
 import { COUNTRIES, RATE_CATEGORIES, CARRIERS, REVIEWS, FAQS, PRODUCTS, BRANDS, VIDEOS, PHONE, EMAIL, waLink } from './data.js'
 
@@ -68,6 +68,24 @@ export function HomePage() {
         {[[7,'branches in Bengaluru'],[4,'carriers to compare'],[15,'destination countries in the quote form']].map(([n,label]) => (
           <div key={label} className="card p-5"><Counter value={n} className="block text-3xl md:text-4xl font-black text-brand"/><span className="text-sm font-semibold text-slate-500">{label}</span></div>))}
       </div></Fade>
+    </div></section>
+
+    <section id="about" className="py-14 bg-slate-50"><div className="max-w-7xl mx-auto px-4 grid lg:grid-cols-2 gap-10 items-center">
+      <Fade><img src="/images/team.webp" alt="FlyMyCart team packing parcels in Bengaluru" loading="lazy" className="rounded-3xl shadow-xl w-full h-full object-cover"/></Fade>
+      <Fade><Badge>About FlyMyCart</Badge>
+        <h2 className="text-3xl md:text-4xl font-black text-navy mt-3">A Bengaluru courier team for parcels going abroad</h2>
+        <p className="text-slate-600 mt-4">FlyMyCart runs 7 branches in Bengaluru. You can drop a parcel at a branch. Our team can also collect it from your door in Bengaluru.</p>
+        <p className="text-slate-600 mt-3">We book your shipment with DHL, FedEx, UPS or Aramex. The rate page shows the price from each carrier for your weight. You pick the carrier. We pack the parcel, prepare the invoice and the airway bill, and share the tracking number with you.</p>
+        <p className="text-slate-600 mt-3">People send documents, medicines with a prescription, homemade food, clothes and student luggage with us. Shopza covers the other direction. You order from Indian stores. We buy the items, pack them in India and ship them to your address abroad.</p>
+        <div className="grid sm:grid-cols-2 gap-3 mt-6">
+          {[['7 branches','Drop your parcel at any Bengaluru branch.'],['Doorstep pickup','Free pickup inside Bengaluru.'],['4 carriers','Compare DHL, FedEx, UPS and Aramex prices.'],['Tracking by AWB','Check your parcel status with the AWB number.']].map(([t,d]) => (
+            <div key={t} className="card p-4 hover:-translate-y-1 hover:shadow-xl transition"><h3 className="font-extrabold text-navy">{t}</h3><p className="text-slate-500 text-sm mt-1">{d}</p></div>))}
+        </div>
+        <div className="flex flex-wrap gap-3 mt-6">
+          <Link to="/shipping_rate" className="btn bg-brand text-white">Get a shipping rate</Link>
+          <a href={waLink()} target="_blank" rel="noreferrer" className="btn bg-wa text-white"><MessageCircle size={18}/>Ask on WhatsApp</a>
+        </div>
+      </Fade>
     </div></section>
 
     <Section eyebrow="Shop and ship" title={<>Your orders and shipments in <span className="text-brand">one account</span></>}
