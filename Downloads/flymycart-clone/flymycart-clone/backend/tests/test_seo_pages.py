@@ -162,3 +162,44 @@ def test_seo_html_escapes_fields_and_edit_is_live_at_once(client):
 def test_sitemap_skips_noindex(client):
     _create(client, title="Hidden From Google", slug="hidden-from-google", robots="noindex, follow")
     assert "hidden-from-google" not in client.get("/api/sitemap.xml").text
+
+
+def test_search_engines_are_told_about_public_changes_only(client, monkeypatch):
+    from app import indexnow
+    sent = []
+
+    class Ok:
+        status_code = 202
+
+    monkeypatch.setattr(indexnow, "enabled", lambda: True)
+    monkeypatch.setattr(indexnow.httpx, "post", lambda url, json, timeout: sent.append(json["urlList"]) or Ok())
+    base, h = "https://flymycart-clone.vercel.app/seo/", _headers(client)
+    _create(client, title="Quiet Draft", slug="quiet-draft", status="draft")
+    _create(client, title="Quiet Noindex", slug="quiet-noindex", robots="noindex, follow")
+    assert sent == []
+    p = _create(client, title="Loud Page", slug="loud-page")
+    assert p["search_notice"] == "sent" and sent.pop() == [base + "loud-page"]
+    url = f"/api/admin/seo-pages/{p['id']}"
+    client.put(url, headers=h, json={**p, "slug": "loud-new"})
+    assert sent.pop() == [base + "loud-page", base + "loud-new"]
+    client.patch(url, headers=h, json={"show_in_social": True})
+    assert sent == []
+    client.patch(url, headers=h, json={"status": "draft"})
+    assert sent.pop() == [base + "loud-new"]
+    client.post("/api/admin/seo-pages/import", headers=h, json={"pages": [
+        {"title": "Bulk A", "status": "published"}, {"title": "Bulk B", "status": "published"}]})
+    assert sent.pop() == [base + "bulk-a", base + "bulk-b"]
+
+    def down(*a, **k):
+        raise indexnow.httpx.ConnectError("down")
+    monkeypatch.setattr(indexnow.httpx, "post", down)
+    assert _create(client, title="Still Saved", slug="still-saved")["search_notice"] == "failed"
+    assert client.get("/seo/still-saved").status_code == 200
+    monkeypatch.undo()
+    assert not indexnow.enabled()  # tests and local runs never send
+
+
+def test_index_key_file_matches():
+    from pathlib import Path
+    from app.indexnow import KEY
+    assert (Path(__file__).parents[2] / "public" / f"{KEY}.txt").read_text() == KEY

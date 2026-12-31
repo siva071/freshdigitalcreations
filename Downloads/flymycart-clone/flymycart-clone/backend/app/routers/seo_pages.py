@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from ..config import SITE_URL
 from ..database import get_db
+from ..indexnow import notify
 from ..models import SEO_CATEGORIES, SeoPage
 from ..seo_render import render_missing, render_page
 from .admin import require_admin_token
@@ -109,6 +110,11 @@ def clean(body: SeoPageIn) -> dict:
     return data
 
 
+def _listed(p) -> bool:
+    """Public and allowed in search results."""
+    return p.status == "published" and "noindex" not in (p.robots or "")
+
+
 def _filtered(db, search="", category="", status=""):
     q = select(SeoPage)
     if search:
@@ -155,7 +161,7 @@ def admin_create(body: SeoPageIn, db: Session = Depends(get_db)):
         raise HTTPException(400, f"A page with slug '{data['slug']}' already exists. Change the slug.")
     p = SeoPage(**data)
     db.add(p); db.commit(); db.refresh(p)
-    return page_out(p)
+    return {**page_out(p), "search_notice": notify([p.slug] if _listed(p) else [])}
 
 
 @router.get("/api/admin/seo-pages/{page_id}", dependencies=[Depends(require_admin_token)])
@@ -175,11 +181,12 @@ def admin_update(page_id: int, body: SeoPageIn, db: Session = Depends(get_db)):
     dup = db.scalar(select(SeoPage).where(SeoPage.slug == data["slug"], SeoPage.id != page_id))
     if dup:
         raise HTTPException(400, f"A page with slug '{data['slug']}' already exists. Change the slug.")
+    before = [p.slug] if _listed(p) else []  # old address, or a page being taken down
     for k, v in data.items():
         setattr(p, k, v)
     p.updated_at = datetime.now(timezone.utc)
     db.commit(); db.refresh(p)
-    return page_out(p)
+    return {**page_out(p), "search_notice": notify(before + ([p.slug] if _listed(p) else []))}
 
 
 @router.patch("/api/admin/seo-pages/{page_id}", dependencies=[Depends(require_admin_token)])
@@ -188,6 +195,7 @@ def admin_patch(page_id: int, body: dict, db: Session = Depends(get_db)):
     p = db.get(SeoPage, page_id)
     if p is None:
         raise HTTPException(404, "SEO page not found.")
+    was_listed = _listed(p)
     if "status" in body:
         if body["status"] not in ("draft", "published"):
             raise HTTPException(400, "Status must be draft or published.")
@@ -196,7 +204,7 @@ def admin_patch(page_id: int, body: dict, db: Session = Depends(get_db)):
         p.show_in_social = bool(body["show_in_social"])
     p.updated_at = datetime.now(timezone.utc)
     db.commit(); db.refresh(p)
-    return page_out(p)
+    return {**page_out(p), "search_notice": notify([p.slug] if _listed(p) != was_listed else [])}
 
 
 @router.delete("/api/admin/seo-pages/{page_id}", dependencies=[Depends(require_admin_token)])
@@ -204,7 +212,9 @@ def admin_delete(page_id: int, db: Session = Depends(get_db)):
     p = db.get(SeoPage, page_id)
     if p is None:
         raise HTTPException(404, "SEO page not found.")
+    gone = [p.slug] if _listed(p) else []
     db.delete(p); db.commit()
+    notify(gone)
     return {"message": "SEO page deleted.", "id": page_id}
 
 
@@ -215,7 +225,7 @@ class ImportIn(BaseModel):
 @router.post("/api/admin/seo-pages/import", dependencies=[Depends(require_admin_token)])
 def admin_import(body: ImportIn, db: Session = Depends(get_db)):
     created = updated = 0
-    errors = []
+    errors, slugs = [], []
     for i, raw in enumerate(body.pages):
         try:
             item = SeoPageIn(**{k: v for k, v in raw.items() if k in FIELDS})
@@ -228,16 +238,21 @@ def admin_import(body: ImportIn, db: Session = Depends(get_db)):
             continue
         existing = db.scalar(select(SeoPage).where(SeoPage.slug == data["slug"]))
         if existing:
+            if _listed(existing):
+                slugs.append(existing.slug)
             for k, v in data.items():
                 setattr(existing, k, v)
             existing.updated_at = datetime.now(timezone.utc)
             updated += 1
         else:
-            db.add(SeoPage(**data))
+            existing = SeoPage(**data)
+            db.add(existing)
             created += 1
+        if _listed(existing):
+            slugs.append(existing.slug)
         db.flush()
     db.commit()
-    return {"created": created, "updated": updated, "errors": errors}
+    return {"created": created, "updated": updated, "errors": errors, "search_notice": notify(slugs)}
 
 
 # ---------- public ----------
