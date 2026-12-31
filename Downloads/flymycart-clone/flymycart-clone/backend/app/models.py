@@ -221,6 +221,8 @@ class SeoPage(Base):
     twitter_image: Mapped[str] = mapped_column(Text, default="")
     ai_summary: Mapped[str] = mapped_column(Text, default="")
     json_ld: Mapped[str] = mapped_column(Text, default="")
+    custom_css: Mapped[str] = mapped_column(Text, default="")
+    custom_js: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(20), default="draft")  # draft | published
     show_in_social: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

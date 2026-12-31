@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { SEO_CATEGORIES } from './seoPublic.jsx'
+import { SEO_CATEGORIES, renderContentHtml } from './seoPublic.jsx'
 
 const inputCls = 'border border-slate-300 rounded-lg px-3 py-2 w-full text-sm bg-white text-slate-900'
 const btnCls = 'bg-brand text-white font-bold rounded-lg px-4 py-2 text-sm disabled:opacity-50'
@@ -13,7 +13,7 @@ const emptyPage = {
   robots: 'index, follow', priority: 0.8, change_frequency: 'weekly',
   featured_image_url: '', image_alt: '', og_title: '', og_description: '', og_image: '',
   twitter_title: '', twitter_description: '', twitter_image: '',
-  ai_summary: '', json_ld: '', status: 'draft', show_in_social: false,
+  ai_summary: '', json_ld: '', custom_css: '', custom_js: '', status: 'draft', show_in_social: false,
 }
 
 function downloadJson(name, data) {
@@ -23,6 +23,47 @@ function downloadJson(name, data) {
   a.download = name
   a.click()
   URL.revokeObjectURL(a.href)
+}
+
+
+// Live preview in a sandboxed iframe. Custom CSS and JS run inside the
+// frame only, so a broken script cannot crash the admin panel.
+function SeoPreview({ form }) {
+  const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  const slug = form.slug || 'your-page'
+  const metaTitle = form.seo_title || (form.title ? `${form.title} | FlyMyCart` : 'Page title | FlyMyCart')
+  const metaDesc = form.meta_description || form.ai_summary || 'Meta description shows here. Fill it in the SEO settings tab.'
+  const body = renderContentHtml(form.content, form.content_type)
+  const srcDoc = `<!doctype html><html><head><meta charset="utf-8"><style>
+    body{font-family:system-ui,sans-serif;margin:0;padding:20px;color:#334155;background:#fff}
+    h1{color:#07122e;font-size:30px;margin:6px 0} h2{color:#07122e;font-size:22px;margin:24px 0 8px}
+    h3{color:#07122e;font-size:18px;margin:18px 0 6px} p{line-height:1.6;margin:10px 0}
+    ul{padding-left:22px;line-height:1.6} a{color:#2563eb;font-weight:700}
+    .cat{color:#2563eb;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+    .summary{font-size:17px} img.hero{width:100%;max-height:320px;object-fit:cover;border-radius:18px;margin:14px 0}
+    .cta{display:inline-block;background:#2563eb;color:#fff;font-weight:800;border-radius:12px;padding:10px 16px;margin:16px 8px 0 0;text-decoration:none}
+  </style><style>${form.custom_css || ''}</style></head>
+  <body><main id="seo-page" class="seo-page">
+    <span class="cat">${esc(form.category)}</span>
+    <h1>${esc(form.title || 'Page title')}</h1>
+    ${form.ai_summary ? `<p class="summary">${esc(form.ai_summary)}</p>` : ''}
+    ${form.featured_image_url ? `<img class="hero" src="${esc(form.featured_image_url)}" alt="${esc(form.image_alt || form.title)}">` : ''}
+    ${body || '<p>Write content on the left. The preview updates as you type.</p>'}
+    <a class="cta" href="#">Get a shipping rate</a><a class="cta" href="#">Ask on WhatsApp</a>
+  </main><script>${form.custom_js || ''}<\/script></body></html>`
+  return (
+    <div>
+      <label className={labelCls}>Preview</label>
+      <div className="border border-slate-200 rounded-xl p-3 mb-3 bg-white">
+        <div className="text-xs text-slate-500">flymycart-clone.vercel.app/seo/{slug}</div>
+        <div className="text-blue-800 text-lg leading-snug">{metaTitle}</div>
+        <div className="text-sm text-slate-600">{metaDesc}</div>
+      </div>
+      <iframe title="Page preview" sandbox="allow-scripts" srcDoc={srcDoc}
+        className="w-full h-[560px] border border-slate-300 rounded-xl bg-white" />
+      <p className="text-xs text-slate-500 mt-1">Preview updates as you type. CSS and JS run inside this preview only.</p>
+    </div>
+  )
 }
 
 export function SeoPagesAdmin({ adminApi }) {
@@ -35,6 +76,7 @@ export function SeoPagesAdmin({ adminApi }) {
   const [form, setForm] = useState(null) // null = list view, object = form view
   const [editId, setEditId] = useState(null)
   const [tab, setTab] = useState('content')
+  const [codeTab, setCodeTab] = useState('content')
   const [importText, setImportText] = useState('')
   const [showImport, setShowImport] = useState(false)
   const [msg, setMsg] = useState('')
@@ -148,18 +190,21 @@ export function SeoPagesAdmin({ adminApi }) {
                   <option value="text">Text</option>
                 </select></div>
             </div>
+            <div className="grid lg:grid-cols-2 gap-5 items-start">
             <div>
-              <label className={labelCls}>Content</label>
+              <label className={labelCls}>Code</label>
               <div className="flex flex-wrap gap-2 mb-2">
                 <button type="button" className={ghostCls} onClick={() => insertMd('\n## ', '\n')}>Heading</button>
                 <button type="button" className={ghostCls} onClick={() => insertMd('**', '**')}>Bold</button>
                 <button type="button" className={ghostCls} onClick={() => insertMd('\n- ', '\n')}>List item</button>
                 <button type="button" className={ghostCls} onClick={() => insertMd('[', '](/shipping_rate)')}>Link</button>
               </div>
-              <textarea ref={contentRef} className={`${inputCls} font-mono`} rows={16} value={form.content}
+              <textarea ref={contentRef} className={`${inputCls} font-mono`} rows={24} value={form.content}
                 onChange={e => set('content', e.target.value)}
                 placeholder={'Write the page here.\n\n## Heading\nParagraph text.\n\n- List item'} />
               <p className="text-xs text-slate-500 mt-1">Markdown: ## for heading, - for list, **bold**, [text](/shipping_rate) for a link.</p>
+            </div>
+            <SeoPreview form={form} />
             </div>
           </div>
         )}
@@ -221,11 +266,43 @@ export function SeoPagesAdmin({ adminApi }) {
         )}
 
         {tab === 'code' && (
-          <div>
-            <label className={labelCls}>Raw content code</label>
-            <textarea className={`${inputCls} font-mono`} rows={18} value={form.content}
-              onChange={e => set('content', e.target.value)} />
-            <p className="text-xs text-slate-500 mt-1">Same content field as the content editor tab. HTML pages show words only. Scripts never run.</p>
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              {[['content', 'Content'], ['css', 'CSS'], ['js', 'JS']].map(([k, label]) => (
+                <button key={k} type="button" onClick={() => setCodeTab(k)}
+                  className={`rounded-lg px-4 py-1.5 text-sm font-bold ${codeTab === k ? 'bg-brand text-white' : 'bg-slate-100 text-navy'}`}>{label}</button>
+              ))}
+            </div>
+            <div className="grid lg:grid-cols-2 gap-5 items-start">
+              <div>
+                <label className={labelCls}>Code</label>
+                {codeTab === 'content' && (
+                  <>
+                    <textarea className={`${inputCls} font-mono`} rows={24} value={form.content}
+                      onChange={e => set('content', e.target.value)}
+                      placeholder="Page content. Markdown, HTML or text, as set in the content editor tab." />
+                    <p className="text-xs text-slate-500 mt-1">Same content field as the content editor tab. HTML pages show words only in the content. Put styling in CSS and scripts in JS.</p>
+                  </>
+                )}
+                {codeTab === 'css' && (
+                  <>
+                    <textarea className={`${inputCls} font-mono`} rows={24} value={form.custom_css || ''}
+                      onChange={e => set('custom_css', e.target.value)}
+                      placeholder={'/* CSS for this page only */\n.seo-page h1 { color: #b91c1c; }'} />
+                    <p className="text-xs text-slate-500 mt-1">This CSS loads only on this page. Use .seo-page to target this page.</p>
+                  </>
+                )}
+                {codeTab === 'js' && (
+                  <>
+                    <textarea className={`${inputCls} font-mono`} rows={24} value={form.custom_js || ''}
+                      onChange={e => set('custom_js', e.target.value)}
+                      placeholder={'// JS for this page only\ndocument.querySelector(".seo-page h1").style.color = "#b91c1c";'} />
+                    <p className="text-xs text-slate-500 mt-1">This JS runs only on this page. In the preview it runs inside a safe frame.</p>
+                  </>
+                )}
+              </div>
+              <SeoPreview form={form} />
+            </div>
           </div>
         )}
 

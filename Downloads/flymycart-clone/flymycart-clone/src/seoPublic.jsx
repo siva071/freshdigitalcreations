@@ -69,6 +69,40 @@ export function renderContent(content, contentType) {
   })
 }
 
+
+// Same safe rendering as renderContent, as an HTML string for the admin preview iframe.
+export function renderContentHtml(content, contentType) {
+  let text = content || ''
+  if (contentType === 'html') {
+    text = text
+      .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/<style[\s\S]*?<\/style>/gi, '')
+      .replace(/<h[12][^>]*>/gi, '\n## ').replace(/<h[34][^>]*>/gi, '\n### ')
+      .replace(/<li[^>]*>/gi, '\n- ')
+      .replace(/<\/(p|div|h[1-6]|li|ul|ol|tr)>/gi, '\n')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+  }
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const inl = s => esc(s)
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|\/[^)\s]*)\)/g, '<a href="$2">$1</a>')
+  const out = []
+  let list = null
+  const flush = () => { if (list) { out.push('<ul>' + list.map(i => `<li>${inl(i)}</li>`).join('') + '</ul>'); list = null } }
+  for (const raw of text.split('\n')) {
+    const line = raw.trim()
+    if (!line) { flush(); continue }
+    if (line.startsWith('### ')) { flush(); out.push(`<h3>${inl(line.slice(4))}</h3>`) }
+    else if (line.startsWith('## ') || line.startsWith('# ')) { flush(); out.push(`<h2>${inl(line.replace(/^#{1,2} /, ''))}</h2>`) }
+    else if (line.startsWith('- ') || line.startsWith('* ')) { (list ||= []).push(line.slice(2)) }
+    else { flush(); out.push(`<p>${inl(line)}</p>`) }
+  }
+  flush()
+  return out.join('\n')
+}
+
 function setMeta(selector, attr, value) {
   let el = document.head.querySelector(selector)
   if (!el) {
@@ -166,6 +200,23 @@ export function SeoPageView() {
         document.head.appendChild(s)
       } catch { /* invalid JSON-LD never reaches the page */ }
     }
+    document.head.querySelectorAll('style[data-seo-custom-css]').forEach(el => el.remove())
+    if ((page.custom_css || '').trim()) {
+      const st = document.createElement('style')
+      st.dataset.seoCustomCss = '1'
+      st.textContent = page.custom_css
+      document.head.appendChild(st)
+    }
+    if ((page.custom_js || '').trim()) {
+      const sc = document.createElement('script')
+      sc.dataset.seoCustomJs = '1'
+      sc.textContent = page.custom_js
+      document.body.appendChild(sc)
+      sc.remove()
+    }
+    return () => {
+      document.head.querySelectorAll('style[data-seo-custom-css]').forEach(el => el.remove())
+    }
   }, [page])
   if (state === 'loading') return <section className="py-20 text-center text-slate-500 font-semibold">Loading page…</section>
   if (state === 'missing' || !page) return (
@@ -176,7 +227,7 @@ export function SeoPageView() {
     </div></section>
   )
   return (
-    <section className="py-12 bg-white min-h-[60vh]"><div className="max-w-4xl mx-auto px-4">
+    <section id="seo-page" className="seo-page py-12 bg-white min-h-[60vh]"><div className="max-w-4xl mx-auto px-4">
       <nav className="text-sm font-semibold text-slate-500">
         <Link to="/" className="hover:text-brand">Home</Link> / <Link to="/seo" className="hover:text-brand">Pages</Link> / <span className="text-navy">{page.title}</span>
       </nav>

@@ -37,7 +37,8 @@ FIELDS = [
     "meta_description", "meta_keywords", "canonical_url", "robots", "priority",
     "change_frequency", "featured_image_url", "image_alt", "og_title",
     "og_description", "og_image", "twitter_title", "twitter_description",
-    "twitter_image", "ai_summary", "json_ld", "status", "show_in_social",
+    "twitter_image", "ai_summary", "json_ld", "custom_css", "custom_js",
+    "status", "show_in_social",
 ]
 
 
@@ -78,6 +79,8 @@ class SeoPageIn(BaseModel):
     twitter_image: str = Field(default="", max_length=3_000_000)
     ai_summary: str = ""
     json_ld: str = ""
+    custom_css: str = ""
+    custom_js: str = ""
     status: str = "draft"
     show_in_social: bool = False
 
@@ -247,7 +250,7 @@ def public_list(search: str = "", category: str = "", social: bool = False,
     out = []
     for p in rows:
         d = page_out(p)
-        d.pop("content", None)
+        d.pop("content", None); d.pop("custom_css", None); d.pop("custom_js", None)
         out.append(d)
     return out
 

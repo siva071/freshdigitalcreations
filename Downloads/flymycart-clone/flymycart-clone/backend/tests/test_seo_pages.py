@@ -68,3 +68,28 @@ def test_seo_import(client):
     assert r2.json()["updated"] == 1
     page = client.get("/api/seo-pages/imported-page-one").json()
     assert page["title"] == "Imported Page One Updated"
+
+
+def test_seo_custom_css_js_round_trip(client):
+    h = _headers(client)
+    css = ".seo-page h1 { color: #b91c1c; }"
+    js = "document.querySelector('.seo-page h1').dataset.ready = '1';"
+    r = client.post("/api/admin/seo-pages", headers=h, json={
+        "title": "Styled Page", "slug": "styled-page", "content": "Hello",
+        "custom_css": css, "custom_js": js, "status": "published"})
+    assert r.status_code == 201, r.text
+    assert r.json()["custom_css"] == css and r.json()["custom_js"] == js
+    page = client.get("/api/seo-pages/styled-page").json()
+    assert page["custom_css"] == css and page["custom_js"] == js
+    # List view stays light: no css/js bodies in bulk.
+    row = [x for x in client.get("/api/seo-pages").json() if x["slug"] == "styled-page"][0]
+    assert "custom_css" not in row and "custom_js" not in row
+    # Import updates css/js by slug too.
+    r2 = client.post("/api/admin/seo-pages/import", headers=h, json={"pages": [
+        {"title": "Styled Page", "slug": "styled-page", "content": "Hello",
+         "custom_css": ".seo-page { background: #fff7ed; }", "custom_js": "",
+         "status": "published"}]})
+    assert r2.json()["updated"] == 1
+    page = client.get("/api/seo-pages/styled-page").json()
+    assert page["custom_css"] == ".seo-page { background: #fff7ed; }"
+    assert page["custom_js"] == ""
