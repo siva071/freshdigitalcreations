@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom'
+import { isLoggedIn, setToken } from './lib/api.js'
 import { motion, useInView, useReducedMotion } from 'framer-motion'
 import { styled } from 'goober'
 import { Phone, MessageCircle, Menu, X, Globe, ChevronDown, MapPin, Mail, Star, Truck, ShieldCheck, Zap, Headset, PackageSearch, Plane } from 'lucide-react'
@@ -54,6 +55,11 @@ export function MobileActionBar() {
 
 export function Header() {
   const [open, setOpen] = useState(false)
+  const [loggedIn, setLoggedIn] = useState(isLoggedIn())
+  const location = useLocation()
+  const navigate = useNavigate()
+  useEffect(() => { setLoggedIn(isLoggedIn()) }, [location.pathname])
+  const logout = () => { setToken(null); setLoggedIn(false); setOpen(false); navigate('/') }
   const [servicesOpen, setServicesOpen] = useState(false)
   const nav = [['Home','/'],['Shipping rate','/shipping_rate'],['Shopza','/shopza'],['Offers','/offers'],['Videos','/social'],['Blog','/blog']]
   return (
@@ -89,8 +95,13 @@ export function Header() {
             </div>
           </nav>
           <div className="hidden lg:flex gap-3">
-            <Link to="/signin" className="btn border-2 border-navy text-navy !py-2">Sign in</Link>
-            <Link to="/signup" className="btn bg-sun text-navy !py-2">Create account</Link>
+            {loggedIn ? (<>
+              <Link to="/profile" className="btn border-2 border-navy text-navy !py-2">My account</Link>
+              <button type="button" onClick={logout} className="btn bg-sun text-navy !py-2">Logout</button>
+            </>) : (<>
+              <Link to="/signin" className="btn border-2 border-navy text-navy !py-2">Sign in</Link>
+              <Link to="/signup" className="btn bg-sun text-navy !py-2">Create account</Link>
+            </>)}
           </div>
           <button className="lg:hidden" aria-label="Open menu" onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
         </div>
@@ -98,8 +109,13 @@ export function Header() {
           {nav.map(([t,to]) => <Link key={t} to={to} onClick={() => setOpen(false)}>{t}</Link>)}
           <Link to="/shipping_rate" onClick={() => setOpen(false)}>International courier</Link>
           <Link to="/domestic-quote" onClick={() => setOpen(false)}>Domestic courier</Link>
-          <Link to="/signin" onClick={() => setOpen(false)}>Sign in</Link>
-          <Link to="/signup" onClick={() => setOpen(false)}>Create account</Link>
+          {loggedIn ? (<>
+            <Link to="/profile" onClick={() => setOpen(false)}>My account</Link>
+            <button type="button" onClick={logout} className="text-left">Logout</button>
+          </>) : (<>
+            <Link to="/signin" onClick={() => setOpen(false)}>Sign in</Link>
+            <Link to="/signup" onClick={() => setOpen(false)}>Create account</Link>
+          </>)}
         </nav>}
       </div>
     </header>
