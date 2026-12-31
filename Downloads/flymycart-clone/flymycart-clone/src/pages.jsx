@@ -392,20 +392,20 @@ export function OffersPage() {
     <div className="text-center"><Badge>Active</Badge><h1 className="text-4xl font-black text-navy mt-3">Special Offers</h1>
     <p className="text-slate-500 mt-2">Save money on your international shipments with our exclusive offers and discounts</p></div>
     {offers === null ? <p className="text-center text-slate-500 mt-10 font-semibold">Loading offers…</p> : (
-    <div className="grid md:grid-cols-2 gap-6 mt-10">
+    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-10">
       {list.map(o => (
         <Fade key={o.id}><div className="card overflow-hidden h-full flex flex-col">
           {o.image_url
-            ? <img src={o.image_url} alt={o.title} loading="lazy" className="w-full aspect-[16/9] object-cover"/>
-            : <div className="w-full aspect-[16/9] bg-gradient-to-br from-navy via-brand to-sky-400 text-white grid place-items-center">
-                <div className="text-center"><p className="text-6xl font-black">{o.discount_percent}% OFF</p>
+            ? <img src={o.image_url} alt={o.title} loading="lazy" className="w-full h-36 object-cover"/>
+            : <div className="w-full h-36 bg-gradient-to-br from-navy via-brand to-sky-400 text-white grid place-items-center">
+                <div className="text-center"><p className="text-4xl font-black">{o.discount_percent}% OFF</p>
                 <p className="font-bold mt-1 text-sky-100">{o.title}</p></div>
               </div>}
-          <div className="p-6 flex flex-col flex-1"><h2 className="text-2xl font-black text-navy">🎁 {o.title}</h2>
+          <div className="p-4 flex flex-col flex-1"><h2 className="text-xl font-black text-navy">🎁 {o.title}</h2>
           {o.description && <p className="text-slate-600 mt-2">{o.description}</p>}
           <p className="mt-5 font-bold text-navy">Use code:</p>
           <button onClick={() => { navigator.clipboard?.writeText(o.code); setCopied(o.code) }}
-            className="border-2 border-dashed border-brand text-brand font-black text-2xl rounded-2xl px-6 py-3 mt-1 flex items-center gap-2 self-start">{o.code} <Copy size={18}/></button>
+            className="border-2 border-dashed border-brand text-brand font-black text-lg rounded-xl px-4 py-2 mt-1 flex items-center gap-2 self-start">{o.code} <Copy size={18}/></button>
           {copied === o.code && <p className="text-wa font-bold text-sm mt-2">Code copied ✓</p>}
           {(o.valid_from || o.valid_to) && <p className="text-sm text-slate-500 mt-3">Valid {o.valid_from ? `from ${fmt(o.valid_from)}` : ''}{o.valid_to ? ` to ${fmt(o.valid_to)}` : ''}</p>}
           <Link to="/shipping_rate" className="btn bg-brand text-white mt-5 self-start">Use This Offer</Link></div>
