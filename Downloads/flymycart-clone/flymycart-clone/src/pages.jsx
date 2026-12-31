@@ -463,12 +463,12 @@ export function SocialPage() {
       <h2 className="text-3xl font-black text-navy text-center mt-14">Guides from FlyMyCart</h2>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
         {feedPages.map(p => (
-          <Fade key={p.id}><Link to={`/seo/${p.slug}`} className="card overflow-hidden block h-full hover:-translate-y-1 hover:shadow-xl transition">
+          <Fade key={p.id}><a href={`/seo/${p.slug}`} className="card overflow-hidden block h-full hover:-translate-y-1 hover:shadow-xl transition">
             {p.featured_image_url && <img src={p.featured_image_url} alt={p.image_alt || p.title} loading="lazy" className="h-40 w-full object-cover"/>}
             <div className="p-5"><span className="text-xs font-extrabold text-brand uppercase tracking-wide">{p.category}</span>
             <h3 className="font-black text-navy mt-1">{p.title}</h3>
             {p.meta_description && <p className="text-slate-500 text-sm mt-1">{p.meta_description}</p>}</div>
-          </Link></Fade>))}
+          </a></Fade>))}
       </div>
     </>)}
     <p className="text-center mt-8 text-slate-500">More videos on <a className="text-brand font-bold" href="https://www.instagram.com/flymycart/" target="_blank" rel="noreferrer">Instagram</a> · <a className="text-brand font-bold" href="https://www.facebook.com/flymycart" target="_blank" rel="noreferrer">Facebook</a></p>

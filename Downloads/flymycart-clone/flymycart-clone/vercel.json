@@ -1,1 +1,20 @@
-{"rewrites":[{"destination":"/index.html","source":"/(.*)"}]}
+{
+  "rewrites": [
+    {
+      "source": "/sitemap.xml",
+      "destination": "https://flymycart-api.vercel.app/api/sitemap.xml"
+    },
+    {
+      "source": "/seo/:slug",
+      "destination": "https://flymycart-api.vercel.app/seo/:slug"
+    },
+    {
+      "source": "/seo/:slug/",
+      "destination": "https://flymycart-api.vercel.app/seo/:slug"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

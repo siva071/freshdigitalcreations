@@ -157,7 +157,7 @@ export function SeoIndexPage() {
         : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-10">
             {pages.map(p => (
-              <Fade key={p.id}><Link to={`/seo/${p.slug}`} className="card overflow-hidden block h-full hover:-translate-y-1 hover:shadow-xl transition">
+              <Fade key={p.id}><a href={`/seo/${p.slug}`} className="card overflow-hidden block h-full hover:-translate-y-1 hover:shadow-xl transition">
                 {p.featured_image_url && !p.featured_image_url.startsWith('data:')
                   ? <img src={p.featured_image_url} alt={p.image_alt || p.title} loading="lazy" className="w-full h-36 object-cover" />
                   : p.featured_image_url
@@ -168,7 +168,7 @@ export function SeoIndexPage() {
                   <h2 className="font-black text-lg text-navy mt-1">{p.title}</h2>
                   {p.meta_description && <p className="text-slate-500 text-sm mt-1">{p.meta_description}</p>}
                 </div>
-              </Link></Fade>
+              </a></Fade>
             ))}
           </div>
         )}
@@ -268,11 +268,11 @@ export function SeoPageView() {
           <h2 className="text-2xl font-black text-navy">Related pages</h2>
           <div className="grid sm:grid-cols-2 gap-4 mt-4">
             {page.related.map(r => (
-              <Link key={r.slug} to={`/seo/${r.slug}`} className="card p-5 block hover:-translate-y-1 hover:shadow-xl transition">
+              <a key={r.slug} href={`/seo/${r.slug}`} className="card p-5 block hover:-translate-y-1 hover:shadow-xl transition">
                 <span className="text-xs font-extrabold text-brand uppercase tracking-wide">{r.category}</span>
                 <h3 className="font-extrabold text-navy mt-1">{r.title}</h3>
                 {r.meta_description && <p className="text-slate-500 text-sm mt-1">{r.meta_description}</p>}
-              </Link>
+              </a>
             ))}
           </div>
         </div>

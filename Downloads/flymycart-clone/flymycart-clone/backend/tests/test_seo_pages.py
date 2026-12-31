@@ -113,3 +113,52 @@ def test_seo_large_page_round_trip(client):
     page = client.get("/api/seo-pages/large-pasted-page").json()
     assert page["content"] == content
     assert page["custom_css"] == css and page["custom_js"] == js
+
+
+def _create(client, **fields):
+    r = client.post("/api/admin/seo-pages", headers=_headers(client),
+                    json={"status": "published", **fields})
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def test_seo_html_is_complete_without_javascript(client):
+    r = client.get("/seo/courier-from-bangalore-to-usa")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
+    assert "<title>Courier from Bangalore to USA | Rates" in r.text
+    assert '<link rel="canonical" href="https://flymycart-clone.vercel.app/seo/courier-from-bangalore-to-usa">' in r.text
+    assert "<h2>What people send</h2>" in r.text
+    assert '"@type": "WebPage"' in r.text
+    assert 'href="/seo/' in r.text  # related pages are linked
+
+
+def test_seo_html_missing_and_draft_are_real_404(client):
+    _create(client, title="Secret Draft", slug="secret-draft", content="hidden words", status="draft")
+    for slug in ("no-such-page", "secret-draft"):
+        r = client.get(f"/seo/{slug}")
+        assert r.status_code == 404
+        assert "noindex" in r.text and "hidden words" not in r.text
+
+
+def test_seo_html_pasted_design_keeps_its_own_layout(client):
+    _create(client, title="Own Design", slug="own-design", content_type="html",
+            content="<header>Mine</header><h1>One heading</h1>", custom_css="h1{color:red}",
+            custom_js="window.ok=1", json_ld='{"@type":"Service","name":"</script><b>x"}')
+    t = client.get("/seo/own-design").text
+    assert t.count("<h1") == 1 and "fmc-bar" not in t
+    assert "h1{color:red}" in t and "window.ok=1" in t
+    assert "</script><b>x" not in t and '"@type": "WebPage"' not in t
+
+
+def test_seo_html_escapes_fields_and_edit_is_live_at_once(client):
+    p = _create(client, title='A "quote" <b>', slug="escape-page", content="first <i>text</i>")
+    t = client.get("/seo/escape-page").text
+    assert "<b>" not in t and "<i>" not in t and "&lt;b&gt;" in t
+    client.put(f"/api/admin/seo-pages/{p['id']}", headers=_headers(client),
+               json={**p, "content": "second text"})
+    assert "second text" in client.get("/seo/escape-page").text
+
+
+def test_sitemap_skips_noindex(client):
+    _create(client, title="Hidden From Google", slug="hidden-from-google", robots="noindex, follow")
+    assert "hidden-from-google" not in client.get("/api/sitemap.xml").text

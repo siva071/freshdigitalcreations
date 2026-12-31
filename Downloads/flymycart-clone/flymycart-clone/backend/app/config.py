@@ -28,6 +28,8 @@ CORS_ORIGINS = [
     ).split(",")
     if o.strip()
 ]
+# Public frontend address, used in canonical links and the sitemap
+SITE_URL = os.getenv("SITE_URL", "https://flymycart-clone.vercel.app").rstrip("/")
 PORT = int(os.getenv("PORT", "8000"))
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "").strip().lower()
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
