@@ -4,7 +4,7 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { setup } from 'goober'
 import { Capacitor } from '@capacitor/core'
 import './index.css'
-import { Header, Footer, WhatsAppFloat } from './components.jsx'
+import { Header, Footer, WhatsAppFloat, MobileActionBar } from './components.jsx'
 import { HomePage, RatePage, ShopzaPage, OffersPage, SocialPage, TrackPage, SignInPage, SignUpPage, VendorPage, ProfilePage, LegalPage, NotFound } from './pages.jsx'
 import { CourierRoutePage, BlogIndexPage, BlogPostPage } from './seoPages.jsx'
 import { AdminPage } from './admin.jsx'
@@ -30,19 +30,19 @@ loadAnalytics()
 
 const SEO = {
   '/': ['FlyMyCart | International and Domestic Courier', 'Book courier services, compare quote options and track shipments with FlyMyCart.'],
-  '/shipping_rate': ['Shipping Rate Calculator | FlyMyCart', 'Calculate international courier shipping rates and review package details.'],
-  '/domestic-quote': ['Domestic Courier Quote | FlyMyCart', 'Get domestic courier quote options for deliveries across India.'],
-  '/shopza': ['Shopza | Shop and Ship from India', 'Explore Shopza products and shopping options delivered from India.'],
-  '/offers': ['Courier Offers | FlyMyCart', 'View available courier and shopping offers.'],
-  '/social': ['Blog and Updates | FlyMyCart', 'Read FlyMyCart shipping guides, updates and customer stories.'],
-  '/track': ['Track Your Shipment | FlyMyCart', 'Track your FlyMyCart shipment by AWB number.'],
-  '/signin': ['Sign In | FlyMyCart', 'Sign in to your FlyMyCart customer account.'],
-  '/signup': ['Sign Up | FlyMyCart', 'Create a FlyMyCart customer account.'],
-  '/vendor': ['Vendor Registration | FlyMyCart', 'Apply to become a FlyMyCart vendor.'],
-  '/profile': ['My Account | FlyMyCart', 'Manage your bookings, orders and courier account details.'],
-  '/terms': ['Terms and Conditions | FlyMyCart', 'Read the FlyMyCart terms and conditions.'],
-  '/privacy': ['Privacy Policy | FlyMyCart', 'Read the FlyMyCart privacy policy.'],
-  '/blog': ['International Courier Blog and Guides | FlyMyCart', 'Guides on sending parcels, medicines, food and student luggage abroad from India: customs documents, volumetric weight, tracking and more.'],
+  '/shipping_rate': ['Shipping rate calculator | FlyMyCart', 'Calculate international courier shipping rates and review package details.'],
+  '/domestic-quote': ['Domestic courier quote | FlyMyCart', 'Get domestic courier quote options for deliveries across India.'],
+  '/shopza': ['Shopza | Shop in India, shipped to you', 'Explore Shopza products and shopping options delivered from India.'],
+  '/offers': ['Courier offers | FlyMyCart', 'View available courier and shopping offers.'],
+  '/social': ['Videos | FlyMyCart', 'Read FlyMyCart shipping guides, updates and customer stories.'],
+  '/track': ['Track your shipment | FlyMyCart', 'Track your FlyMyCart shipment by AWB number.'],
+  '/signin': ['Sign in | FlyMyCart', 'Sign in to your FlyMyCart customer account.'],
+  '/signup': ['Create an account | FlyMyCart', 'Create a FlyMyCart customer account.'],
+  '/vendor': ['Sell through Shopza | FlyMyCart', 'Apply to become a FlyMyCart vendor.'],
+  '/profile': ['My account | FlyMyCart', 'Manage your bookings, orders and courier account details.'],
+  '/terms': ['Terms and conditions | FlyMyCart', 'Read the FlyMyCart terms and conditions.'],
+  '/privacy': ['Privacy policy | FlyMyCart', 'Read the FlyMyCart privacy policy.'],
+  '/blog': ['Courier guides | FlyMyCart', 'Guides on sending parcels, medicines, food and student luggage abroad from India. The guides cover customs documents, volumetric weight and tracking.'],
 }
 
 function PageSeo() {
@@ -52,8 +52,8 @@ function PageSeo() {
     const routeMatch = pathname.match(/^\/courier-from-([a-z-]+)-to-([a-z-]+)$/)
     if (!seo && routeMatch && cityBySlug[routeMatch[1]] && countryBySlug[routeMatch[2]]) {
       const city = cityBySlug[routeMatch[1]], country = countryBySlug[routeMatch[2]]
-      seo = [`Courier from ${city.name} to ${country.name} | Rates, Transit Time and Pickup | FlyMyCart`,
-             `Send courier from ${city.name}, ${city.state} to ${country.name} with doorstep pickup, typical transit ${country.transit} working days, customs help and live tracking. Get an instant quote.`]
+      seo = [`Courier from ${city.name} to ${country.name} | Rates and transit time | FlyMyCart`,
+             `Send a courier parcel from ${city.name}, ${city.state} to ${country.name}. Pickup is at your door. Transit is usually ${country.transit} working days. Get a quote.`]
     }
     const blogMatch = pathname.match(/^\/blog\/([a-z0-9-]+)$/)
     if (!seo && blogMatch) {
@@ -100,5 +100,5 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <Route path="/admin" element={<AdminPage/>}/>
       <Route path="*" element={<NotFound/>}/>
     </Routes>
-  <Footer/><WhatsAppFloat/></BrowserRouter></React.StrictMode>
+  <Footer/><WhatsAppFloat/><MobileActionBar/></BrowserRouter></React.StrictMode>
 )

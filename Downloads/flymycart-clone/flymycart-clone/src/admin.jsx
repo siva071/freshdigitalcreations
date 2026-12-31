@@ -73,7 +73,7 @@ function Dashboard({ go }) {
         </button>
       ))}
       <div className="bg-amber-50 rounded-2xl border border-amber-200 p-5 text-sm">
-        <b className="text-navy">Note:</b> Blog posts are static content in code for now, so blog editing is not in this panel. Everything stored in the database — bookings, tracking, products, orders, offers, enquiries, vendors, users — is controlled here.
+        <b className="text-navy">Note:</b> Blog posts are static content in code for now, so blog editing is not in this panel. You control the database records here. The records are bookings, tracking, products, orders, offers, enquiries, vendors and users.
       </div>
     </div>
   )

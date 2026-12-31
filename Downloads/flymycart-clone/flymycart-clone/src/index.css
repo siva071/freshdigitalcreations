@@ -5,6 +5,20 @@ html{scroll-behavior:smooth}
 body{font-family:Inter,system-ui,sans-serif;color:#0b1633;background:#fff;overflow-x:hidden}
 img,video,iframe{max-width:100%}
 .input{@apply w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 bg-white}
-.btn{@apply inline-flex items-center justify-center gap-2 rounded-full font-bold px-6 py-3 transition hover:-translate-y-0.5}
-.card{@apply bg-white rounded-3xl shadow-lg shadow-slate-200/70 border border-slate-100}
+.btn{@apply inline-flex items-center justify-center gap-2 rounded-full font-bold px-6 py-3 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2}
+.card{@apply bg-white rounded-3xl shadow-lg shadow-slate-200/70 border border-slate-100 transition duration-200}
+a.card:hover,button.card:hover{@apply -translate-y-1 shadow-xl shadow-slate-300/60}
+footer a{transition:color .15s ease}
+footer a:hover{color:#fdf100}
+footer a:focus-visible,header a:focus-visible{outline:2px solid #fdf100;outline-offset:2px;border-radius:4px}
+details summary{cursor:pointer}
+details summary:focus-visible{outline:2px solid #1257d6;outline-offset:2px;border-radius:4px}
+.skeleton{position:relative;overflow:hidden;background:#e2e8f0}
+.skeleton::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);animation:shimmer 1.4s infinite}
+@keyframes shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 .no-scrollbar::-webkit-scrollbar{display:none}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .btn:hover,a.card:hover,button.card:hover{transform:none}
+}
