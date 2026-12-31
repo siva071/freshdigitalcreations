@@ -26,7 +26,8 @@ PRODUCTS = [
 OFFERS = [
     dict(code="XMAS15", title="Christmas Special", discount_percent=15,
          description="Get 15% off your courier booking and enjoy complimentary pickup and professional packing",
-         valid_from="2026-12-01", valid_to="2026-12-31"),
+         valid_from="2026-12-01", valid_to="2026-12-31",
+         image_url="/offers/christmas-special.svg"),
 ]
 
 
@@ -35,8 +36,12 @@ def seed_all(db: Session) -> None:
         if not db.scalar(select(Product).where(Product.name == data["name"])):
             db.add(Product(brand="Kanti Sweets", **data))
     for data in OFFERS:
-        if not db.scalar(select(Offer).where(Offer.code == data["code"])):
+        existing = db.scalar(select(Offer).where(Offer.code == data["code"]))
+        if existing is None:
             db.add(Offer(**data))
+        elif not (existing.image_url or "").strip():
+            # Backfill default banner only when admin has not set an image.
+            existing.image_url = data.get("image_url", "")
     # Admin only if both env vars are set — never hardcode a password.
     if ADMIN_EMAIL and ADMIN_PASSWORD:
         admin = db.scalar(select(User).where(User.email == ADMIN_EMAIL))

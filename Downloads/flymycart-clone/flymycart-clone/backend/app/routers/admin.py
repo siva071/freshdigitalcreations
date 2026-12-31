@@ -74,7 +74,8 @@ def product_out(p: Product):
 def offer_out(o: Offer):
     return {"id": o.id, "code": o.code, "title": o.title, "description": o.description,
             "discount_percent": o.discount_percent, "valid_from": o.valid_from,
-            "valid_to": o.valid_to, "is_active": o.is_active}
+            "valid_to": o.valid_to, "is_active": o.is_active,
+            "image_url": getattr(o, "image_url", "") or ""}
 
 
 def order_out(o: ShopzaOrder):
@@ -265,6 +266,7 @@ class OfferIn(BaseModel):
     valid_from: str = ""
     valid_to: str = ""
     is_active: bool = True
+    image_url: str = Field(default="", max_length=3_000_000)
 
 
 @router.get("/offers", dependencies=[Depends(require_admin_token)])

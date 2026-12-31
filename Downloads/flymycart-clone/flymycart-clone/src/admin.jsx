@@ -131,6 +131,15 @@ function Products() {
   const { data, err, reload } = useLoad('/api/admin/products')
   const [form, setForm] = useState(emptyProduct)
   const [editId, setEditId] = useState(null)
+  const onImageFile = e => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    if (!file.type.startsWith('image/')) { alert('Please choose an image file.'); return }
+    if (file.size > 1.5 * 1024 * 1024) { alert('Image is too large. Please choose an image under 1.5 MB.'); return }
+    const reader = new FileReader()
+    reader.onload = () => setForm(f => ({ ...f, image_url: reader.result }))
+    reader.readAsDataURL(file)
+  }
   const save = async e => {
     e.preventDefault()
     const body = { ...form, price: Number(form.price), mrp: Number(form.mrp), stock: Number(form.stock) }
@@ -201,7 +210,7 @@ function Orders() {
   )
 }
 
-const emptyOffer = { code: '', title: '', description: '', discount_percent: 0, valid_from: '', valid_to: '', is_active: true }
+const emptyOffer = { code: '', title: '', description: '', discount_percent: 0, valid_from: '', valid_to: '', is_active: true, image_url: '' }
 function Offers() {
   const { data, err, reload } = useLoad('/api/admin/offers')
   const [form, setForm] = useState(emptyOffer)
@@ -228,19 +237,32 @@ function Offers() {
         <label className="flex items-center gap-2 font-semibold text-sm">
           <input type="checkbox" checked={form.is_active} onChange={e => setForm({ ...form, is_active: e.target.checked })} /> Active
         </label>
+        <div className="sm:col-span-3 grid sm:grid-cols-[1fr_auto] gap-3 items-start">
+          <div className="space-y-2">
+            <input className={inputCls} placeholder="Offer image URL (paste link, or upload below)" value={form.image_url?.startsWith('data:') ? '' : (form.image_url || '')} onChange={e => setForm({ ...form, image_url: e.target.value })} />
+            <label className="block text-sm font-semibold">Upload offer image (max 1.5 MB)
+              <input className={inputCls} type="file" accept="image/*" onChange={onImageFile} />
+            </label>
+            {form.image_url && <button type="button" className={ghostCls} onClick={() => setForm({ ...form, image_url: '' })}>Remove image</button>}
+          </div>
+          {form.image_url
+            ? <img src={form.image_url} alt="Offer preview" className="w-56 h-32 object-cover rounded-xl border border-slate-200" />
+            : <div className="w-56 h-32 rounded-xl border border-dashed border-slate-300 grid place-items-center text-slate-400 text-sm font-semibold">No image</div>}
+        </div>
         <div className="flex gap-2">
           <button className={btnCls}>{editId ? 'Save changes' : 'Add offer'}</button>
           {editId && <button type="button" className={ghostCls} onClick={() => { setEditId(null); setForm(emptyOffer) }}>Cancel</button>}
         </div>
       </form>
       {!data ? <p>Loading…</p> : (
-        <Table head={['Code', 'Title', 'Discount', 'Validity', 'Active', '']}>
+        <Table head={['Image', 'Code', 'Title', 'Discount', 'Validity', 'Active', '']}>
           {data.map(o => (
             <tr key={o.id}>
+              <Td>{o.image_url ? <img src={o.image_url} alt={o.title} className="w-24 h-14 object-cover rounded-lg" /> : <span className="text-slate-400 text-xs font-semibold">No image</span>}</Td>
               <Td><b>{o.code}</b></Td><Td>{o.title}<br /><span className="text-slate-500">{o.description}</span></Td>
               <Td>{o.discount_percent}%</Td><Td>{o.valid_from} → {o.valid_to}</Td><Td>{o.is_active ? 'Yes' : 'No'}</Td>
               <Td className="whitespace-nowrap">
-                <button className="text-brand font-bold mr-3" onClick={() => { setEditId(o.id); setForm(o); window.scrollTo(0, 0) }}>Edit</button>
+                <button className="text-brand font-bold mr-3" onClick={() => { setEditId(o.id); setForm({ ...emptyOffer, ...o }); window.scrollTo(0, 0) }}>Edit</button>
                 <button className="text-red-600 font-bold" onClick={async () => { if (confirm(`Delete offer ${o.code}?`)) { await adminApi(`/api/admin/offers/${o.id}`, { method: 'DELETE' }); reload() } }}>Delete</button>
               </Td>
             </tr>

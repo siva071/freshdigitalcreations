@@ -378,21 +378,40 @@ export function ShopzaPage() {
 
 /* ---------------- OFFERS ---------------- */
 export function OffersPage() {
-  const [copied, setCopied] = useState(false)
-  return (<section className="py-14 bg-slate-50 min-h-[60vh]"><div className="max-w-5xl mx-auto px-4">
+  const [copied, setCopied] = useState('')
+  const [offers, setOffers] = useState(null)
+  useEffect(() => {
+    api('/api/offers').then(list => setOffers(Array.isArray(list) ? list : [])).catch(() => setOffers([]))
+  }, [])
+  const fallback = [{ id: 'xmas15', code: 'XMAS15', title: 'Christmas Special', discount_percent: 15,
+    description: 'Get 15% off your courier booking and enjoy complimentary pickup and professional packing',
+    valid_from: '2026-12-01', valid_to: '2026-12-31', image_url: '/offers/christmas-special.svg' }]
+  const list = offers === null ? [] : (offers.length ? offers : fallback)
+  const fmt = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-IN') : ''
+  return (<section className="py-14 bg-slate-50 min-h-[60vh]"><div className="max-w-6xl mx-auto px-4">
     <div className="text-center"><Badge>Active</Badge><h1 className="text-4xl font-black text-navy mt-3">Special Offers</h1>
     <p className="text-slate-500 mt-2">Save money on your international shipments with our exclusive offers and discounts</p></div>
-    <Fade><div className="card overflow-hidden mt-10 grid md:grid-cols-2">
-      <img src="/images/christmas.webp" alt="Christmas Special" loading="lazy" className="h-full w-full object-cover min-h-64"/>
-      <div className="p-8"><h2 className="text-2xl font-black text-navy">🎁 Christmas Special</h2>
-      <p className="text-slate-600 mt-2">Get 15% off your courier booking and enjoy complimentary pickup and professional packing</p>
-      <p className="mt-5 font-bold text-navy">Use code:</p>
-      <button onClick={() => { navigator.clipboard?.writeText('XMAS15'); setCopied(true) }}
-        className="border-2 border-dashed border-brand text-brand font-black text-2xl rounded-2xl px-6 py-3 mt-1 flex items-center gap-2">XMAS15 <Copy size={18}/></button>
-      {copied && <p className="text-wa font-bold text-sm mt-2">Code copied ✓</p>}
-      <p className="text-sm text-slate-500 mt-3">Valid from 12/1/2026 to 12/31/2026</p>
-      <Link to="/shipping_rate" className="btn bg-brand text-white mt-5">Use This Offer</Link></div>
-    </div></Fade>
+    {offers === null ? <p className="text-center text-slate-500 mt-10 font-semibold">Loading offers…</p> : (
+    <div className="grid md:grid-cols-2 gap-6 mt-10">
+      {list.map(o => (
+        <Fade key={o.id}><div className="card overflow-hidden h-full flex flex-col">
+          {o.image_url
+            ? <img src={o.image_url} alt={o.title} loading="lazy" className="w-full aspect-[16/9] object-cover"/>
+            : <div className="w-full aspect-[16/9] bg-gradient-to-br from-navy via-brand to-sky-400 text-white grid place-items-center">
+                <div className="text-center"><p className="text-6xl font-black">{o.discount_percent}% OFF</p>
+                <p className="font-bold mt-1 text-sky-100">{o.title}</p></div>
+              </div>}
+          <div className="p-6 flex flex-col flex-1"><h2 className="text-2xl font-black text-navy">🎁 {o.title}</h2>
+          {o.description && <p className="text-slate-600 mt-2">{o.description}</p>}
+          <p className="mt-5 font-bold text-navy">Use code:</p>
+          <button onClick={() => { navigator.clipboard?.writeText(o.code); setCopied(o.code) }}
+            className="border-2 border-dashed border-brand text-brand font-black text-2xl rounded-2xl px-6 py-3 mt-1 flex items-center gap-2 self-start">{o.code} <Copy size={18}/></button>
+          {copied === o.code && <p className="text-wa font-bold text-sm mt-2">Code copied ✓</p>}
+          {(o.valid_from || o.valid_to) && <p className="text-sm text-slate-500 mt-3">Valid {o.valid_from ? `from ${fmt(o.valid_from)}` : ''}{o.valid_to ? ` to ${fmt(o.valid_to)}` : ''}</p>}
+          <Link to="/shipping_rate" className="btn bg-brand text-white mt-5 self-start">Use This Offer</Link></div>
+        </div></Fade>
+      ))}
+    </div>)}
     <div className="bg-navy text-white rounded-3xl p-8 mt-8 text-center">
       <h2 className="text-2xl font-black">Ready to Ship?</h2>
       <p className="text-slate-300 mt-1">Get instant quotes and start saving with our special offers today!</p>

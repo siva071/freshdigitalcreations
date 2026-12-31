@@ -38,3 +38,28 @@ def test_admin_product_crud(client):
         "name": "Test Sweet", "price": 179, "mrp": 249, "stock": 5, "is_active": False})
     assert r.status_code == 200 and r.json()["price"] == 179
     assert client.delete(f"/api/admin/products/{pid}", headers=h).status_code == 200
+
+
+def test_admin_offer_image_round_trip(client):
+    token = client.post("/api/admin/login", json={"password": "admin-pass-123"}).json()["access_token"]
+    h = {"Authorization": f"Bearer {token}"}
+    img = "data:image/png;base64,iVBORw0KGgo="
+    r = client.post("/api/admin/offers", headers=h, json={
+        "code": "IMGTEST10", "title": "Image Test", "description": "d",
+        "discount_percent": 10, "valid_from": "", "valid_to": "",
+        "is_active": True, "image_url": img})
+    assert r.status_code == 201, r.text
+    oid = r.json()["id"]
+    assert r.json()["image_url"] == img
+    # public API exposes the image too
+    public = client.get("/api/offers").json()
+    assert any(o["code"] == "IMGTEST10" and o["image_url"] == img for o in public)
+    # seeded offer has a default banner image
+    assert any(o["code"] == "XMAS15" and o["image_url"] == "/offers/christmas-special.svg" for o in public)
+    # update image via admin
+    r = client.put(f"/api/admin/offers/{oid}", headers=h, json={
+        "code": "IMGTEST10", "title": "Image Test", "description": "d",
+        "discount_percent": 10, "valid_from": "", "valid_to": "",
+        "is_active": True, "image_url": "/offers/courier-offer.svg"})
+    assert r.status_code == 200 and r.json()["image_url"] == "/offers/courier-offer.svg"
+    assert client.delete(f"/api/admin/offers/{oid}", headers=h).status_code == 200

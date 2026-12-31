@@ -205,6 +205,7 @@ class OfferOut(BaseModel):
     discount_percent: int
     valid_from: str
     valid_to: str
+    image_url: str = ""
 
 
 class OfferValidateIn(BaseModel):

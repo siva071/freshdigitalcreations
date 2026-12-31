@@ -162,6 +162,7 @@ class Offer(Base):
     valid_from: Mapped[str] = mapped_column(String(10), default="")  # YYYY-MM-DD
     valid_to: Mapped[str] = mapped_column(String(10), default="")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    image_url: Mapped[str] = mapped_column(Text, default="")
 
 
 class VendorApplication(Base):
