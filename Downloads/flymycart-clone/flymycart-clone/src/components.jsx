@@ -100,8 +100,8 @@ export function Footer() {
       <div className="border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 py-10">
           <h4 className="text-white font-extrabold text-xl">Our Branches <span className="text-sun text-sm align-middle">7 locations</span></h4>
-          <div className="grid lg:grid-cols-2 gap-8 mt-6">
-            <div className="space-y-3 max-h-[420px] overflow-auto pr-2">
+          <div className="mt-6">
+            <div className="grid gap-3 lg:grid-cols-2">
               {BRANCHES.map(([name, addr], i) => (
                 <button key={name} onClick={() => setBranch(i)} className={`w-full text-left rounded-2xl p-4 border ${branch===i ? 'bg-white text-navy border-sun' : 'bg-white/5 border-white/10'}`}>
                   <b className="flex items-center gap-2"><MapPin size={16}/>{name}</b>
@@ -111,7 +111,7 @@ export function Footer() {
                 </button>))}
             </div>
             {/* Google Maps keyless embed for the selected branch */}
-            <iframe title="Branch map" loading="lazy" className="w-full h-[420px] rounded-3xl border-0"
+            <iframe title="Branch map" loading="lazy" className="w-full h-[420px] rounded-3xl border-0 mt-6"
               src={`https://www.google.com/maps?q=${encodeURIComponent(BRANCHES[branch][1])}&output=embed`} />
           </div>
         </div>
