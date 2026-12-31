@@ -101,17 +101,17 @@ export function Footer() {
         <div className="max-w-7xl mx-auto px-4 py-10">
           <h4 className="text-white font-extrabold text-xl">Our Branches <span className="text-sun text-sm align-middle">7 locations</span></h4>
           <div className="grid lg:grid-cols-[1.15fr_0.85fr] gap-8 mt-6 items-start">
-            <div className="grid gap-3 lg:grid-cols-2 content-start">
+            <div className="grid gap-2 lg:grid-cols-2 content-start">
               {BRANCHES.map(([name, addr], i) => (
-                <button key={name} onClick={() => setBranch(i)} className={`w-full text-left rounded-2xl p-4 border ${branch===i ? 'bg-white text-navy border-sun' : 'bg-white/5 border-white/10'}`}>
-                  <b className="flex items-center gap-2"><MapPin size={16}/>{name}</b>
-                  <span className="block text-sm mt-1 opacity-80">{addr}</span>
-                  <span className="block text-sm mt-1">+91 9945786417 · {EMAIL}</span>
-                  <span className="text-brand font-bold text-sm">Show on map · Directions</span>
+                <button key={name} onClick={() => setBranch(i)} className={`w-full text-left rounded-xl p-3 border ${branch===i ? 'bg-white text-navy border-sun' : 'bg-white/5 border-white/10'}`}>
+                  <b className="flex items-center gap-1.5 text-sm"><MapPin size={14}/>{name}</b>
+                  <span className="block text-xs mt-0.5 opacity-80 leading-snug">{addr}</span>
+                  <span className="block text-xs mt-0.5">+91 9945786417 · {EMAIL}</span>
+                  <span className="text-brand font-bold text-xs">Show on map · Directions</span>
                 </button>))}
             </div>
             {/* Google Maps keyless embed for the selected branch */}
-            <iframe title="Branch map" loading="lazy" className="w-full h-[420px] lg:h-full lg:min-h-[560px] rounded-3xl border-0 lg:sticky lg:top-24"
+            <iframe title="Branch map" loading="lazy" className="w-full h-[420px] lg:h-full lg:min-h-[440px] rounded-3xl border-0 lg:sticky lg:top-24"
               src={`https://www.google.com/maps?q=${encodeURIComponent(BRANCHES[branch][1])}&output=embed`} />
           </div>
         </div>
