@@ -28,7 +28,7 @@ function downloadJson(name, data) {
 
 // Live preview in a sandboxed iframe. Custom CSS and JS run inside the
 // frame only, so a broken script cannot crash the admin panel.
-function SeoPreview({ form }) {
+function SeoPreview({ form, runToken = '' }) {
   const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
   const slug = form.slug || 'your-page'
   const metaTitle = form.seo_title || (form.title ? `${form.title} | FlyMyCart` : 'Page title | FlyMyCart')
@@ -42,7 +42,7 @@ function SeoPreview({ form }) {
     .cat{color:#2563eb;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
     .summary{font-size:17px} img.hero{width:100%;max-height:320px;object-fit:cover;border-radius:18px;margin:14px 0}
     .cta{display:inline-block;background:#2563eb;color:#fff;font-weight:800;border-radius:12px;padding:10px 16px;margin:16px 8px 0 0;text-decoration:none}
-  </style><style>${form.custom_css || ''}</style></head>
+  </style><style>${String(form.custom_css || '').replace(/<\/style/gi, '<\\/style')}</style></head>
   <body><main id="seo-page" class="seo-page">
     <span class="cat">${esc(form.category)}</span>
     <h1>${esc(form.title || 'Page title')}</h1>
@@ -50,7 +50,7 @@ function SeoPreview({ form }) {
     ${form.featured_image_url ? `<img class="hero" src="${esc(form.featured_image_url)}" alt="${esc(form.image_alt || form.title)}">` : ''}
     ${body || '<p>Write content on the left. The preview updates as you type.</p>'}
     <a class="cta" href="#">Get a shipping rate</a><a class="cta" href="#">Ask on WhatsApp</a>
-  </main><script>${form.custom_js || ''}<\/script></body></html>`
+  </main><script>(function(){var T=${JSON.stringify(runToken)};function send(level,args){try{parent.postMessage({source:'fmc-seo-preview',token:T,type:'console',level:level,args:args.map(function(a){try{return typeof a==='string'?a:JSON.stringify(a)}catch(e){return String(a)}})},'*')}catch(e){}}['log','info','warn','error'].forEach(function(l){var o=console[l];console[l]=function(){send(l,[].slice.call(arguments));if(o)o.apply(console,arguments)}});window.addEventListener('error',function(e){send('error',[e.message+(e.lineno?' (line '+e.lineno+')':'')])});window.addEventListener('unhandledrejection',function(e){send('error',['Unhandled promise rejection: '+String((e.reason&&e.reason.message)||e.reason)])});})();<\/script><script>${String(form.custom_js || '').replace(/<\/script/gi, '<\\/script')}<\/script></body></html>`
   return (
     <div>
       <label className={labelCls}>Preview</label>
@@ -62,6 +62,225 @@ function SeoPreview({ form }) {
       <iframe title="Page preview" sandbox="allow-scripts" srcDoc={srcDoc}
         className="w-full h-[560px] border border-slate-300 rounded-xl bg-white" />
       <p className="text-xs text-slate-500 mt-1">Preview updates as you type. CSS and JS run inside this preview only.</p>
+    </div>
+  )
+}
+
+
+// ---- Compiler checks. Basic checks only, not a full linter. ----
+function checkJs(code) {
+  if (!code.trim()) return []
+  try { new Function(code); return [] } catch (e) {
+    const m = /<anonymous>:(\d+)/.exec(e.stack || '') || /line (\d+)/i.exec(e.message || '')
+    return [{ tab: 'js', level: 'error', line: m ? Number(m[1]) : null, message: e.message }]
+  }
+}
+function checkCss(code) {
+  const errors = []
+  let depth = 0, line = 1, openLine = 1, inComment = false, inStr = ''
+  for (let i = 0; i < code.length; i++) {
+    const c = code[i], n = code[i + 1] || ''
+    if (c === '\n') line++
+    if (inComment) { if (c === '*' && n === '/') { inComment = false; i++ } continue }
+    if (inStr) { if (c === inStr) inStr = ''; continue }
+    if (c === '/' && n === '*') { inComment = true; i++; continue }
+    if (c === '"' || c === "'") { inStr = c; continue }
+    if (c === '{') { if (depth === 0) openLine = line; depth++ }
+    if (c === '}') { depth--; if (depth < 0) { errors.push({ tab: 'css', level: 'error', line, message: 'Closing brace } has no opening brace.' }); depth = 0 } }
+  }
+  if (inComment) errors.push({ tab: 'css', level: 'error', line, message: 'Comment is not closed. Add */ at the end.' })
+  if (depth > 0) errors.push({ tab: 'css', level: 'error', line: openLine, message: `${depth} opening brace${depth > 1 ? 's are' : ' is'} not closed. Add } to close.` })
+  return errors
+}
+function checkContent(code, contentType) {
+  const errors = []
+  if (contentType !== 'html') {
+    const bold = (code.match(/\*\*/g) || []).length
+    if (bold % 2 === 1) errors.push({ tab: 'content', level: 'warning', line: null, message: 'One ** bold marker has no closing **.' })
+    return errors
+  }
+  const voidTags = new Set(['br', 'hr', 'img', 'input', 'meta', 'link', 'source', 'area', 'base', 'col', 'embed', 'track', 'wbr'])
+  const stack = []
+  const re = /<!--[\s\S]*?-->|<\/?([a-zA-Z][a-zA-Z0-9-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>/g
+  let m
+  while ((m = re.exec(code))) {
+    if (!m[1]) continue
+    const tag = m[1].toLowerCase()
+    const line = code.slice(0, m.index).split('\n').length
+    if (m[0].startsWith('</')) {
+      if (stack.length && stack[stack.length - 1].tag === tag) stack.pop()
+      else errors.push({ tab: 'content', level: 'error', line, message: `Closing tag </${tag}> does not match the open tag${stack.length ? ` <${stack[stack.length - 1].tag}> from line ${stack[stack.length - 1].line}` : ''}.` })
+    } else if (!voidTags.has(tag) && !m[0].endsWith('/>')) stack.push({ tag, line })
+  }
+  stack.forEach(s => errors.push({ tab: 'content', level: 'error', line: s.line, message: `Tag <${s.tag}> is not closed. Add </${s.tag}>.` }))
+  return errors
+}
+
+// Code textarea with line numbers, synced scroll, Tab inserts two spaces,
+// Ctrl+Enter runs.
+function CodeArea({ value, onChange, placeholder, onRun, textareaRef }) {
+  const gutterRef = useRef(null)
+  const lines = Math.max(1, String(value || '').split('\n').length)
+  const onKeyDown = e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); onRun && onRun(); return }
+    if (e.key === 'Tab') {
+      e.preventDefault()
+      const el = e.target, s = el.selectionStart, en = el.selectionEnd
+      onChange(value.slice(0, s) + '  ' + value.slice(en))
+      requestAnimationFrame(() => { el.selectionStart = el.selectionEnd = s + 2 })
+    }
+  }
+  return (
+    <div className="flex border border-slate-300 rounded-lg overflow-hidden bg-white focus-within:ring-2 focus-within:ring-brand/40">
+      <div ref={gutterRef} aria-hidden="true"
+        className="bg-slate-50 text-slate-400 text-right select-none overflow-hidden py-2 px-2 font-mono text-[13px] leading-5 h-[500px] min-w-[44px]">
+        {Array.from({ length: lines }, (_, i) => <div key={i}>{i + 1}</div>)}
+      </div>
+      <textarea ref={textareaRef} value={value} placeholder={placeholder} spellCheck={false}
+        onChange={e => onChange(e.target.value)} onKeyDown={onKeyDown}
+        onScroll={e => { if (gutterRef.current) gutterRef.current.scrollTop = e.target.scrollTop }}
+        className="flex-1 h-[500px] resize-none outline-none py-2 px-3 font-mono text-[13px] leading-5 text-slate-900 bg-white" />
+    </div>
+  )
+}
+
+const TAB_LABEL = { content: 'HTML / content', css: 'CSS', js: 'JS' }
+
+// CodePen style compiler: HTML, CSS and JS editors, Run compiles all three
+// into the preview. Console output and errors show below.
+function SeoCompiler({ form, set, codeTab, setCodeTab }) {
+  const [compiled, setCompiled] = useState(form)
+  const [status, setStatus] = useState(null)
+  const [problems, setProblems] = useState([])
+  const [consoleLines, setConsoleLines] = useState([])
+  const [runToken, setRunToken] = useState('')
+  const tokenRef = useRef('')
+  const formRef = useRef(form)
+  formRef.current = form
+
+  const compile = useCallback(() => {
+    const f = formRef.current
+    const start = performance.now()
+    const found = [
+      ...checkContent(f.content || '', f.content_type),
+      ...checkCss(f.custom_css || ''),
+      ...checkJs(f.custom_js || ''),
+    ]
+    const ms = Math.max(1, Math.round(performance.now() - start))
+    const errorCount = found.filter(x => x.level === 'error').length
+    const token = `run-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    tokenRef.current = token
+    setRunToken(token)
+    setConsoleLines([])
+    setProblems(found)
+    setCompiled(errorCount && found.some(x => x.tab === 'js')
+      ? { ...f, custom_js: '' } : { ...f })
+    setStatus(errorCount
+      ? { ok: false, text: `Compile failed with ${errorCount} error${errorCount > 1 ? 's' : ''} in ${ms} ms. Fix the errors below, then run again.` }
+      : { ok: true, text: `Compiled successfully in ${ms} ms.` })
+  }, [])
+
+  // Auto-run as he types, after a short pause. Run button forces it now.
+  useEffect(() => {
+    const id = setTimeout(compile, 600)
+    return () => clearTimeout(id)
+  }, [compile, form.content, form.custom_css, form.custom_js, form.title,
+      form.seo_title, form.meta_description, form.ai_summary,
+      form.featured_image_url, form.category, form.slug, form.content_type])
+
+  useEffect(() => {
+    const onMsg = e => {
+      const d = e.data
+      if (!d || d.source !== 'fmc-seo-preview' || d.type !== 'console') return
+      if (d.token !== tokenRef.current) return
+      if (!['log', 'info', 'warn', 'error'].includes(d.level) || !Array.isArray(d.args)) return
+      setConsoleLines(lines => [...lines.slice(-199), {
+        level: d.level, text: d.args.map(String).join(' '),
+        time: new Date().toLocaleTimeString('en-IN', { hour12: false }),
+      }])
+    }
+    window.addEventListener('message', onMsg)
+    return () => window.removeEventListener('message', onMsg)
+  }, [])
+
+  const editors = {
+    content: { value: form.content, set: v => set('content', v),
+      placeholder: 'Write HTML here, or markdown if content type is markdown.\n\n<h2>Heading</h2>\n<p>Paragraph text.</p>',
+      hint: 'HTML editor. It edits the same content field as the content editor tab. Content type is set there. HTML pages show words only in the content. Put styling in CSS and scripts in JS.' },
+    css: { value: form.custom_css || '', set: v => set('custom_css', v),
+      placeholder: '/* CSS for this page only */\n.seo-page h1 { color: #b91c1c; }',
+      hint: 'CSS editor. This CSS loads only on this page. Use .seo-page to target this page.' },
+    js: { value: form.custom_js || '', set: v => set('custom_js', v),
+      placeholder: '// JS for this page only\nconsole.log("hello");\ndocument.querySelector(".seo-page h1").style.color = "#b91c1c";',
+      hint: 'JS editor. This JS runs only on this page. console.log output shows in the console below the preview.' },
+  }
+  const ed = editors[codeTab]
+  const levelCls = { log: 'text-slate-200', info: 'text-sky-300', warn: 'text-amber-300', error: 'text-red-300' }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {[['content', 'HTML / content'], ['css', 'CSS'], ['js', 'JS']].map(([k, label]) => (
+          <button key={k} type="button" onClick={() => setCodeTab(k)}
+            className={`rounded-lg px-4 py-1.5 text-sm font-bold ${codeTab === k ? 'bg-brand text-white' : 'bg-slate-100 text-navy'}`}>{label}</button>
+        ))}
+        <button type="button" onClick={compile}
+          className="rounded-lg px-5 py-1.5 text-sm font-extrabold bg-green-600 text-white ml-auto">
+          Run
+        </button>
+        <span className="text-xs text-slate-500 font-semibold">or press Ctrl+Enter</span>
+      </div>
+      {status && (
+        <p className={`rounded-xl px-3 py-2 text-sm font-bold ${status.ok ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'}`}>
+          {status.text}
+        </p>
+      )}
+      <div className="grid lg:grid-cols-2 gap-5 items-start">
+        <div>
+          <label className={labelCls}>{TAB_LABEL[codeTab]} code</label>
+          <CodeArea value={ed.value} onChange={ed.set} placeholder={ed.placeholder} onRun={compile} />
+          <p className="text-xs text-slate-500 mt-1">{ed.hint}</p>
+          {problems.length > 0 && (
+            <div className="mt-3 border border-slate-200 rounded-xl overflow-hidden">
+              <div className="bg-slate-50 px-3 py-2 text-sm font-extrabold text-navy">
+                Problems ({problems.length})
+              </div>
+              {problems.map((pr, i) => (
+                <button key={i} type="button" onClick={() => setCodeTab(pr.tab)}
+                  className="block w-full text-left px-3 py-2 text-sm border-t border-slate-100 hover:bg-slate-50">
+                  <span className={`font-extrabold ${pr.level === 'error' ? 'text-red-600' : 'text-amber-600'}`}>
+                    {pr.level === 'error' ? 'Error' : 'Warning'}
+                  </span>{' '}
+                  <span className="font-bold text-navy">{TAB_LABEL[pr.tab]}</span>
+                  {pr.line ? <span className="text-slate-500"> line {pr.line}</span> : null}
+                  <span className="block text-slate-700">{pr.message}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div>
+          <SeoPreview form={compiled} runToken={runToken} />
+          <div className="mt-3 border border-slate-800 rounded-xl overflow-hidden">
+            <div className="bg-slate-900 px-3 py-2 flex items-center justify-between">
+              <span className="text-sm font-extrabold text-white">Console</span>
+              <button type="button" onClick={() => setConsoleLines([])}
+                className="text-xs font-bold text-slate-300 border border-slate-600 rounded-lg px-2 py-1">
+                Clear console
+              </button>
+            </div>
+            <div className="bg-slate-950 font-mono text-[13px] leading-5 p-3 h-44 overflow-auto">
+              {consoleLines.length === 0
+                ? <div className="text-slate-500">No console output yet. Write console.log in the JS editor, then press Run.</div>
+                : consoleLines.map((l, i) => (
+                  <div key={i} className={levelCls[l.level]}>
+                    <span className="text-slate-500">{l.time}</span> [{l.level}] {l.text}
+                  </div>
+                ))}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
@@ -199,8 +418,8 @@ export function SeoPagesAdmin({ adminApi }) {
                 <button type="button" className={ghostCls} onClick={() => insertMd('\n- ', '\n')}>List item</button>
                 <button type="button" className={ghostCls} onClick={() => insertMd('[', '](/shipping_rate)')}>Link</button>
               </div>
-              <textarea ref={contentRef} className={`${inputCls} font-mono`} rows={24} value={form.content}
-                onChange={e => set('content', e.target.value)}
+              <CodeArea textareaRef={contentRef} value={form.content}
+                onChange={v => set('content', v)}
                 placeholder={'Write the page here.\n\n## Heading\nParagraph text.\n\n- List item'} />
               <p className="text-xs text-slate-500 mt-1">Markdown: ## for heading, - for list, **bold**, [text](/shipping_rate) for a link.</p>
             </div>
@@ -266,44 +485,7 @@ export function SeoPagesAdmin({ adminApi }) {
         )}
 
         {tab === 'code' && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-2">
-              {[['content', 'Content'], ['css', 'CSS'], ['js', 'JS']].map(([k, label]) => (
-                <button key={k} type="button" onClick={() => setCodeTab(k)}
-                  className={`rounded-lg px-4 py-1.5 text-sm font-bold ${codeTab === k ? 'bg-brand text-white' : 'bg-slate-100 text-navy'}`}>{label}</button>
-              ))}
-            </div>
-            <div className="grid lg:grid-cols-2 gap-5 items-start">
-              <div>
-                <label className={labelCls}>Code</label>
-                {codeTab === 'content' && (
-                  <>
-                    <textarea className={`${inputCls} font-mono`} rows={24} value={form.content}
-                      onChange={e => set('content', e.target.value)}
-                      placeholder="Page content. Markdown, HTML or text, as set in the content editor tab." />
-                    <p className="text-xs text-slate-500 mt-1">Same content field as the content editor tab. HTML pages show words only in the content. Put styling in CSS and scripts in JS.</p>
-                  </>
-                )}
-                {codeTab === 'css' && (
-                  <>
-                    <textarea className={`${inputCls} font-mono`} rows={24} value={form.custom_css || ''}
-                      onChange={e => set('custom_css', e.target.value)}
-                      placeholder={'/* CSS for this page only */\n.seo-page h1 { color: #b91c1c; }'} />
-                    <p className="text-xs text-slate-500 mt-1">This CSS loads only on this page. Use .seo-page to target this page.</p>
-                  </>
-                )}
-                {codeTab === 'js' && (
-                  <>
-                    <textarea className={`${inputCls} font-mono`} rows={24} value={form.custom_js || ''}
-                      onChange={e => set('custom_js', e.target.value)}
-                      placeholder={'// JS for this page only\ndocument.querySelector(".seo-page h1").style.color = "#b91c1c";'} />
-                    <p className="text-xs text-slate-500 mt-1">This JS runs only on this page. In the preview it runs inside a safe frame.</p>
-                  </>
-                )}
-              </div>
-              <SeoPreview form={form} />
-            </div>
-          </div>
+          <SeoCompiler form={form} set={set} codeTab={codeTab} setCodeTab={setCodeTab} />
         )}
 
         <div className="flex flex-wrap items-center gap-4 border-t border-slate-100 pt-4">
