@@ -1,8 +1,10 @@
 """Request/response shapes (Pydantic v2)."""
+import json
 import re
 from datetime import datetime
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -173,11 +175,49 @@ class OrderItemIn(BaseModel):
     quantity: int = Field(ge=1, le=100)
 
 
+class DeliveryIn(BaseModel):
+    """Where one order goes"""
+    model_config = ConfigDict(str_strip_whitespace=True)
+    full_name: str = Field(min_length=1, max_length=120)
+    phone: str = Field(pattern=r"^\+?[0-9 ()-]{7,20}$")
+    line1: str = Field(min_length=3, max_length=255)
+    line2: str = Field(default="", max_length=255)
+    city: str = Field(min_length=1, max_length=80)
+    state: str = Field(default="", max_length=80)
+    pincode: str = Field(min_length=3, max_length=12)
+    country: str = Field(min_length=2, max_length=80)
+
+    @model_validator(mode="after")
+    def _india(self):
+        if self.country.lower() == "india":
+            if not re.fullmatch(r"[1-9]\d{5}", self.pincode):
+                raise ValueError("Enter a 6-digit pincode.")
+            if not re.fullmatch(r"[6-9]\d{9}", re.sub(r"\D", "", self.phone)[-10:]):
+                raise ValueError("Enter a 10-digit Indian mobile number.")
+        return self
+
+
+class SummaryIn(BaseModel):
+    items: list[OrderItemIn] = Field(min_length=1, max_length=100)
+    country: str = Field(default="India", max_length=80)
+    coupon: str = Field(default="", max_length=40)
+    option: str = Field(default="", max_length=160)  # delivery option id
+
+
 class OrderIn(BaseModel):
-    items: list[OrderItemIn] = Field(min_length=1)
-    payment_method: str = "whatsapp"  # placeholder: "whatsapp" or "cod" (Razorpay TODO)
-    delivery_country: str = ""
-    note: str = ""
+    items: list[OrderItemIn] = Field(min_length=1, max_length=100)
+    payment_method: Literal["online", "cod", "later", "whatsapp"] = "whatsapp"  # whatsapp: app versions before the full checkout
+    address: DeliveryIn | None = None
+    coupon: str = Field(default="", max_length=40)
+    option: str = Field(default="", max_length=160)
+    total: int | None = None  # the total the customer saw
+    delivery_country: str = Field(default="", max_length=80)
+    note: str = Field(default="", max_length=2000)
+
+
+class PaidIn(BaseModel):
+    razorpay_payment_id: str = Field(max_length=80)
+    razorpay_signature: str = Field(max_length=200)
 
 
 class OrderItemOut(BaseModel):
@@ -198,6 +238,20 @@ class OrderOut(BaseModel):
     delivery_country: str
     created_at: datetime
     items: list[OrderItemOut]
+    goods: int = 0
+    discount: int = 0
+    coupon_code: str = ""
+    shipping: int = 0
+    shipping_method: str = ""
+    handling: int = 0
+    address: dict | None = None
+    events: list[dict] = []
+    pay: dict | None = None  # what the browser needs to open the payment window
+
+    @field_validator("address", "events", mode="before")
+    @classmethod
+    def _json(cls, v, info):
+        return (json.loads(v) if isinstance(v, str) and v else v) or ([] if info.field_name == "events" else None)
 
 
 # ---- Offers / vendor / enquiries ----

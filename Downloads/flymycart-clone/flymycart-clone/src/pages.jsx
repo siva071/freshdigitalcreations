@@ -372,12 +372,12 @@ export function ProfilePage() {
     <h2 className="text-2xl font-black text-navy mt-10">My {SHOP} orders</h2>
     {orders.length === 0 ? <p className="text-slate-500 mt-2">No {SHOP} orders yet. <Link className="text-brand font-bold" to="/shopza">Shop now</Link></p>
     : <div className="space-y-3 mt-4">{orders.map(o => (
-      <div key={o.id} className="card p-5 flex flex-wrap justify-between gap-3">
+      <Link to={`/shopza/order/${o.id}`} key={o.id} className="card p-5 flex flex-wrap justify-between gap-3">
         <span><b className="text-navy">Order #{o.id}</b><span className="block text-sm text-slate-500">
           {o.items.map(i => `${i.product_name} x${i.quantity}`).join(', ')}</span></span>
         <span className="text-right"><b className="text-navy">₹{o.total.toLocaleString('en-IN')}</b>
-        <span className="block text-sm text-slate-500">{o.status} · payment {o.payment_status} ({o.payment_method})</span></span>
-      </div>))}</div>}
+        <span className="block text-sm text-slate-500">{o.status.replaceAll('_', ' ')}, payment {o.payment_status}</span></span>
+      </Link>))}</div>}
   </div></section>)
 }
 

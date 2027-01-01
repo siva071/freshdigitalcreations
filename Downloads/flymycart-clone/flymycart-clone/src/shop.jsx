@@ -1,15 +1,15 @@
 /* The store: front page, categories, search, product pages, cart and checkout. Opens at /shopza. */
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Copy, Gift, Heart, Home, LayoutGrid, MapPin, MessageCircle, Minus, PackageCheck, Plus, Search, ShieldCheck, ShoppingCart, Trash2, Truck, UserRound, X } from 'lucide-react'
-import { api, isLoggedIn } from './lib/api.js'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Gift, Heart, Home, IndianRupee, LayoutGrid, MapPin, MessageCircle, Minus, PackageCheck, Pencil, Plus, RotateCcw, Search, ShieldCheck, ShoppingCart, Smartphone, Tag, Trash2, Truck, UserRound, X } from 'lucide-react'
+import { api, isLoggedIn, setToken } from './lib/api.js'
 import { pic } from './lib/server.js'
 import { BRAND, BRANDS, CONTENT, COUNTRIES, PHONE, SHOP, SITE, page, waLink } from './data.js'
 
 /* ---------- products, cart and saved items ---------- */
 const read = (k, empty) => { try { return JSON.parse(localStorage.getItem(k)) ?? empty } catch { return empty } }
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage blocked: kept until the tab closes */ } }
-let state = { products: read('shop_products', null), cart: read('shop_cart', {}), saved: read('shop_saved', []), to: read('shop_to', 'United States'), open: false, failed: '' }
+let state = { products: read('shop_products', null), cart: read('shop_cart', {}), saved: read('shop_saved', []), to: read('shop_to', 'India'), open: false, failed: '' }
 const watchers = new Set()
 const change = next => { state = { ...state, ...next }; for (const k of ['cart', 'saved', 'to']) if (k in next) keep(`shop_${k}`, next[k]); watchers.forEach(f => f()) }
 const useShop = () => useSyncExternalStore(f => (watchers.add(f), () => watchers.delete(f)), () => state)
@@ -119,29 +119,57 @@ function Header() {
     <div className="area-header border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2.5 px-4 py-2.5">
       <div className="leading-none"><Link to="/shopza" className={`block rounded text-2xl font-black tracking-tight text-navy sm:text-[28px] ${ring}`} style={{ fontFamily: 'Lexend, Inter, sans-serif' }}>{SHOP}</Link><Link to="/" className={`rounded text-xs font-semibold text-brand hover:underline ${ring}`}>by {BRAND}</Link></div>
       <DeliverTo className="ml-auto md:ml-0" /><SearchBar />
-      <Link to={isLoggedIn() ? '/profile' : '/signin?next=/shopza'} className={top}><UserRound size={22} /><span className="hidden lg:inline">{isLoggedIn() ? 'Account' : 'Sign in'}</span></Link>
+      <Link to={isLoggedIn() ? '/shopza/orders' : '/signin?next=/shopza'} className={top}><UserRound size={22} /><span className="hidden lg:inline">{isLoggedIn() ? 'My orders' : 'Sign in'}</span></Link>
       <Link to="/shopza/saved" aria-label={`Saved items, ${saved.length}`} className={top}><Heart size={22} /></Link>
       <button type="button" onClick={() => change({ open: true })} className={`hidden h-12 items-center gap-2.5 rounded-xl bg-brand px-4 text-left font-bold text-white md:flex ${ring}`}><ShoppingCart size={22} />{lines.length ? <span className="text-sm leading-tight">{count(lines)} {count(lines) === 1 ? 'item' : 'items'}<span className="block tabular-nums">{rupees(sum(lines))}</span></span> : 'Cart'}</button></div>
       <nav aria-label="Store categories" className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-3" style={{ scrollbarWidth: 'none' }}>{[{ name: 'All', slug: '' }, ...cats].map(c => <NavLink key={c.name} end to={c.slug ? `/shopza/c/${c.slug}` : '/shopza'} className={({ isActive }) => `shrink-0 border-b-[3px] px-2.5 py-2 text-sm font-semibold ${ring} ${isActive ? 'border-brand text-brand' : 'border-transparent text-slate-600 hover:text-navy'}`}>{c.name}</NavLink>)}</nav></div>
   </header>
 }
 /** Phones: main places at the bottom, with the cart above them */
-function BottomBar({ hideCart }) {
+function BottomBar() {
   const lines = useLines()
   const tab = ({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-xs font-bold ${isActive ? 'text-brand' : 'text-slate-600'}`
   return <div className="fixed inset-x-0 bottom-0 z-40 md:hidden">
-    {lines.length > 0 && !hideCart && <button type="button" onClick={() => change({ open: true })} className="mx-3 mb-2 flex w-[calc(100%-1.5rem)] items-center gap-3 rounded-xl bg-brand px-4 py-3 text-left font-bold text-white shadow-xl"><ShoppingCart size={22} /><span className="flex-1 text-sm">{count(lines)} {count(lines) === 1 ? 'item' : 'items'}<span className="block text-base tabular-nums">{rupees(sum(lines))}</span></span>View cart<ChevronRight size={20} /></button>}
-    <nav aria-label="Store" className="grid grid-cols-4 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]"><NavLink end to="/shopza" className={tab}><Home size={21} />Store</NavLink><NavLink to="/shopza/categories" className={tab}><LayoutGrid size={21} />Categories</NavLink><NavLink to="/shopza/saved" className={tab}><Heart size={21} />Saved</NavLink><NavLink to={isLoggedIn() ? '/profile' : '/signin?next=/shopza'} className={tab}><UserRound size={21} />Account</NavLink></nav></div>
+    {lines.length > 0 && <button type="button" onClick={() => change({ open: true })} className="mx-3 mb-2 flex w-[calc(100%-1.5rem)] items-center gap-3 rounded-xl bg-brand px-4 py-3 text-left font-bold text-white shadow-xl"><ShoppingCart size={22} /><span className="flex-1 text-sm">{count(lines)} {count(lines) === 1 ? 'item' : 'items'}<span className="block text-base tabular-nums">{rupees(sum(lines))}</span></span>View cart<ChevronRight size={20} /></button>}
+    <nav aria-label="Store" className="grid grid-cols-4 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]"><NavLink end to="/shopza" className={tab}><Home size={21} />Store</NavLink><NavLink to="/shopza/categories" className={tab}><LayoutGrid size={21} />Categories</NavLink><NavLink to="/shopza/saved" className={tab}><Heart size={21} />Saved</NavLink><NavLink to={isLoggedIn() ? '/shopza/orders' : '/signin?next=/shopza/orders'} className={tab}><PackageCheck size={21} />Orders</NavLink></nav></div>
 }
 
 /* ---------- cart ---------- */
 const Line = ({ p, onOpen }) => <li className="flex gap-3 py-3.5"><Link to={link(p)} onClick={onOpen} tabIndex={-1} aria-hidden="true"><Pic src={p.image} className="h-16 w-16 rounded-lg" /></Link><div className="min-w-0 flex-1"><Link to={link(p)} onClick={onOpen} className="line-clamp-2 font-semibold leading-snug text-navy hover:text-brand">{p.name}</Link><p className="text-sm text-slate-500">{p.unit}</p><button type="button" aria-label={`Remove ${p.name} from cart`} onClick={() => setQty(p.id, 0)} className={`mt-1 flex items-center gap-1 rounded text-sm font-semibold text-slate-600 hover:text-red-700 ${ring}`}><Trash2 size={14} />Remove</button></div><div className="w-24 shrink-0 space-y-1.5 text-right"><Quantity p={p} /><b className="block tabular-nums text-navy">{rupees(p.price * p.qty)}</b></div></li>
-function Bill({ lines }) {
-  const mrp = lines.reduce((s, p) => s + Math.max(p.mrp, p.price) * p.qty, 0), total = sum(lines)
-  return <dl className="space-y-2 text-slate-600"><div className="flex justify-between"><dt>Price of {count(lines)} {count(lines) === 1 ? 'item' : 'items'}</dt><dd className="tabular-nums">{rupees(mrp)}</dd></div>{mrp > total && <div className="flex justify-between font-semibold text-green-700"><dt>Discount</dt><dd className="tabular-nums">−{rupees(mrp - total)}</dd></div>}<div className="flex justify-between"><dt>Shipping</dt><dd>We confirm it by weight</dd></div><div className="flex justify-between border-t border-slate-200 pt-3 text-lg font-extrabold text-navy"><dt>Product total</dt><dd className="tabular-nums">{rupees(total)}</dd></div></dl>
+/** Price, delivery and total from the server. Keeps the last bill on screen while a new one loads. */
+function useBill(lines, { country, coupon = '', option = '' }) {
+  const [bill, setBill] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(true), [round, setRound] = useState(0)
+  const key = JSON.stringify([lines.map(p => [p.id, p.qty, p.price]), country, coupon, option, round])
+  useEffect(() => {
+    if (!lines.length) return
+    let live = true
+    setBusy(true)
+    const t = setTimeout(() => api('/api/shopza/summary', { method: 'POST', auth: true, body: { items: lines.map(p => ({ product_id: p.id, quantity: p.qty })), country, coupon, option } })
+      .then(x => { if (live) { setBill(x); setErr('') } }).catch(e => { if (live) { setErr(e.status ? e.message : 'We cannot reach the store right now. Your cart is safe.'); if (e.status === 409) loadProducts(true) } }).finally(() => live && setBusy(false)), 200)
+    return () => { live = false; clearTimeout(t) }
+  }, [key])
+  return { bill, err, busy, again: () => setRound(n => n + 1) }
+}
+const Cost = ({ name, children, green }) => <div className={`flex justify-between gap-4 ${green ? 'font-semibold text-green-700' : ''}`}><dt>{name}</dt><dd className="text-right tabular-nums">{children}</dd></div>
+/** x: a bill from the server, or a saved order */
+function Bill({ x, busy, name }) {
+  const saved = (x.mrp || x.goods) - x.goods
+  return <dl aria-busy={busy} className={`space-y-2 text-slate-600 transition-opacity ${busy ? 'opacity-50' : ''}`}><Cost name={x.items >= 0 ? `Price of ${x.items} ${x.items === 1 ? 'item' : 'items'}` : 'Products'}>{rupees(x.goods + saved)}</Cost>{saved > 0 && <Cost green name="Product discount">−{rupees(saved)}</Cost>}{x.discount > 0 && <Cost green name={`Coupon ${x.coupon || x.coupon_code || ''}`}>−{rupees(x.discount)}</Cost>}
+    <Cost name={name || 'Delivery charge'}>{x.delivery_error ? 'Not available' : x.shipping ? rupees(x.shipping) : <b className="text-green-700">Free</b>}</Cost>{x.handling > 0 && <Cost name="Handling charge">{rupees(x.handling)}</Cost>}
+    <div className="flex justify-between border-t border-slate-200 pt-3 text-lg font-extrabold text-navy"><dt>{x.payment_status === 'paid' || x.status === 'cancelled' ? 'Total' : 'To pay'}</dt><dd className="tabular-nums">{rupees(x.total)}</dd></div></dl>
+}
+let settings = null
+function useSettings() { const [v, setV] = useState(settings); useEffect(() => { api('/api/shopza/config').then(x => { settings = x; setV(x) }).catch(() => {}) }, []); return v }
+/** India: how much is missing for free delivery */
+function FreeBar({ goods, to }) {
+  const s = useSettings()
+  if (to !== 'India' || !s?.free_above || !s.fee) return null
+  const left = s.free_above - goods
+  return <div className="rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-900">{left > 0 ? `Add ${rupees(left)} more for free delivery` : 'You get free delivery'}<span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-green-200"><span className="block h-full rounded-full bg-green-600 transition-all" style={{ width: `${Math.min(100, goods / s.free_above * 100)}%` }} /></span></div>
 }
 function CartPanel() {
-  const { open } = useShop(), lines = useLines(), navigate = useNavigate(), box = useRef(null)
+  const { open, to } = useShop(), lines = useLines(), navigate = useNavigate(), box = useRef(null)
+  const { bill, err, busy } = useBill(open ? lines : [], { country: to })
   const close = () => change({ open: false })
   useEffect(() => {
     if (!open) return
@@ -159,7 +187,7 @@ function CartPanel() {
   if (!open) return null
   return <div className="fade-in fixed inset-0 z-[60] bg-slate-900/50" onMouseDown={e => e.target === e.currentTarget && close()}><div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Your cart" className="cart-in ml-auto flex h-full w-full max-w-md flex-col bg-white shadow-2xl outline-none">
     <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4"><h2 className="text-xl font-extrabold text-navy">Your cart</h2><button type="button" aria-label="Close cart" onClick={close} className={`rounded-full p-2 text-navy hover:bg-slate-100 ${ring}`}><X size={22} /></button></div>
-    {lines.length ? <><div className="flex-1 overflow-y-auto px-5"><ul className="divide-y divide-slate-200">{lines.map(p => <Line key={p.id} p={p} onOpen={close} />)}</ul><div className="my-4 rounded-xl bg-slate-50 p-4"><Bill lines={lines} /></div></div><div className="border-t border-slate-200 p-4"><button type="button" onClick={() => { close(); navigate('/shopza/checkout') }} className="btn w-full bg-brand !py-3.5 text-white">Continue, {rupees(sum(lines))}<ArrowRight size={20} /></button></div></>
+    {lines.length ? <><div className="flex-1 overflow-y-auto px-5"><div className="pt-4"><FreeBar goods={sum(lines)} to={to} /></div><ul className="divide-y divide-slate-200">{lines.map(p => <Line key={p.id} p={p} onOpen={close} />)}</ul><div className="my-4 rounded-xl bg-slate-50 p-4">{err ? <p role="alert" className="text-red-800">{err}</p> : bill ? <Bill x={bill} busy={busy} name={`Delivery to ${to}`} /> : <div className="space-y-3"><div className="skeleton h-4 rounded" /><div className="skeleton h-4 rounded" /><div className="skeleton h-6 rounded" /></div>}{bill?.delivery_error && !err && <p className="mt-2 text-sm text-red-800">{bill.delivery_error}</p>}</div></div><div className="border-t border-slate-200 p-4"><button type="button" onClick={() => { close(); navigate('/shopza/checkout') }} className="btn w-full bg-brand !py-3.5 text-white">Go to checkout<ArrowRight size={20} /></button></div></>
       : <div className="flex-1 px-5"><Empty icon={ShoppingCart} title="Your cart is empty" text="Products you add will show here."><button type="button" className="btn bg-brand text-white" onClick={() => { close(); navigate('/shopza') }}>Start shopping</button></Empty></div>}</div></div>
 }
 
@@ -249,7 +277,7 @@ function Product({ id }) {
     <div className="grid items-start gap-6 !mt-4 lg:grid-cols-2 lg:gap-12"><div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white"><Pic src={p.image} alt={p.name} eager className="aspect-square w-full !object-contain" /><SaveButton p={p} className="absolute right-4 top-4 !h-11 !w-11" /></div>
       <div className="space-y-5"><div>{p.brand && <p className="font-semibold text-slate-500">{p.brand}</p>}<h1 className="text-3xl font-extrabold leading-tight text-navy">{p.name}</h1>{p.unit && <p className="mt-1 text-lg text-slate-600">{p.unit}</p>}</div><div><Price p={p} big /><p className="mt-1 text-sm text-slate-500">Price of the product in rupees. Shipping is separate.</p>{p.left ? <p className="mt-1 font-bold text-red-700">Only {p.left} left</p> : null}</div>
         <div className="flex flex-wrap gap-3"><Quantity p={p} wide /><button type="button" className="btn h-12 bg-sun !py-0 text-navy" onClick={() => { if (!state.cart[p.id]) setQty(p.id, 1); navigate('/shopza/checkout') }}>Buy now</button></div>
-        <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">{[[Truck, `Delivery to ${to}`, <>{to === 'India' ? 'We send it by a domestic courier.' : 'We ship it from India by an international courier.'} <Link to={to === 'India' ? '/domestic-quote' : '/shipping_rate'} className="font-semibold text-brand hover:underline">See shipping prices</Link></>], [PackageCheck, 'Packed in India', 'We can pack it in one box with your other parcels.'], [ShieldCheck, 'Pay after we confirm', 'We check stock and shipping cost first. You pay after you agree.']].map(([I, t, d]) => <li key={t} className="flex gap-3 p-4"><I size={24} className="mt-0.5 shrink-0 text-brand" /><span><b className="block text-navy">{t}</b><span className="text-slate-600">{d}</span></span></li>)}</ul>
+        <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">{[[Truck, `Delivery to ${to}`, <>{to === 'India' ? 'We send it by a domestic courier.' : 'We ship it from India by an international courier.'} <Link to={to === 'India' ? '/domestic-quote' : '/shipping_rate'} className="font-semibold text-brand hover:underline">See shipping prices</Link></>], [PackageCheck, 'Packed in India', 'We can pack it in one box with your other parcels.'], [ShieldCheck, 'Full price before you order', 'The checkout shows the delivery charge and the total.']].map(([I, t, d]) => <li key={t} className="flex gap-3 p-4"><I size={24} className="mt-0.5 shrink-0 text-brand" /><span><b className="block text-navy">{t}</b><span className="text-slate-600">{d}</span></span></li>)}</ul>
         {p.description && <div><h2 className="mb-1 text-lg font-extrabold text-navy">About this product</h2><p className="whitespace-pre-line text-slate-600">{p.description}</p></div>}
         <dl className="grid grid-cols-[8rem_1fr] gap-y-2 text-slate-600">{facts.map(([k, v]) => <React.Fragment key={k}><dt className="text-slate-500">{k}</dt><dd className="font-semibold text-navy">{v}</dd></React.Fragment>)}</dl></div></div>
     {like.length > 0 && <Shelf title="More like this" to={`/shopza/c/${slug(cat)}`} products={like} />}</div>
@@ -257,37 +285,157 @@ function Product({ id }) {
 
 /* ---------- checkout ---------- */
 const Input = ({ label, hint, wide, children, ...p }) => <label className={`block ${wide ? 'sm:col-span-2' : ''}`}><span className="mb-1 block font-semibold text-navy">{label}</span>{children || <input className="input" {...p} />}{hint && <span className="mt-1 block text-sm text-slate-500">{hint}</span>}</label>
+const Wrong = ({ children }) => (children ? <p role="alert" className="rounded-lg bg-red-50 p-3 font-semibold text-red-800">{children}</p> : null)
+const Countries = ({ value, ...p }) => <select className="input" value={value} {...p}>{[...new Set(['India', ...COUNTRIES, value])].map(c => <option key={c}>{c}</option>)}</select>
+function Step({ n, title, done, children, action }) {
+  return <section aria-label={title} className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"><div className="mb-4 flex items-center gap-3"><span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-extrabold ${done ? 'bg-green-600 text-white' : 'bg-blue-50 text-brand'}`}>{done ? <Check size={18} strokeWidth={3} /> : n}</span><h2 className="mr-auto text-xl font-extrabold text-navy">{title}</h2>{action}</div>{children}</section>
+}
+const Choice = ({ name, on, pick, title, text, right, icon: Icon }) => <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${on ? 'border-brand bg-blue-50' : 'border-slate-300 hover:border-slate-400'}`}><input type="radio" name={name} checked={on} onChange={pick} className="mt-1 h-4 w-4 shrink-0 accent-blue-600" />{Icon && <Icon size={22} className="mt-0.5 shrink-0 text-brand" />}<span className="min-w-0 flex-1"><b className="block text-navy">{title}</b><span className="text-slate-600">{text}</span></span>{right && <b className="shrink-0 tabular-nums text-navy">{right}</b>}</label>
+
+/** Sign in or make an account without leaving the checkout */
+function Account({ onDone }) {
+  const [make, setMake] = useState(false), [f, setF] = useState({ name: '', phone: '', email: '', password: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
+  const set = k => e => setF({ ...f, [k]: e.target.value })
+  const go = async e => {
+    e.preventDefault(); setBusy(true); setErr('')
+    try { setToken((await api(make ? '/api/auth/signup' : '/api/auth/login', { method: 'POST', body: make ? f : { email: f.email, password: f.password } })).access_token); onDone() } catch (x) { setErr(x.status ? x.message : 'We cannot reach the store. Try again.'); setBusy(false) }
+  }
+  return <form onSubmit={go} className="grid gap-4 sm:grid-cols-2">{make && <><Input label="Your name" required maxLength={120} autoComplete="name" value={f.name} onChange={set('name')} /><Input label="Phone number" type="tel" required maxLength={20} autoComplete="tel" value={f.phone} onChange={set('phone')} /></>}<Input label="Email" type="email" required autoComplete="email" value={f.email} onChange={set('email')} /><Input label="Password" type="password" required minLength={6} autoComplete={make ? 'new-password' : 'current-password'} value={f.password} onChange={set('password')} />
+    <div className="space-y-3 sm:col-span-2"><Wrong>{err}</Wrong><div className="flex flex-wrap items-center gap-4"><button type="submit" disabled={busy} className="btn bg-brand text-white disabled:opacity-60">{make ? 'Create account' : 'Sign in'}</button><button type="button" onClick={() => { setMake(!make); setErr('') }} className={`rounded font-bold text-brand hover:underline ${ring}`}>{make ? 'I have an account' : 'I am new here'}</button></div></div></form>
+}
+const NO_ADDRESS = { label: 'Home', full_name: '', phone: '', line1: '', line2: '', city: '', state: '', pincode: '', country: 'India', is_default: false }
+const addressText = a => [a.line1, a.line2, a.city, a.state, a.pincode, a.country].filter(Boolean).join(', ')
+const addressProblem = a => a.country === 'India' && !/^[1-9]\d{5}$/.test(a.pincode.trim()) ? 'Enter a 6-digit pincode.' : a.country === 'India' && !/^[6-9]\d{9}$/.test(a.phone.replace(/\D/g, '').slice(-10)) ? 'Enter a 10-digit Indian mobile number.' : a.phone.replace(/\D/g, '').length < 7 ? 'Enter a phone number the courier can call.' : ''
+function AddressForm({ value, onSaved, onCancel }) {
+  const [f, setF] = useState(value), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
+  const set = k => e => setF({ ...f, [k]: e.target.value }), india = f.country === 'India'
+  const save = async e => {
+    e.preventDefault()
+    const bad = addressProblem(f)
+    if (bad) return setErr(bad)
+    setBusy(true); setErr('')
+    const { id, ...body } = f
+    try { onSaved(await api(`/api/addresses${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', auth: true, body: Object.fromEntries(Object.entries(body).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v])) })) } catch (x) { setErr(x.status ? x.message : 'We cannot reach the store. Try again.'); setBusy(false) }
+  }
+  return <form onSubmit={save} className="grid gap-4 sm:grid-cols-2"><Input label="Country"><Countries value={f.country} onChange={set('country')} /></Input><Input label={india ? 'Pincode' : 'Postal code'} required maxLength={12} inputMode={india ? 'numeric' : undefined} autoComplete="postal-code" value={f.pincode} onChange={set('pincode')} /><Input label="Receiver name" required maxLength={120} autoComplete="name" value={f.full_name} onChange={set('full_name')} /><Input label="Phone number" type="tel" required maxLength={20} autoComplete="tel" value={f.phone} onChange={set('phone')} placeholder={india ? '' : 'With country code'} /><Input wide label="House, building and street" required minLength={3} maxLength={255} autoComplete="address-line1" value={f.line1} onChange={set('line1')} /><Input wide label="Area or landmark (optional)" maxLength={255} autoComplete="address-line2" value={f.line2} onChange={set('line2')} /><Input label="City" required maxLength={80} value={f.city} onChange={set('city')} /><Input label="State or region" required={india} maxLength={80} value={f.state} onChange={set('state')} />
+    <fieldset className="sm:col-span-2"><legend className="mb-2 font-semibold text-navy">Save as</legend><div className="flex flex-wrap gap-2">{['Home', 'Work', 'Other'].map(l => <button key={l} type="button" aria-pressed={f.label === l} onClick={() => setF({ ...f, label: l })} className={`rounded-full border px-5 py-2 font-semibold ${ring} ${f.label === l ? 'border-brand bg-brand text-white' : 'border-slate-300 text-navy'}`}>{l}</button>)}</div></fieldset>
+    <div className="space-y-3 sm:col-span-2"><Wrong>{err}</Wrong><div className="flex gap-3"><button type="submit" disabled={busy} className="btn bg-brand text-white disabled:opacity-60">Save address</button>{onCancel && <button type="button" onClick={onCancel} className="btn border border-slate-300 text-navy">Cancel</button>}</div></div></form>
+}
+
+/** Opens the Razorpay window. Resolves to its answer, or null when the customer closes it. */
+function payWindow(pay, about) {
+  const ready = window.Razorpay ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('The payment window did not load. Check your internet and try again.')) }; document.head.append(s) })
+  return ready.then(() => new Promise(done => new window.Razorpay({ key: pay.key, order_id: pay.order_id, amount: pay.amount, currency: pay.currency, name: pay.name || SHOP, description: about, prefill: pay.prefill, theme: { color: SITE.color_main }, handler: done, modal: { ondismiss: () => done(null) } }).open()))
+}
+async function payOrder(order) {
+  const r = await payWindow(order.pay, `Order #${order.id}`)
+  return r ? api(`/api/shopza/orders/${order.id}/paid`, { method: 'POST', auth: true, body: { razorpay_payment_id: r.razorpay_payment_id, razorpay_signature: r.razorpay_signature } }) : null
+}
+const METHODS = { online: ['UPI, card or net banking', 'Pay now in a secure Razorpay window.', Smartphone], cod: ['Cash on delivery', 'Pay the courier when the order arrives.', IndianRupee], later: ['Pay after we accept the order', 'We check stock and send you a payment request. We ship after you pay.', ShieldCheck] }
+
 function Checkout() {
-  const lines = useLines(), { products, to, failed } = useShop(), signedIn = isLoggedIn()
-  const [f, setF] = useState(() => ({ name: '', phone: '', street: '', city: '', state: '', code: '', ...read('shop_address', {}) }))
-  const [pay, setPay] = useState('whatsapp')
-  const [err, setErr] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [done, setDone] = useState(null)
+  const lines = useLines(), { products, to, failed } = useShop(), navigate = useNavigate()
+  const [signedIn, setSignedIn] = useState(isLoggedIn()), [me, setMe] = useState(null)
+  const [book, setBook] = useState(null), [at, setAt] = useState(null), [form, setForm] = useState(null), [all, setAll] = useState(false)
+  const [typed, setTyped] = useState(''), [coupon, setCoupon] = useState(''), [option, setOption] = useState(''), [pay, setPay] = useState('')
+  const [err, setErr] = useState(''), [busy, setBusy] = useState(false)
+  const done = useRef(false)
   useTitle('Checkout')
-  useEffect(() => { if (signedIn) api('/api/auth/me', { auth: true }).then(u => setF(x => ({ ...x, name: x.name || u.name || '', phone: x.phone || u.phone || '' }))).catch(() => {}) }, [signedIn])
-  useEffect(() => { if (to !== 'India') setPay('whatsapp') }, [to])
-  const set = k => e => setF(x => ({ ...x, [k]: e.target.value }))
-  const words = lines.map(p => `${p.name}${p.unit ? ` (${p.unit})` : ''} x${p.qty}`).join(', ')
-  if (done) return <Empty icon={Check} title={`Order #${done.id} is placed`} text={`Product total ${rupees(done.total)}. We check stock and shipping now, and send you the full price. You have not paid anything yet.`}><div className="flex flex-wrap justify-center gap-3"><a className="btn bg-wa text-white" target="_blank" rel="noreferrer" href={waLink(`Hi ${SHOP}, I placed order #${done.id}: ${done.words}. Product total ${rupees(done.total)}, delivery to ${done.to}. Please confirm the shipping price and payment.`)}><MessageCircle size={18} />Confirm on WhatsApp</a><Link to="/profile" className="btn border border-slate-300 text-navy">See my orders</Link></div></Empty>
+  const address = book?.find(a => a.id === at), country = address?.country || to
+  const { bill, err: billErr, busy: billBusy, again } = useBill(lines, { country, coupon, option })
+  const out = e => { if (e.status === 401) { setToken(null); setSignedIn(false); setBook(null); return true } return false }
+  useEffect(() => {
+    if (!signedIn) return
+    api('/api/auth/me', { auth: true }).then(setMe).catch(e => { if (!out(e)) setMe({}) })
+    api('/api/addresses', { auth: true }).then(list => { setBook(list); const last = read('shop_address_id', 0); setAt((list.find(a => a.id === last) || list.find(a => a.country === to) || list[0])?.id ?? null) }).catch(e => { if (!out(e)) setErr('Your addresses did not load. Refresh the page.') })
+  }, [signedIn])
+  useEffect(() => { setOption('') }, [country])
+  useEffect(() => { if (address && address.country !== to) change({ to: address.country }) }, [address])
+  useEffect(() => { if (bill && !bill.methods.includes(pay)) setPay(bill.methods[0]) }, [bill])
+  if (done.current) return <div className="pt-5"><Bones n={4} /></div>
   if (!products) return <div className="pt-5">{failed ? <Failed text={failed} /> : <Bones n={4} />}</div>
   if (!lines.length) return <Empty icon={ShoppingCart} title="Your cart is empty" text="Add a product to check out."><Link to="/shopza" className="btn bg-brand text-white">Start shopping</Link></Empty>
-  const submit = async e => {
-    e.preventDefault(); setErr('')
-    if (f.phone.replace(/\D/g, '').length < 7) return setErr('Enter a phone number the courier can call.')
+  const saved = a => { setBook(b => (b.some(x => x.id === a.id) ? b.map(x => (x.id === a.id ? a : x)) : [...b, a])); setAt(a.id); setForm(null); keep('shop_address_id', a.id) }
+  const remove = async a => { if (!window.confirm(`Delete the address of ${a.full_name}?`)) return; try { await api(`/api/addresses/${a.id}`, { method: 'DELETE', auth: true }); const left = book.filter(x => x.id !== a.id); setBook(left); if (at === a.id) setAt(left[0]?.id ?? null) } catch (e) { if (!out(e)) setErr('The address was not deleted. Try again.') } }
+  const place = async () => {
+    setErr('')
+    if (!address) return setErr('Add a delivery address first.')
+    const bad = addressProblem(address)
+    if (bad) { setForm(address); return setErr(`Check the address. ${bad}`) }
     setBusy(true)
+    let order
     try {
-      const order = await api('/api/shopza/orders', { method: 'POST', auth: true, body: { items: lines.map(p => ({ product_id: p.id, quantity: p.qty })), payment_method: pay, delivery_country: to, note: `Deliver to: ${[f.name, f.phone, f.street, f.city, f.state, f.code].map(x => x.trim()).filter(Boolean).join(', ')}` } })
-      keep('shop_address', f); setDone({ ...order, words, to }); change({ cart: {} }); window.scrollTo(0, 0)
-    } catch (x) { setErr(x.status === 401 ? 'Your sign-in has ended. Sign in again to place the order.' : x.status ? x.message : 'We cannot reach the store. Your cart is safe. Try again.') } finally { setBusy(false) }
+      const { id, label, is_default, ...where } = address
+      order = await api('/api/shopza/orders', { method: 'POST', auth: true, body: { items: lines.map(p => ({ product_id: p.id, quantity: p.qty })), address: where, payment_method: pay, coupon: bill.coupon, option: bill.option, total: bill.total } })
+    } catch (e) { if (out(e)) setErr('Your sign-in has ended. Sign in again. Your cart is safe.'); else setErr(e.status ? e.message : 'We cannot reach the store. Look in your orders before you try again.'); if (e.status === 409) { loadProducts(true); again() } return setBusy(false) }
+    done.current = true // the order exists now, so the cart is finished even when the payment window is closed
+    change({ cart: {} })
+    let note = ''
+    if (order.pay) { try { await payOrder(order) } catch (e) { note = e.message } }
+    navigate(`/shopza/order/${order.id}`, { replace: true, state: { placed: true, note } })
   }
-  return <div className="pt-5"><Link to="/shopza" className="mb-3 inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"><ArrowLeft size={18} />Continue shopping</Link><h1 className="mb-5 text-3xl font-extrabold text-navy">Checkout</h1>
-    <div className="grid items-start gap-6 lg:grid-cols-[1fr_24rem]">{signedIn ? <form id="order" onSubmit={submit} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7"><h2 className="text-xl font-extrabold text-navy">Delivery address</h2>
-      <div className="grid gap-4 sm:grid-cols-2"><Input label="Receiver name" required maxLength={120} autoComplete="name" value={f.name} onChange={set('name')} /><Input label="Phone number" type="tel" required maxLength={20} autoComplete="tel" value={f.phone} onChange={set('phone')} hint={to === 'India' ? '' : 'Start with the country code.'} />
-        <Input label="Country"><select className="input" value={to} onChange={e => change({ to: e.target.value })}>{[...new Set(['India', ...COUNTRIES, to])].map(c => <option key={c}>{c}</option>)}</select></Input><Input label={to === 'India' ? 'Pincode' : 'Postal code'} required maxLength={12} autoComplete="postal-code" value={f.code} onChange={set('code')} /><Input wide label="House and street" required maxLength={300} autoComplete="street-address" value={f.street} onChange={set('street')} /><Input label="City" required maxLength={80} value={f.city} onChange={set('city')} /><Input label="State or region" maxLength={80} value={f.state} onChange={set('state')} /></div>
-      <fieldset className="space-y-3"><legend className="mb-3 text-xl font-extrabold text-navy">Payment</legend>{[['whatsapp', 'Pay after we confirm', 'We send the full price on WhatsApp. You pay after you agree.'], ...(to === 'India' ? [['cod', 'Cash on delivery', 'We confirm the order by phone before we send it.']] : [])].map(([k, t, d]) => <label key={k} className={`flex cursor-pointer gap-3 rounded-xl border p-4 ${pay === k ? 'border-brand bg-blue-50' : 'border-slate-300'}`}><input type="radio" name="pay" checked={pay === k} onChange={() => setPay(k)} className="mt-1 h-4 w-4 accent-blue-600" /><span><b className="block text-navy">{t}</b><span className="text-slate-600">{d}</span></span></label>)}</fieldset></form>
-      : <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8"><h2 className="text-2xl font-extrabold text-navy">Sign in to place the order</h2><p className="text-slate-600">Your cart stays here. With an account you can follow the order.</p><div className="flex flex-wrap gap-3"><Link to="/signin?next=/shopza/checkout" className="btn bg-brand text-white">Sign in</Link><Link to="/signup?next=/shopza/checkout" className="btn border border-slate-300 text-navy">Create an account</Link></div><p className="border-t border-slate-200 pt-4 text-slate-600">No account? <a className="font-bold text-brand hover:underline" target="_blank" rel="noreferrer" href={waLink(`Hi ${SHOP}, I want to order: ${words}. Product total ${rupees(sum(lines))}, delivery to ${to}. Please confirm the price and shipping.`)}>Order on WhatsApp</a></p></div>}
-      <aside aria-label="Order summary" className="rounded-2xl border border-slate-200 bg-white p-5 lg:sticky lg:top-40"><h2 className="text-xl font-extrabold text-navy">Order summary</h2><ul className="max-h-80 divide-y divide-slate-200 overflow-y-auto">{lines.map(p => <Line key={p.id} p={p} />)}</ul><div className="border-t border-slate-200 pt-4"><Bill lines={lines} /></div>{err && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 font-semibold text-red-800">{err}</p>}{signedIn && <button type="submit" form="order" disabled={busy} className="btn mt-4 w-full bg-brand !py-3.5 text-white disabled:opacity-60">{busy ? 'Placing the order' : 'Place order'}</button>}<p className="mt-3 text-sm text-slate-500">You do not pay on this page.</p></aside></div></div>
+  const shown = all ? book : book?.filter(a => a.id === at), ready = signedIn && address && !form && bill && !bill.delivery_error && !bill.min_order && !billErr
+  const label = pay === 'online' ? `Pay ${bill ? rupees(bill.total) : ''}` : 'Place order'
+  return <div className="pt-5"><Link to="/shopza" className={`mb-3 inline-flex items-center gap-1.5 rounded font-semibold text-brand hover:underline ${ring}`}><ArrowLeft size={18} />Continue shopping</Link><h1 className="mb-5 text-3xl font-extrabold text-navy">Checkout</h1>
+    <div className="grid items-start gap-5 lg:grid-cols-[1fr_25rem]"><div className="space-y-4">
+      <Step n={1} title="Account" done={signedIn}>{signedIn ? <p className="text-slate-600">{me?.name ? <><b className="text-navy">{me.name}</b>, {me.email}</> : 'Signed in'}</p> : <Account onDone={() => { setErr(''); setSignedIn(true) }} />}</Step>
+      <Step n={2} title="Delivery address" done={Boolean(address) && !form} action={book?.length > 1 && !form && <button type="button" onClick={() => setAll(!all)} className={`flex items-center gap-1 rounded font-bold text-brand hover:underline ${ring}`}>{all ? 'Show less' : 'Change'}<ChevronDown size={18} className={all ? 'rotate-180' : ''} /></button>}>
+        {!signedIn ? <p className="text-slate-500">Sign in first. Then you can pick or add an address.</p> : !book || !me ? <div className="skeleton h-24 rounded-xl" /> : form || !book.length ? <AddressForm value={form || { ...NO_ADDRESS, country: to, full_name: me?.name || '', phone: me?.phone || '' }} key={form?.id || 'new'} onSaved={saved} onCancel={book.length ? () => setForm(null) : null} />
+          : <div className="space-y-3">{shown.map(a => <div key={a.id}><Choice name="address" on={a.id === at} pick={() => { setAt(a.id); keep('shop_address_id', a.id); setAll(false) }} title={`${a.label}, ${a.full_name}`} text={<>{addressText(a)}<span className="block">{a.phone}</span></>} /><div className="mt-1 flex gap-4 pl-4 text-sm font-semibold"><button type="button" onClick={() => setForm(a)} className={`flex items-center gap-1 rounded py-1 text-brand hover:underline ${ring}`}><Pencil size={14} />Edit</button><button type="button" onClick={() => remove(a)} className={`flex items-center gap-1 rounded py-1 text-slate-600 hover:text-red-700 ${ring}`}><Trash2 size={14} />Delete</button></div></div>)}<button type="button" onClick={() => setForm({ ...NO_ADDRESS, full_name: me?.name || '', phone: me?.phone || '' })} className={`flex items-center gap-2 rounded font-bold text-brand hover:underline ${ring}`}><Plus size={18} />Add a new address</button></div>}</Step>
+      <Step n={3} title="Delivery" done={Boolean(bill?.option) && Boolean(address)}>{bill?.delivery_error ? <Wrong>{bill.delivery_error}</Wrong> : bill ? <div className={`space-y-3 ${billBusy ? 'opacity-60' : ''}`}>{bill.options.map(o => <Choice key={o.id} name="delivery" icon={Truck} on={o.id === (bill.options.some(x => x.id === option) ? option : bill.option)} pick={() => setOption(o.id)} title={o.name} text={`Arrives in ${o.transit.toLowerCase()} after dispatch`} right={o.price ? rupees(o.price) : 'Free'} />)}{country !== 'India' && <p className="text-sm text-slate-500">Parcel weight {bill.weight_kg} kg with packing. Customs in {country} can add duty.</p>}</div> : !billErr && <div className="skeleton h-20 rounded-xl" />}</Step>
+      <Step n={4} title="Payment" done={false}>{bill ? <div className="space-y-3">{bill.methods.map(m => <Choice key={m} name="pay" icon={METHODS[m][2]} on={pay === m} pick={() => setPay(m)} title={METHODS[m][0]} text={METHODS[m][1]} />)}</div> : !billErr && <div className="skeleton h-20 rounded-xl" />}</Step></div>
+      <aside aria-label="Order summary" className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 lg:sticky lg:top-40 lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto"><h2 className="text-xl font-extrabold text-navy">Your order</h2><ul className="!mt-1 divide-y divide-slate-200">{lines.map(p => <Line key={p.id} p={p} />)}</ul>{bill && <FreeBar goods={bill.goods - bill.discount} to={country} />}
+        {bill?.coupon ? <div className="flex items-center gap-3 rounded-xl border border-green-300 bg-green-50 p-3 text-green-900"><Tag size={20} /><span className="flex-1 font-semibold">{bill.coupon} saves {rupees(bill.discount)}</span><button type="button" onClick={() => { setCoupon(''); setTyped('') }} className={`rounded font-bold underline ${ring}`}>Remove</button></div>
+          : <form onSubmit={e => { e.preventDefault(); setCoupon(typed.trim()); again() }}><div className="flex gap-2"><input aria-label="Coupon code" placeholder="Coupon code" maxLength={40} value={typed} onChange={e => setTyped(e.target.value.toUpperCase())} className="input !py-2.5" /><button type="submit" disabled={!typed.trim()} className="btn shrink-0 border border-brand !px-5 !py-2.5 text-brand disabled:opacity-50">Apply</button></div>{coupon && !billBusy && bill?.coupon_error && <p role="alert" className="mt-2 text-sm font-semibold text-red-800">{bill.coupon_error}</p>}</form>}
+        {bill ? <Bill x={bill} busy={billBusy} /> : !billErr && <div className="skeleton h-28 rounded-xl" />}<Wrong>{billErr || err || (bill?.min_order ? `The smallest order is ${rupees(bill.min_order)}. Add more products.` : '')}</Wrong>{billErr && <button type="button" className="btn w-full border border-slate-300 text-navy" onClick={again}>Try again</button>}
+        <button type="button" disabled={!ready || busy || billBusy} onClick={place} className="btn hidden w-full bg-brand !py-3.5 text-white disabled:opacity-50 md:flex">{busy ? 'Please wait' : label}</button></aside></div>
+    <div className="fixed inset-x-0 bottom-0 z-50 flex items-center gap-4 border-t border-slate-200 bg-white p-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] md:hidden"><span className="leading-tight"><span className="block text-xs text-slate-500">To pay</span><b className="text-xl tabular-nums text-navy">{bill ? rupees(bill.total) : ''}</b></span><button type="button" disabled={!ready || busy || billBusy} onClick={place} className="btn flex-1 bg-brand !py-3.5 text-white disabled:opacity-50">{busy ? 'Please wait' : label}</button></div></div>
+}
+
+/* ---------- orders ---------- */
+const STEPS = [['placed', 'Order placed'], ['confirmed', 'Confirmed'], ['packed', 'Packed'], ['shipped', 'Shipped'], ['delivered', 'Delivered']]
+const STATUS = { ...Object.fromEntries(STEPS), awaiting_payment: 'Waiting for payment', cancelled: 'Cancelled' }
+const when = s => new Date(s).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+const Badge = ({ s }) => <span className={`whitespace-nowrap rounded-full px-3 py-1 text-sm font-bold ${s === 'delivered' ? 'bg-green-100 text-green-900' : s === 'cancelled' ? 'bg-red-100 text-red-900' : s === 'awaiting_payment' ? 'bg-amber-100 text-amber-900' : 'bg-blue-50 text-brand'}`}>{STATUS[s] || s}</span>
+const paidText = o => o.status === 'cancelled' && o.payment_status === 'pending' ? 'Not charged' : o.payment_status === 'paid' ? 'Paid online' : o.payment_status === 'refunded' ? 'Refunded' : { cod: 'Cash on delivery', online: 'Not paid yet' }[o.payment_method] || 'We will send a payment request'
+function Steps({ o }) {
+  const at = STEPS.findIndex(s => s[0] === o.status), time = k => o.events.findLast(e => e.status === k)?.at
+  return <ol className="space-y-0">{STEPS.map(([k, t], i) => <li key={k} aria-current={i === at ? 'step' : undefined} className="relative flex gap-4 pb-6 last:pb-0">{i < STEPS.length - 1 && <span className={`absolute left-[13px] top-7 h-[calc(100%-1.75rem)] w-0.5 ${i < at ? 'bg-green-600' : 'bg-slate-200'}`} />}<span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${i <= at ? 'bg-green-600 text-white' : 'border-2 border-slate-300 bg-white'}`}>{i <= at && <Check size={16} strokeWidth={3} />}</span><span><b className={i <= at ? 'text-navy' : 'font-semibold text-slate-500'}>{t}</b>{i <= at && time(k) && <span className="block text-sm text-slate-500">{when(time(k))}</span>}</span></li>)}</ol>
+}
+function Order({ id }) {
+  const [o, setO] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false), navigate = useNavigate(), { state: from } = useLocation()
+  const path = `/api/shopza/orders/${id}`
+  useTitle(`Order #${id}`)
+  useEffect(() => {
+    if (!isLoggedIn()) return
+    const load = () => { if (!document.hidden) api(path, { auth: true }).then(x => { setO(x); setErr('') }).catch(e => setErr(e.status ? e.message : 'We cannot reach the store right now.')) }
+    load()
+    const t = setInterval(load, 30000)
+    document.addEventListener('visibilitychange', load)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', load) }
+  }, [id])
+  if (!isLoggedIn()) return <Navigate to={`/signin?next=/shopza/order/${id}`} replace />
+  if (!o) return <div className="pt-6">{err ? <Empty icon={Gift} title="We cannot show this order" text={err}><Link to="/shopza/orders" className="btn bg-brand text-white">See my orders</Link></Empty> : <div className="skeleton h-96 rounded-2xl" />}</div>
+  const act = async f => { setBusy(true); setErr(''); try { const x = await f(); if (x) setO(x) } catch (e) { setErr(e.message) } setBusy(false) }
+  const again = () => { const cart = { ...state.cart }; o.items.forEach(i => { if (state.products?.some(p => p.id === i.product_id)) cart[i.product_id] = Math.min(100, (cart[i.product_id] || 0) + i.quantity) }); change({ cart, open: true }); navigate('/shopza') }
+  const waiting = o.status === 'awaiting_payment', isNew = from?.placed && !waiting && o.status === 'placed'
+  const head = waiting ? [IndianRupee, 'bg-amber-500', 'Payment is not complete', from?.note || 'The order waits for you. We start when the payment arrives.'] : o.status === 'cancelled' ? [X, 'bg-red-600', 'Order cancelled', o.payment_status === 'paid' ? 'We will send the money back to the way you paid.' : 'You have not been charged.'] : o.status === 'delivered' ? [PackageCheck, 'bg-green-600', 'Delivered', 'Thank you for shopping with us.'] : [Check, 'bg-green-600', isNew ? 'Order placed' : STATUS[o.status], isNew ? 'Thank you. You can follow the order on this page.' : o.shipping_method && `Delivery by ${o.shipping_method.toLowerCase().startsWith('standard') ? o.shipping_method.toLowerCase() : o.shipping_method}`]
+  const Icon = head[0]
+  return <div className="mx-auto max-w-5xl space-y-5 pt-6"><div className="flex flex-wrap items-center gap-5 rounded-2xl border border-slate-200 bg-white p-6"><span className={`${isNew ? 'pop-in' : ''} grid h-16 w-16 shrink-0 place-items-center rounded-full text-white ${head[1]}`}><Icon size={34} strokeWidth={3} /></span><div className="mr-auto"><h1 className="text-2xl font-extrabold text-navy sm:text-3xl">{head[2]}</h1><p className="text-slate-600">{head[3]}</p><p className="mt-1 text-sm text-slate-500">Order #{o.id}, {when(o.created_at)}</p></div>
+      <div className="flex flex-wrap gap-3">{waiting && <button type="button" disabled={busy} className="btn bg-brand text-white disabled:opacity-60" onClick={() => act(async () => payOrder(await api(`${path}/pay`, { method: 'POST', auth: true })))}>Pay {rupees(o.total)}</button>}<button type="button" onClick={again} className="btn border border-slate-300 text-navy"><RotateCcw size={18} />Order again</button></div></div><Wrong>{err}</Wrong>
+    <div className="grid items-start gap-5 lg:grid-cols-2"><div className="space-y-5">{!waiting && o.status !== 'cancelled' && <section className="rounded-2xl border border-slate-200 bg-white p-6"><h2 className="mb-5 text-xl font-extrabold text-navy">Order status</h2><Steps o={o} /></section>}
+        <section className="rounded-2xl border border-slate-200 bg-white p-6"><h2 className="mb-2 text-xl font-extrabold text-navy">Delivery</h2>{o.address ? <><b className="text-navy">{o.address.full_name}</b><p className="text-slate-600">{addressText(o.address)}</p><p className="text-slate-600">{o.address.phone}</p></> : <p className="text-slate-600">{o.delivery_country || 'We will ask you for the address.'}</p>}{o.shipping_method && <p className="mt-2 text-slate-600">{o.shipping_method}</p>}</section></div>
+      <section className="rounded-2xl border border-slate-200 bg-white p-6"><h2 className="text-xl font-extrabold text-navy">Products</h2><ul className="mb-4 divide-y divide-slate-200">{o.items.map(i => { const p = state.products?.find(x => x.id === i.product_id); return <li key={i.product_id} className="flex items-center gap-3 py-3"><Pic src={p?.image} className="h-14 w-14 shrink-0 rounded-lg" /><span className="min-w-0 flex-1 font-semibold text-navy">{i.product_name}<span className="block text-sm font-normal text-slate-500">{i.quantity} x {rupees(i.unit_price)}</span></span><b className="tabular-nums text-navy">{rupees(i.unit_price * i.quantity)}</b></li> })}</ul>{o.goods ? <Bill x={o} /> : <p className="flex justify-between text-lg font-extrabold text-navy"><span>Product total</span><span>{rupees(o.total)}</span></p>}<p className="mt-4 rounded-lg bg-slate-50 p-3 font-semibold text-navy">{paidText(o)}</p>
+        {['placed', 'awaiting_payment'].includes(o.status) && <button type="button" disabled={busy} onClick={() => { if (window.confirm(`Cancel order #${o.id}?`)) act(() => api(`${path}/cancel`, { method: 'POST', auth: true })) }} className={`mt-4 rounded font-bold text-red-700 hover:underline ${ring}`}>Cancel this order</button>}</section></div></div>
+}
+function Orders() {
+  const [list, setList] = useState(null), [err, setErr] = useState('')
+  useTitle('My orders')
+  const load = () => { setErr(''); api('/api/shopza/orders', { auth: true }).then(setList).catch(e => setErr(e.status ? e.message : 'We cannot reach the store right now.')) }
+  useEffect(() => { if (isLoggedIn()) load() }, [])
+  if (!isLoggedIn()) return <Navigate to="/signin?next=/shopza/orders" replace />
+  return <div className="mx-auto max-w-4xl pt-5"><h1 className="mb-4 text-2xl font-extrabold text-navy">My orders</h1>{err ? <div className="space-y-3"><Wrong>{err}</Wrong><button type="button" className="btn bg-brand text-white" onClick={load}>Try again</button></div> : !list ? <div className="space-y-3">{[0, 1, 2].map(i => <div key={i} className="skeleton h-28 rounded-2xl" />)}</div> : !list.length ? <Empty icon={PackageCheck} title="No orders yet" text="Your orders will show here."><Link to="/shopza" className="btn bg-brand text-white">Start shopping</Link></Empty>
+    : <ul className="space-y-3">{list.map(o => <li key={o.id}><Link to={`/shopza/order/${o.id}`} className={`flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 transition-shadow hover:shadow-lg ${ring}`}><span className="flex -space-x-5">{o.items.slice(0, 3).map(i => <Pic key={i.product_id} src={state.products?.find(x => x.id === i.product_id)?.image} className="h-14 w-14 rounded-lg border-2 border-white" />)}</span><span className="min-w-0 flex-1"><b className="text-navy">Order #{o.id}</b><span className="block truncate text-slate-600">{o.items.map(i => i.product_name).join(', ')}</span><span className="block text-sm text-slate-500">{when(o.created_at)}, {paidText(o).toLowerCase()}</span></span><span className="space-y-2 text-right"><Badge s={o.status} /><b className="block tabular-nums text-navy">{rupees(o.total)}</b></span><ChevronRight className="hidden shrink-0 text-slate-400 sm:block" /></Link></li>)}</ul>}</div>
 }
 
 /* ---------- pages ---------- */
@@ -295,6 +443,6 @@ export default function Shop() {
   const { pathname } = useLocation()
   useEffect(() => { loadProducts(); const f = () => { if (!document.hidden) loadProducts() }; document.addEventListener('visibilitychange', f); return () => { document.removeEventListener('visibilitychange', f); change({ open: false }) } }, [])
   const [, part, id] = pathname.split('/').filter(Boolean)
-  const View = { c: Category, p: Product, search: Results, categories: Categories, saved: Saved, checkout: Checkout }[part]
-  return <div className="bg-slate-50"><Header /><main className="mx-auto min-h-[70vh] max-w-7xl px-4 pb-28 md:pb-16">{!part ? <Front /> : View && (id || !['c', 'p'].includes(part)) ? <View key={part === 'c' ? 'c' : pathname} id={id} /> : <Navigate to="/shopza" replace />}</main><CartPanel /><BottomBar hideCart={part === 'checkout'} /></div>
+  const View = { c: Category, p: Product, search: Results, categories: Categories, saved: Saved, orders: Orders, order: Order, checkout: Checkout }[part]
+  return <div className="bg-slate-50"><Header /><main className="mx-auto min-h-[70vh] max-w-7xl px-4 pb-28 md:pb-16">{!part ? <Front /> : View && (id || !['c', 'p', 'order'].includes(part)) ? <View key={part === 'c' ? 'c' : pathname} id={id} /> : <Navigate to="/shopza" replace />}</main><CartPanel />{part !== 'checkout' && <BottomBar />}</div>
 }
