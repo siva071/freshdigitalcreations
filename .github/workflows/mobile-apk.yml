@@ -1,0 +1,45 @@
+name: Build Android APK
+# Only runs for the mobile app folder. It does not touch the website.
+on:
+  push:
+    branches: [mobile-app]
+    paths: ['Downloads/flymycart-clone/mobile-app/**', '.github/workflows/mobile-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write # needed to publish the APK on the Releases page
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: Downloads/flymycart-clone/mobile-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx expo prebuild --platform android --no-install
+      - name: Build APK
+        working-directory: Downloads/flymycart-clone/mobile-app/android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flymycart-apk
+          path: Downloads/flymycart-clone/mobile-app/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+      - name: Publish the APK on the Releases page
+        working-directory: Downloads/flymycart-clone/mobile-app/android/app/build/outputs/apk/release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp app-release.apk FlyMyCart.apk
+          gh release view flymycart-app >/dev/null 2>&1 || gh release create flymycart-app --target "$GITHUB_SHA" --prerelease --title "FlyMyCart Android app (test version)" --notes "Download FlyMyCart.apk on an Android phone and open it to install. Test version, not from the Play Store."
+          gh release upload flymycart-app FlyMyCart.apk --clobber
