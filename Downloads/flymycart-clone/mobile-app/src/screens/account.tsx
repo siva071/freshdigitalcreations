@@ -5,10 +5,11 @@ import React, { useState } from 'react'
 import { Image, Linking, Pressable, View } from 'react-native'
 import { api, DEMO, type Guide as GuidePage, type Offer } from '../api'
 import { brand } from '../brand'
-import { day, FAQS, validEmail, validPhone } from '../data'
+import { day, validEmail, validPhone } from '../data'
 import { POSTS, postPhoto } from '../blog'
 import { useAction, useLoad } from '../hooks'
 import { useNav, type Stack } from '../nav'
+import { live, useSite } from '../site'
 import { useStore } from '../store'
 import { c, f as font } from '../theme'
 import { photo, picture } from '../picture'
@@ -16,11 +17,12 @@ import { Btn, Card, Chip, Empty, Field, LinkRow, Loading, Note, Pic, Row, Screen
 import { Faqs, PostCard } from './home'
 
 export function Account() {
+  useSite()
   const nav = useNav()
   const { signedIn, user, signOut } = useStore()
   return (
     <Screen bottom>
-      {signedIn ? <Card style={{ backgroundColor: c.navy, flexDirection: 'row', alignItems: 'center', padding: 20, gap: 16 }}><View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: c.yellow, alignItems: 'center', justifyContent: 'center' }}><T style={{ fontFamily: font.black, fontSize: 30, lineHeight: 36 }} color={c.navy}>{(user?.name ?? '?').charAt(0).toUpperCase()}</T></View>
+      {signedIn ? <Card style={{ backgroundColor: c.navy, flexDirection: 'row', alignItems: 'center', padding: 20, gap: 16 }}><View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: c.yellow, alignItems: 'center', justifyContent: 'center' }}><T style={{ fontFamily: font.black, fontSize: 24, lineHeight: 32 }} color={c.navy}>{(user?.name ?? '?').charAt(0).toUpperCase()}</T></View>
         <View style={{ flex: 1 }}><T k="h2" color="#fff">{user ? `Hello, ${user.name}` : 'Signed in'}</T>{user ? <T k="muted" color={c.onNavy}>{user.email}</T> : null}</View></Card>
         : <Card style={{ padding: 0, overflow: 'hidden' }}><Image source={photo.team} accessibilityLabel="Parcels going around the world" style={{ width: '100%', height: 170 }} /><View style={{ padding: 16, paddingTop: 4, gap: 12 }}><T k="h2">Book faster with an account</T><T k="muted">See your parcels and orders in one place. Your website account works here too.</T>
           <Btn title="Create an account" onPress={() => nav.navigate('SignUp')} /><Btn tone="plain" title="Sign in" onPress={() => nav.navigate('SignIn')} /></View></Card>}
@@ -29,7 +31,7 @@ export function Account() {
         <LinkRow last icon={UserRound} title="My details" onPress={() => nav.navigate('Profile')} /></Card> : null}
       <Card style={{ gap: 0, paddingVertical: 4 }}>
         <LinkRow icon={Tag} title="Offers" onPress={() => nav.navigate('Offers')} /><LinkRow icon={BookOpen} title="Blog" onPress={() => nav.navigate('Blog')} />
-        {brand.instagram ? <LinkRow icon={CirclePlay} title="Videos" sub="Opens Instagram" onPress={() => { Linking.openURL(brand.instagram).catch(() => {}) }} /> : null}
+        {live.video.length ? <LinkRow icon={CirclePlay} title="Videos" onPress={() => nav.navigate('Videos')} /> : null}
         {brand.branches.length ? <LinkRow icon={MapPinned} title="Branches" onPress={() => nav.navigate('Branches')} /> : null}
         <LinkRow icon={Store} title="Sell with us" onPress={() => nav.navigate('Sell')} /><LinkRow icon={CircleHelp} title="Help" onPress={() => nav.navigate('Help')} />
         <LinkRow icon={MessageCircle} title="Contact us" onPress={() => nav.navigate('Ask')} />
@@ -155,8 +157,10 @@ export function Guide({ route }: NativeStackScreenProps<Stack, 'Guide'>) {
 
 export function Help() {
   const nav = useNav()
-  return <Screen><Faqs items={FAQS} /><Btn icon={MessageCircle} title="Ask us something else" onPress={() => nav.navigate('Ask')} /></Screen>
+  return <Screen><Faqs items={live.faq} /><Btn icon={MessageCircle} title="Ask us something else" onPress={() => nav.navigate('Ask')} /></Screen>
 }
+
+export const Videos = () => <Screen>{live.video.length ? live.video.map(v => <Pressable key={v.id} accessibilityRole="link" accessibilityLabel={v.title} onPress={() => { Linking.openURL(v.url).catch(() => {}) }}><PostCard tall title={v.title} meta={v.description || 'Opens the video'} source={picture(v.image)} /></Pressable>) : <Empty icon={CirclePlay} title="No videos yet" text="New videos will show here." />}</Screen>
 
 export const Branches = () => <Screen>{brand.branches.map(([n, a]) => <Card key={n}><T k="h3">{n}</T><T k="muted">{a}</T>
   <Btn tone="plain" icon={MapPinned} title="Open in Maps" onPress={() => { void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}`) }} /></Card>)}</Screen>
@@ -199,7 +203,8 @@ export function Sell({ navigation }: NativeStackScreenProps<Stack, 'Sell'>) {
 }
 
 export function Legal({ route }: NativeStackScreenProps<Stack, 'Legal'>) {
-  const terms = route.params.page === 'terms'
+  const terms = route.params.page === 'terms', own = live.pages[route.params.page]
+  if (own?.text) return <Screen><Card><T k="h1">{own.title}</T><T>{own.text}</T></Card></Screen>
   return <Screen><Note tone="warn">Placeholder text. Replace it with your approved {terms ? 'terms' : 'privacy policy'} before publishing the app.</Note>
     <Card>{(terms ? ['Prices in the app are estimates. The final price is confirmed after the parcel is weighed.', 'The sender must declare every item truthfully and must not send banned goods.', 'Customs duty and taxes at the destination are not part of the courier price.']
       : ['We store your name, email, phone number, addresses, bookings and orders so we can provide the service.', 'We share delivery details with the carrier you choose.', 'Your sign-in is kept in your phone\'s secure storage.']).map(x => <T key={x}>{x}</T>)}</Card></Screen>

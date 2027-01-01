@@ -1,21 +1,22 @@
-import { Barlow_400Regular, Barlow_500Medium, Barlow_600SemiBold } from '@expo-google-fonts/barlow'
-import { BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold, BarlowCondensed_800ExtraBold_Italic } from '@expo-google-fonts/barlow-condensed'
+import { Inter_400Regular, Inter_500Medium, Inter_700Bold } from '@expo-google-fonts/inter'
+import { Lexend_700Bold, Lexend_800ExtraBold } from '@expo-google-fonts/lexend'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { useFonts } from 'expo-font'
 import { StatusBar } from 'expo-status-bar'
-import { Calculator, House, MessageCircle, PackageSearch, ShoppingBag, UserRound, type LucideIcon } from 'lucide-react-native'
+import { Calculator, House, MessageCircle, PackageSearch, Phone, ShoppingBag, UserRound, type LucideIcon } from 'lucide-react-native'
 import React, { useEffect, useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { AppState, Linking, Pressable, View } from 'react-native'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { brand } from './src/brand'
 import { contact, useNav, type Stack as StackParams, type Tabs as TabParams } from './src/nav'
-import { Account, Ask, Article, Blog, Branches, Guide, Help, Legal, Offers, Profile, Sell, SignIn, SignUp } from './src/screens/account'
+import { Account, Ask, Article, Blog, Branches, Guide, Help, Legal, Offers, Profile, Sell, SignIn, SignUp, Videos } from './src/screens/account'
 import { Book, Booked, Bookings, Rates, Results, Track } from './src/screens/courier'
-import { Home } from './src/screens/home'
+import { Home, Logo } from './src/screens/home'
 import { Cart, Orders, Shop } from './src/screens/shop'
-import { loadSite } from './src/remote'
+import { loadSaved, loadSite } from './src/remote'
+import { live, useSite } from './src/site'
 import { StoreProvider, useStore } from './src/store'
 import { c, f } from './src/theme'
 import { Loading, T } from './src/ui'
@@ -24,21 +25,27 @@ const Tab = createBottomTabNavigator<TabParams>()
 const Stack = createNativeStackNavigator<StackParams>()
 const icon = (Icon: LucideIcon) => ({ focused }: { focused: boolean }) => <View style={{ width: 52, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? c.yellow : 'transparent' }}><Icon color={focused ? c.navy : c.muted} size={22} /></View>
 
-const Wordmark = () => <Text accessibilityRole="header" accessibilityLabel={brand.name} style={{ fontFamily: f.logo, fontSize: 31, lineHeight: 36, color: '#fff' }}>{brand.name.split(' ')[0]}<Text style={{ color: c.yellow }}> {brand.name.split(' ').slice(1).join(' ')}</Text> </Text>
-
+/** The website's header: notice strip, dark line, then the logo on white */
 function TopBar() {
+  useSite()
   const inset = useSafeAreaInsets()
   const nav = useNav()
+  const { signedIn } = useStore()
+  const round = { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' } as const
   return (
     <View style={{ backgroundColor: c.navy, paddingTop: inset.top }}>
-      {brand.notice ? <View style={{ backgroundColor: c.yellow, padding: 6 }}><T k="small" color={c.navy} style={{ textAlign: 'center' }}>{brand.notice}</T></View> : null}
-      <View style={{ height: 58, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Wordmark />
-        <Pressable accessibilityRole="button" accessibilityLabel="Chat with us" onPress={() => contact(nav, 'Help', `Hi ${brand.name}, I need help.`)} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: 'rgba(255,255,255,.12)', alignItems: 'center', justifyContent: 'center' }}><MessageCircle size={22} color="#fff" /></Pressable></View>
+      {brand.notice ? <View style={{ backgroundColor: '#fbbf24', padding: 6 }}><T k="small" color="#07122e" style={{ textAlign: 'center' }}>{brand.notice}</T></View> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8, gap: 12 }}><T k="small" numberOfLines={1} color="#fff" style={{ flex: 1 }}>{live.site.topline.split('\n')[0]}</T>
+        {brand.phone ? <Pressable accessibilityRole="button" accessibilityLabel={`Call ${brand.phone}`} hitSlop={10} onPress={() => { Linking.openURL(`tel:${brand.phone.replace(/[^+\d]/g, '')}`).catch(() => {}) }} style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><Phone size={13} color="#fff" /><T k="small" color="#fff">{brand.phone}</T></Pressable> : null}</View>
+      <View style={{ height: 62, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: c.line }}><View style={{ flex: 1 }}><Logo /></View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Chat with us" onPress={() => contact(nav, 'Help', `Hi ${brand.name}, I need help.`)} style={{ ...round, backgroundColor: '#e8f7ee' }}><MessageCircle size={21} color="#15803d" /></Pressable>
+        {signedIn ? null : <Pressable accessibilityRole="button" onPress={() => nav.navigate('SignIn')} style={{ ...round, width: undefined, paddingHorizontal: 14, backgroundColor: c.blue }}><T b style={{ fontSize: 15 }} color="#fff">Sign in</T></Pressable>}</View>
     </View>
   )
 }
 
 function Main() {
+  useSite()
   const { cartCount } = useStore()
   const inset = useSafeAreaInsets()
   return (
@@ -56,12 +63,13 @@ function Root() {
   const { ready } = useStore()
   const [site, setSite] = useState(false)
   useEffect(() => {
-    // Wait up to 3 seconds for the admin panel's settings, then open with the built-in ones
+    // Open with the last saved copy. On the very first start, wait up to 3 seconds for the admin panel's content.
     const timer = setTimeout(() => setSite(true), 3000)
-    void loadSite().finally(() => { clearTimeout(timer); setSite(true) })
-    return () => clearTimeout(timer)
+    void loadSaved().then(loadSite).finally(() => { clearTimeout(timer); setSite(true) })
+    const watch = AppState.addEventListener('change', state => { if (state === 'active') void loadSite() })
+    return () => { clearTimeout(timer); watch.remove() }
   }, [])
-  const [fonts, fontError] = useFonts({ Barlow_400Regular, Barlow_500Medium, Barlow_600SemiBold, BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold, BarlowCondensed_800ExtraBold_Italic })
+  const [fonts, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_700Bold, Lexend_700Bold, Lexend_800ExtraBold })
   if (!ready || !site || (!fonts && !fontError)) return <Loading />
   return (
     <NavigationContainer theme={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, background: c.bg, primary: c.blue } }} documentTitle={{ formatter: () => brand.name }}>
@@ -84,6 +92,7 @@ function Root() {
         <Stack.Screen name="Branches" component={Branches} />
         <Stack.Screen name="Ask" component={Ask} options={{ title: 'Contact us' }} />
         <Stack.Screen name="Sell" component={Sell} options={{ title: 'Sell with us' }} />
+        <Stack.Screen name="Videos" component={Videos} />
         <Stack.Screen name="Legal" component={Legal} options={({ route }) => ({ title: route.params.page === 'terms' ? 'Terms' : 'Privacy' })} />
       </Stack.Navigator>
     </NavigationContainer>

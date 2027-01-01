@@ -7,32 +7,33 @@ import Svg, { Rect } from 'react-native-svg'
 import { CODE, STAGES, statusLabel } from './data'
 import { c, f } from './theme'
 
+const DARK = ['h1', 'h2', 'h3', 'price', 'code'] // headings use the admin panel's dark colour
 type Kind = 'h1' | 'h2' | 'h3' | 'body' | 'muted' | 'small' | 'price' | 'code'
 export const T = ({ k = 'body', color, b, style, ...p }: TextProps & { k?: Kind; color?: string; b?: boolean }) =>
-  <Text accessibilityRole={k === 'h1' || k === 'h2' ? 'header' : undefined} {...p} style={[t[k], b ? { fontFamily: f.bold } : null, color ? { color } : null, style]} />
+  <Text accessibilityRole={k === 'h1' || k === 'h2' ? 'header' : undefined} {...p} style={[t[k], DARK.includes(k) ? { color: c.navy } : null, b ? { fontFamily: f.bold } : null, color ? { color } : null, style]} />
 const t = StyleSheet.create({
-  h1: { fontFamily: f.black, fontSize: 36, lineHeight: 38, color: c.navy },
-  h2: { fontFamily: f.head, fontSize: 25, lineHeight: 29, color: c.navy },
-  h3: { fontFamily: f.bold, fontSize: 16.5, lineHeight: 22, color: c.navy },
+  h1: { fontFamily: f.black, fontSize: 28, lineHeight: 35 },
+  h2: { fontFamily: f.head, fontSize: 20, lineHeight: 26 },
+  h3: { fontFamily: f.bold, fontSize: 16, lineHeight: 22 },
   body: { fontFamily: f.body, fontSize: 16, lineHeight: 24, color: c.text },
   muted: { fontFamily: f.body, fontSize: 15, lineHeight: 21, color: c.muted },
   small: { fontFamily: f.medium, fontSize: 13, lineHeight: 18, color: c.muted },
-  price: { fontFamily: f.black, fontSize: 30, lineHeight: 33, color: c.navy },
-  code: { fontFamily: f.black, fontSize: 46, lineHeight: 48, color: c.navy },
+  price: { fontFamily: f.black, fontSize: 23, lineHeight: 29 },
+  code: { fontFamily: f.black, fontSize: 34, lineHeight: 42 },
 })
 
 export function Screen({ children, refreshing, onRefresh, bottom, flush }: { children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void; bottom?: boolean; flush?: boolean }) {
   const inset = useSafeAreaInsets()
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'web' ? undefined : 'padding'} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 60}>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: flush ? 0 : 16, gap: flush ? 0 : 16, paddingBottom: 32 + (bottom ? 0 : inset.bottom) }}
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: flush ? 0 : 16, gap: flush ? 0 : 16, paddingBottom: (flush ? 0 : 32) + (bottom ? 0 : inset.bottom) }}
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.blue} colors={[c.blue]} /> : undefined}>
         {children}
       </ScrollView>
     </KeyboardAvoidingView>
   )
 }
-export const Card = ({ style, ...p }: ViewProps) => <View {...p} style={[{ backgroundColor: c.card, borderRadius: 14, padding: 16, gap: 12 }, style]} />
+export const Card = ({ style, ...p }: ViewProps) => <View {...p} style={[{ backgroundColor: c.card, borderRadius: 18, borderWidth: 1, borderColor: c.line, padding: 16, gap: 12 }, style]} />
 export const Row = ({ style, ...p }: ViewProps) => <View {...p} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12 }, style]} />
 export const Head = ({ title, action, onPress }: { title: string; action?: string; onPress?: () => void }) =>
   <Row style={{ justifyContent: 'space-between' }}><T k="h2" style={{ flex: 1 }}>{title}</T>{action ? <Pressable accessibilityRole="button" hitSlop={12} onPress={onPress}><T b color={c.blue}>{action}</T></Pressable> : null}</Row>
@@ -84,7 +85,7 @@ export function Select({ label, value, options, onChange, placeholder, children 
             <FlatList data={options} keyExtractor={x => x} renderItem={({ item }) => (
               <Pressable accessibilityRole="button" accessibilityLabel={item} accessibilityState={{ selected: item === value }} onPress={() => { onChange(item); setOpen(false) }}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 54, paddingHorizontal: 16, borderTopWidth: 1, borderColor: c.line, backgroundColor: item === value ? c.yellowSoft : pressed ? c.bg : c.card })}>
-                {CODE[item] ? <T style={{ fontFamily: f.head, fontSize: 20, width: 42 }} color={c.blue}>{CODE[item]}</T> : null}<T style={{ flex: 1 }}>{item}</T>{item === value ? <Check size={20} color={c.navy} /> : null}
+                {CODE[item] ? <T style={{ fontFamily: f.head, fontSize: 16, width: 46 }} color={c.blue}>{CODE[item]}</T> : null}<T style={{ flex: 1 }}>{item}</T>{item === value ? <Check size={20} color={c.navy} /> : null}
               </Pressable>)} />
           </View>
         </View>
@@ -111,7 +112,7 @@ export function Stepper({ value, onChange, min = 0, max = 100, step = 1, name, u
     const off = d < 0 ? value <= min : value >= max
     return <Pressable accessibilityRole="button" accessibilityLabel={`${label} ${name}`} disabled={off} onPress={() => onChange(Math.min(max, Math.max(min, value + d)))} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.line : c.blueSoft, opacity: off ? 0.4 : 1 })}><Icon size={20} color={c.navy} /></Pressable>
   }
-  return <Row style={{ gap: 8 }}>{btn(Minus, -step, 'Less')}<T style={{ minWidth: unit ? 58 : 32, textAlign: 'center', fontFamily: f.head, fontSize: 22 }} color={c.navy}>{value}{unit ? ` ${unit}` : ''}</T>{btn(Plus, step, 'More')}</Row>
+  return <Row style={{ gap: 8 }}>{btn(Minus, -step, 'Less')}<T style={{ minWidth: unit ? 72 : 32, textAlign: 'center', fontFamily: f.head, fontSize: 18 }} color={c.navy}>{value}{unit ? ` ${unit}` : ''}</T>{btn(Plus, step, 'More')}</Row>
 }
 
 export function LinkRow({ icon: Icon, title, sub, onPress, last }: { icon: LucideIcon; title: string; sub?: string; onPress: () => void; last?: boolean }) {
@@ -134,7 +135,7 @@ export function Perforation({ bg = c.bg }: { bg?: string }) {
   const hole = { width: 18, height: 18, borderRadius: 9, backgroundColor: bg } as const
   return <View style={{ flexDirection: 'row', alignItems: 'center', height: 18 }}><View style={[hole, { marginLeft: -9 }]} /><View style={{ flex: 1, flexDirection: 'row', overflow: 'hidden', gap: 6, paddingHorizontal: 8 }}>{Array.from({ length: 48 }, (_, i) => <View key={i} style={{ width: 7, height: 2, backgroundColor: c.line }} />)}</View><View style={[hole, { marginRight: -9 }]} /></View>
 }
-export const Label = ({ children, style }: ViewProps) => <View style={[{ backgroundColor: c.card, borderRadius: 14, overflow: 'hidden' }, style]}>{children}</View>
+export const Label = ({ children, style }: ViewProps) => <View style={[{ backgroundColor: c.card, borderRadius: 18, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }, style]}>{children}</View>
 
 type Stop = { code: string; name: string }
 export const routeOf = (x: { shipment_type?: string; destination_country: string; pickup_pincode?: string; delivery_pincode?: string }): [Stop, Stop] =>
@@ -142,7 +143,7 @@ export const routeOf = (x: { shipment_type?: string; destination_country: string
     : [{ code: x.pickup_pincode || 'IND', name: x.pickup_pincode ? 'Pickup pincode' : 'India' }, { code: x.delivery_pincode || 'IND', name: x.delivery_pincode ? 'Delivery pincode' : 'India' }]
 export function RouteLine({ stops: [from, to], air }: { stops: [Stop, Stop]; air: boolean }) {
   const Icon = air ? Plane : Truck
-  const small = from.code.length > 3 ? { fontSize: 32, lineHeight: 40 } : null
+  const small = from.code.length > 3 ? { fontSize: 23, lineHeight: 42 } : null
   return <View accessible accessibilityLabel={`${from.name} ${from.code} to ${to.name} ${to.code}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
     <View><T k="code" style={small}>{from.code}</T><T k="small">{from.name}</T></View>
     <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -16 }}><View style={{ flex: 1, height: 2, backgroundColor: c.line }} /><Icon size={24} color={c.blue} style={air ? { transform: [{ rotate: '45deg' }] } : undefined} /><View style={{ flex: 1, height: 2, backgroundColor: c.line }} /></View>
@@ -161,7 +162,7 @@ export function Progress({ status }: { status: string }) {
   const at = STAGES.indexOf(status)
   if (at < 0) return <Chip label={statusLabel(status)} />
   return <View style={{ gap: 8 }} accessible accessibilityLabel={`${statusLabel(status)}, step ${at + 1} of ${STAGES.length}`}>
-    <Row style={{ justifyContent: 'space-between' }}><T style={{ fontFamily: f.head, fontSize: 22 }} color={at === 5 ? c.green : c.blue}>{statusLabel(status)}</T><T k="small">Step {at + 1} of {STAGES.length}</T></Row>
+    <Row style={{ justifyContent: 'space-between' }}><T style={{ fontFamily: f.head, fontSize: 18 }} color={at === 5 ? c.green : c.blue}>{statusLabel(status)}</T><T k="small">Step {at + 1} of {STAGES.length}</T></Row>
     <View style={{ flexDirection: 'row', gap: 4 }}>{STAGES.map((x, i) => <View key={x} style={{ flex: 1, height: 7, borderRadius: 2, backgroundColor: i <= at ? (at === 5 ? c.green : c.blue) : c.line }} />)}</View></View>
 }
 
@@ -169,4 +170,4 @@ export const Loading = () => <View style={{ padding: 40 }}><ActivityIndicator si
 export const Empty = ({ title, text, action, onPress, icon: Icon }: { title: string; text: string; action?: string; onPress?: () => void; icon?: LucideIcon }) =>
   <Card style={{ alignItems: 'center', paddingVertical: 36 }}>{Icon ? <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: c.yellow, alignItems: 'center', justifyContent: 'center' }}><Icon size={34} color={c.navy} /></View> : null}<T k="h2" style={{ textAlign: 'center' }}>{title}</T><T k="muted" style={{ textAlign: 'center' }}>{text}</T>{action && onPress ? <Btn title={action} onPress={onPress} /> : null}</Card>
 
-const s = StyleSheet.create({ input: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#f5f8fc', borderWidth: 1.5, borderColor: '#bcc7d9', borderRadius: 12, paddingHorizontal: 14 } })
+const s = StyleSheet.create({ input: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#cbd5e1', borderRadius: 12, paddingHorizontal: 14 } })

@@ -1,0 +1,354 @@
+{
+ "site": {
+  "name": "Globe Courier",
+  "logo": "",
+  "color_dark": "#07122e",
+  "color_main": "#1257d6",
+  "color_accent": "#ffbf1f",
+  "legal_name": "",
+  "instagram": "",
+  "facebook": "",
+  "strip": "Demo site - features and rates are not live",
+  "strip_on": true,
+  "topline": "International and domestic courier\nBranches in Bengaluru",
+  "hero_badge": "International and domestic courier",
+  "hero_title": "Courier at a",
+  "hero_accent": "low rate",
+  "hero_text": "We send documents and parcels from India to addresses abroad.",
+  "hero_points": "Doorstep pickup in Bengaluru\nRate quote online\nFour carriers to compare",
+  "hero_button": "Get a shipping rate",
+  "hero_image": "/images/fedex-plane.webp",
+  "about_title": "A Bengaluru courier team for parcels going abroad",
+  "about_text": "You can drop a parcel at a branch. Our team can also collect it from your door in Bengaluru.\n\nWe book your shipment with DHL, FedEx, UPS or Aramex. The rate page shows the price from each carrier for your weight. You pick the carrier. We pack the parcel, prepare the invoice and the airway bill, and share the tracking number with you.",
+  "about_image": "/images/team.webp",
+  "shop_address": "Basement, 28, RHB Pearl, 5th D Main Rd, HRBR Layout 2nd Block, Kalyan Nagar, Bengaluru, Karnataka 560043",
+  "footer_text": "We book courier shipments from Bengaluru on DHL, FedEx, UPS and Aramex."
+ },
+ "lists": {
+  "service": [
+   {
+    "title": "International Courier",
+    "text": "Send parcels and documents abroad, with every carrier price on one page.",
+    "tags": "FedEx, DHL, UPS, Aramex",
+    "link": "/shipping_rate",
+    "icon": "globe",
+    "color": "#1257d6"
+   },
+   {
+    "title": "Shopza",
+    "text": "Buy from Indian brands and stores. We pack the order and ship it to you.",
+    "tags": "Amazon, Flipkart, eBay, and more",
+    "link": "/shopza",
+    "icon": "bag",
+    "color": "#ea6a12"
+   },
+   {
+    "title": "Domestic Courier",
+    "text": "Send a parcel anywhere in India. Enter both pincodes to see the price.",
+    "tags": "Blue Dart, Delhivery",
+    "link": "/domestic-quote",
+    "icon": "truck",
+    "color": "#15934f"
+   }
+  ],
+  "trust": [
+   {
+    "title": "Express options",
+    "text": "2 to 5 days on many routes",
+    "icon": "zap",
+    "color": "#f59e0b"
+   },
+   {
+    "title": "Packed with care",
+    "text": "Weighed in front of you",
+    "icon": "shield",
+    "color": "#1e3a8a"
+   },
+   {
+    "title": "Clear prices",
+    "text": "Each carrier, by weight",
+    "icon": "rupee",
+    "color": "#ea6a12"
+   },
+   {
+    "title": "Real people",
+    "text": "Help by phone and WhatsApp",
+    "icon": "headset",
+    "color": "#059669"
+   }
+  ],
+  "feature": [
+   {
+    "title": "Seller price",
+    "text": "You pay what the seller charges",
+    "icon": "rupee",
+    "color": "#15934f"
+   },
+   {
+    "title": "No product commission",
+    "text": "We add nothing to the product price",
+    "icon": "percent",
+    "color": "#15934f"
+   },
+   {
+    "title": "Rates by weight",
+    "text": "See each carrier for your parcel",
+    "icon": "truck",
+    "color": "#15934f"
+   },
+   {
+    "title": "Invoice and AWB",
+    "text": "We prepare the shipping papers",
+    "icon": "file",
+    "color": "#15934f"
+   }
+  ],
+  "step": [
+   {
+    "title": "Pick products or book a courier",
+    "icon": "cart",
+    "color": "#1257d6"
+   },
+   {
+    "title": "Agree the cost",
+    "icon": "clipboard",
+    "color": "#d97706"
+   },
+   {
+    "title": "We buy or collect",
+    "icon": "box",
+    "color": "#15934f"
+   },
+   {
+    "title": "Packing and papers",
+    "icon": "file",
+    "color": "#6d4bd8"
+   },
+   {
+    "title": "Dispatch and tracking",
+    "icon": "plane",
+    "color": "#1257d6"
+   },
+   {
+    "title": "Delivered to the door",
+    "icon": "home",
+    "color": "#15934f"
+   }
+  ],
+  "carrier_info": [
+   {
+    "name": "DHL Express",
+    "desc": "For urgent documents and freight with a fixed date",
+    "transit": "2 to 4 days",
+    "pickup": "Free in Bengaluru",
+    "tracking": "Scan updates",
+    "coverage": "220+ countries",
+    "badge": "Fastest transit",
+    "color": "#d40511"
+   },
+   {
+    "name": "FedEx Priority",
+    "desc": "Air network with customs clearance in most countries",
+    "transit": "3 to 5 days",
+    "pickup": "Free in Bengaluru",
+    "tracking": "Scan updates",
+    "coverage": "220+ countries",
+    "badge": "Most countries",
+    "color": "#4d148c"
+   },
+   {
+    "name": "UPS Worldwide",
+    "desc": "For heavy parcels and student luggage",
+    "transit": "3 to 5 days",
+    "pickup": "Free in Bengaluru",
+    "tracking": "Scan updates",
+    "coverage": "200+ countries",
+    "badge": "Good for luggage",
+    "color": "#7a4a12"
+   },
+   {
+    "name": "Aramex Priority",
+    "desc": "Rates for the UAE and other Gulf countries",
+    "transit": "2 to 4 days",
+    "pickup": "Free in Bengaluru",
+    "tracking": "Signature on delivery",
+    "coverage": "UAE, Gulf and more",
+    "badge": "Gulf routes",
+    "color": "#c2271d"
+   },
+   {
+    "name": "Blue Dart and Delhivery",
+    "desc": "Delivery across India by pincode",
+    "transit": "1 to 3 days",
+    "pickup": "Free in Bengaluru",
+    "tracking": "SMS updates",
+    "coverage": "All India",
+    "badge": "Inside India",
+    "color": "#1257d6"
+   }
+  ]
+ },
+ "home": [
+  {
+   "key": "services",
+   "on": true,
+   "badge": "",
+   "title": "",
+   "accent": "",
+   "text": "",
+   "image": ""
+  },
+  {
+   "key": "trust",
+   "on": true,
+   "badge": "",
+   "title": "",
+   "accent": "",
+   "text": "",
+   "image": ""
+  },
+  {
+   "key": "quote",
+   "on": true,
+   "badge": "",
+   "title": "",
+   "accent": "",
+   "text": "",
+   "image": ""
+  },
+  {
+   "key": "rates",
+   "on": true,
+   "badge": "Country rates",
+   "title": "Exclusive",
+   "accent": "country rates",
+   "text": "Pick a card to see every carrier for that country and weight.",
+   "image": ""
+  },
+  {
+   "key": "banners",
+   "on": true,
+   "badge": "",
+   "title": "Offers",
+   "accent": "for you",
+   "text": "",
+   "image": ""
+  },
+  {
+   "key": "account",
+   "on": true,
+   "badge": "",
+   "title": "Shopping and shipping in",
+   "accent": "one account",
+   "text": "Your bookings, Shopza orders, invoices and AWB numbers stay together in one place.",
+   "image": ""
+  },
+  {
+   "key": "numbers",
+   "on": true,
+   "badge": "",
+   "title": "",
+   "accent": "",
+   "text": "",
+   "image": ""
+  },
+  {
+   "key": "carriers",
+   "on": true,
+   "badge": "Carriers",
+   "title": "Compare the big courier networks",
+   "accent": "on one page",
+   "text": "Each carrier sets its own transit time and price.",
+   "image": ""
+  },
+  {
+   "key": "reviews",
+   "on": true,
+   "badge": "Reviews",
+   "title": "What customers",
+   "accent": "say",
+   "text": "",
+   "image": ""
+  },
+  {
+   "key": "testimonials",
+   "on": true,
+   "badge": "Testimonials",
+   "title": "Businesses and families",
+   "accent": "we ship for",
+   "text": "",
+   "image": ""
+  },
+  {
+   "key": "partners",
+   "on": true,
+   "badge": "",
+   "title": "We ship with",
+   "accent": "",
+   "text": "Branches in Bengaluru, parcels sent across India and abroad.",
+   "image": ""
+  },
+  {
+   "key": "about",
+   "on": true,
+   "badge": "",
+   "title": "",
+   "accent": "",
+   "text": "",
+   "image": ""
+  },
+  {
+   "key": "shopza",
+   "on": true,
+   "badge": "Shopza",
+   "title": "Indian sweets, clothes",
+   "accent": "and pooja items",
+   "text": "Shop Indian sweets, ethnic wear and brass pooja items. We pack your order in India and ship it to your address.",
+   "image": "/images/shop-ship.webp"
+  },
+  {
+   "key": "faq",
+   "on": true,
+   "badge": "Questions",
+   "title": "Questions people ask",
+   "accent": "before they ship",
+   "text": "Food, weight, pickup, medicines, tracking and charges.",
+   "image": ""
+  },
+  {
+   "key": "cta",
+   "on": true,
+   "badge": "Book a pickup",
+   "title": "Ready to send",
+   "accent": "your parcel?",
+   "text": "Enter the destination and weight to see carrier prices. We re-weigh the parcel in front of you at pickup.",
+   "image": ""
+  }
+ ],
+ "faq": [
+  [
+   "Can I send homemade snacks, sweets, and pickles internationally?",
+   "Yes. We ship homemade food, sweets, snacks, spices and pickles abroad. We vacuum pack the food and prepare the export declaration. Tell us the destination first, because some countries restrict meat, dairy and seeds."
+  ],
+  [
+   "How does volumetric weight work?",
+   "Carriers bill the higher of actual weight and dimensional weight. Dimensional weight is length times width times height in cm, divided by 5000. The minimum billed weight is 0.5 kg. A smaller box lowers the dimensional weight."
+  ],
+  [
+   "Is doorstep pickup free, and where is it available?",
+   "Pickup is free in Bengaluru, where we have branches. Outside Bengaluru, send us your pincode on WhatsApp and we confirm the pickup slot and price. We re-weigh the parcel at pickup."
+  ],
+  [
+   "Can I ship prescription medicines abroad for family or students?",
+   "Yes, for many destinations. Keep the prescription and the purchase invoice ready. We check the medicine name against destination rules before pickup."
+  ],
+  [
+   "How do I track my shipment once it has departed?",
+   "Enter your AWB number on the track page. You can also message us on WhatsApp on the number at the top of this screen."
+  ],
+  [
+   "Are there charges beyond the quote?",
+   "The quote shows the carrier price for your chargeable weight. Shopza adds no product commission. Customs duty at the destination is extra when the destination charges it."
+  ]
+ ]
+}

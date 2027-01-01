@@ -2,7 +2,7 @@
   "expo": {
     "name": "Globe Courier",
     "slug": "flymycart",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -12,6 +12,7 @@
     },
     "android": {
       "package": "com.flymycart.app",
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#07122e",
         "foregroundImage": "./assets/android-icon-foreground.png"
