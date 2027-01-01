@@ -4,12 +4,13 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { setup } from 'goober'
 import { Capacitor } from '@capacitor/core'
 import './index.css'
+import { part, Safe } from './lib/renew.jsx'
 import { Header, Footer, WhatsAppFloat, MobileActionBar } from './components.jsx'
 import { HomePage } from './home.jsx'
 import { RatePage, OffersPage, SocialPage, TrackPage, SignInPage, SignUpPage, VendorPage, ProfilePage, LegalPage, NotFound } from './pages.jsx'
 import { CourierRoutePage, BlogIndexPage, BlogPostPage } from './seoPages.jsx'
-const Shop = React.lazy(() => import('./shop.jsx'))
-const AdminPage = React.lazy(() => import('./admin/index.jsx'))
+const Shop = part(() => import('./shop.jsx'))
+const AdminPage = part(() => import('./admin/index.jsx'))
 const ShopStarting = () => <div role="status" aria-label="Loading" className="min-h-screen bg-slate-50"><div className="border-b border-slate-200 bg-white p-4"><div className="skeleton mx-auto h-12 max-w-7xl rounded-xl"/></div><div className="mx-auto max-w-7xl space-y-6 p-4"><div className="skeleton h-64 rounded-2xl"/><div className="grid grid-cols-2 gap-3 md:grid-cols-6">{[0, 1, 2, 3, 4, 5].map(i => <div key={i} className="skeleton h-64 rounded-xl"/>)}</div></div></div>
 // The frame of the admin panel, shown while its code downloads
 const AdminStarting = () => <div role="status" aria-label="Loading" className="min-h-screen bg-slate-50"><div className="flex items-center gap-4 border-b border-slate-200 bg-white px-4 py-4 lg:px-9"><div className="skeleton h-12 w-12 rounded-xl"/><div className="skeleton h-6 w-40 rounded-lg"/></div><div className="flex gap-3 overflow-hidden border-b border-slate-200 bg-white px-9 py-4">{[0, 1, 2, 3, 4, 5].map(i => <div key={i} className="skeleton h-8 w-32 shrink-0 rounded-lg"/>)}</div></div>
@@ -111,6 +112,7 @@ function ScrollTop() {
 // Content from the admin panel. Checked again whenever the visitor comes back to this tab.
 function App() {
   const [, redraw] = useState(0)
+  const { pathname } = useLocation()
   useEffect(() => {
     const load = () => { if (!document.hidden) loadSite().then(changed => changed && redraw(n => n + 1)) }
     load()
@@ -119,7 +121,7 @@ function App() {
     return () => { document.removeEventListener('visibilitychange', load); window.removeEventListener('site-changed', load) }
   }, [])
   return <><PageSeo/><ScrollTop/><SiteOnly shop={false}><Header/></SiteOnly>
-    <PageColours><Routes>
+    <PageColours><Safe at={pathname}><Routes>
       <Route path="/" element={<HomePage/>}/>
       <Route path="/shipping_rate" element={<RatePage/>}/>
       <Route path="/domestic-quote" element={<RatePage domestic/>}/>
@@ -140,7 +142,7 @@ function App() {
       <Route path="/seo/:slug" element={<SeoPageView/>}/>
       <Route path="/admin/:section?" element={<React.Suspense fallback={<AdminStarting/>}><AdminPage/></React.Suspense>}/>
       <Route path="*" element={<NotFound/>}/>
-    </Routes></PageColours>
+    </Routes></Safe></PageColours>
   <SiteOnly><Footer/></SiteOnly><SiteOnly shop={false}><WhatsAppFloat/><MobileActionBar/></SiteOnly></>
 }
 

@@ -17,7 +17,7 @@
       "destination": "https://flymycart-api.vercel.app/seo/:slug"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/|images/|offers/).*)",
       "destination": "/index.html"
     }
   ]
