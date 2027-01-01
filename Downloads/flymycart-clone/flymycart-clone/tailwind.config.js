@@ -1,1 +1,2 @@
-export default { content: ['./index.html','./src/**/*.{js,jsx}'], theme: { extend: { colors: { navy:'#07122e', navy2:'#0b1633', brand:'#1257d6', brand2:'#1d4ed8', sun:'#fdf100', amber2:'#ffba08', wa:'#16a34a', dhlred:'#d40511' }, fontFamily:{ sans:['Inter','system-ui','sans-serif'] } } }, plugins: [] }
+const v = name => `rgb(var(--${name}) / <alpha-value>)` // set from the admin panel, see applySite() in data.js
+export default { content: ['./index.html','./src/**/*.{js,jsx}'], theme: { extend: { colors: { navy: v('dark'), navy2: v('dark2'), brand: v('main'), sun: v('accent'), wa:'#16a34a' }, fontFamily:{ sans:['Inter','system-ui','sans-serif'], head:['Lexend','Inter','system-ui','sans-serif'] } } }, plugins: [] }

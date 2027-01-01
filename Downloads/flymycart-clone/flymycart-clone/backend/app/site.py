@@ -14,7 +14,7 @@ SITE_DEFAULTS = {
     "phone": "+91 99457 86417", "whatsapp": "919945786417", "email": "support@flymycart.com",
     "instagram": "", "facebook": "",
     "strip": "Demo site - features and rates are not live", "strip_on": True,
-    "topline": "International and domestic courier from Bengaluru",
+    "topline": "International and domestic courier\nBranches in Bengaluru",
     "hero_badge": "International and domestic courier", "hero_title": "Courier at a", "hero_accent": "low rate",
     "hero_text": "We send documents and parcels from India to addresses abroad.",
     "hero_points": "Doorstep pickup in Bengaluru\nRate quote online\nFour carriers to compare",
@@ -25,6 +25,7 @@ SITE_DEFAULTS = {
                   "You pick the carrier. We pack the parcel, prepare the invoice and the airway bill, and share the tracking number with you.",
     "about_image": "/images/team.webp",
     "shop_address": "Basement, 28, RHB Pearl, 5th D Main Rd, HRBR Layout 2nd Block, Kalyan Nagar, Bengaluru, Karnataka 560043",
+    "color_dark": "#07122e", "color_main": "#1257d6", "color_accent": "#ffbf1f",
     "footer_text": "We book courier shipments from Bengaluru on DHL, FedEx, UPS and Aramex.",
 }
 SLIDER_DEFAULTS = {"show": True, "auto": True, "dots": True, "heading": "", "seconds": 3}
@@ -44,6 +45,12 @@ def slider(db: Session) -> dict:
 
 
 _NAMES = re.compile("|".join(re.escape(n) for n in sorted((*OLD_NAMES, DEFAULT_NAME), key=len, reverse=True)))
+
+
+def saved(db: Session, key: str):
+    """Home page sections and page texts: the website has its own defaults for these."""
+    row = db.get(Setting, key)
+    return json.loads(row.value) if row else None
 
 
 def rename(text: str, name: str) -> str:

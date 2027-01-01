@@ -154,6 +154,43 @@ class Faq(Row):
     answer: Annotated[str, Field(min_length=1, max_length=5000)]
 
 
+Icon = Annotated[str, Field(pattern=r"^[a-z]{1,20}$")]
+Colour = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
+
+
+class Service(Row):
+    title: Name
+    text: Long = ""
+    tags: Annotated[str, Field(max_length=300)] = ""  # carrier or shop names, separated by commas
+    link: Link = ""
+    icon: Icon = "box"
+    color: Colour = "#1257d6"
+
+
+class Point(Row):
+    title: Name
+    text: Annotated[str, Field(max_length=300)] = ""
+    icon: Icon = "shield"
+    color: Colour = "#1257d6"
+
+
+class CarrierInfo(Row):
+    name: Name
+    desc: Annotated[str, Field(max_length=300)] = ""
+    transit: Short = ""
+    pickup: Short = ""
+    tracking: Short = ""
+    coverage: Short = ""
+    badge: Short = ""
+    color: Colour = "#1257d6"
+
+
+class MenuLink(Row):
+    label: Name
+    link: Annotated[str, Field(min_length=1, max_length=2000), AfterValidator(_link)]
+    place: Literal["top", "links", "services"] = "top"
+
+
 class Stat(Row):
     value: Annotated[str, Field(min_length=1, max_length=20)]
     label: Name
@@ -199,9 +236,16 @@ KINDS = {
     "contact": (Contact, lambda d: {}, None),
     "faq": (Faq, lambda d: {}, None),
     "stat": (Stat, lambda d: {}, None),
+    "service": (Service, lambda d: {}, None),
+    "trust": (Point, lambda d: {}, None),
+    "feature": (Point, lambda d: {}, None),
+    "step": (Point, lambda d: {}, None),
+    "carrier_info": (CarrierInfo, lambda d: {}, None),
+    "menu": (MenuLink, lambda d: {"k1": d["place"]}, None),
 }
 # Shown on the public website
-SITE_KINDS = ["country_rate", "video", "review", "testimonial", "banner", "slide", "branch", "contact", "faq", "stat"]
+SITE_KINDS = ["country_rate", "video", "review", "testimonial", "banner", "slide", "branch", "contact", "faq", "stat",
+              "service", "trust", "feature", "step", "carrier_info", "menu"]
 
 
 def columns(kind: str, raw: dict) -> dict:

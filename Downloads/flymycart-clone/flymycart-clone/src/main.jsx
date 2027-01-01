@@ -5,7 +5,8 @@ import { setup } from 'goober'
 import { Capacitor } from '@capacitor/core'
 import './index.css'
 import { Header, Footer, WhatsAppFloat, MobileActionBar } from './components.jsx'
-import { HomePage, RatePage, ShopzaPage, OffersPage, SocialPage, TrackPage, SignInPage, SignUpPage, VendorPage, ProfilePage, LegalPage, NotFound } from './pages.jsx'
+import { HomePage } from './home.jsx'
+import { RatePage, ShopzaPage, OffersPage, SocialPage, TrackPage, SignInPage, SignUpPage, VendorPage, ProfilePage, LegalPage, NotFound } from './pages.jsx'
 import { CourierRoutePage, BlogIndexPage, BlogPostPage } from './seoPages.jsx'
 const AdminPage = React.lazy(() => import('./admin/index.jsx'))
 import { SeoIndexPage, SeoPageView } from './seoPublic.jsx'
@@ -50,6 +51,13 @@ const pageTitles = () => ({
 
 function PageSeo() {
   const { pathname } = useLocation()
+  useEffect(() => {
+    const admin = /^\/admin(\/|$)/.test(pathname)
+    let normal = false
+    try { normal = localStorage.getItem('admin_size') === 'normal' } catch { /* storage blocked */ }
+    document.body.classList.toggle('site', !admin)
+    document.documentElement.classList.toggle('admin-small', admin && !normal)
+  }, [pathname])
   useEffect(() => {
     if (/^\/seo\/.+/.test(pathname)) return // SEO page sets its own meta tags
     let seo = pageTitles()[pathname]

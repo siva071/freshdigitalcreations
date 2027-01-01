@@ -19,7 +19,7 @@ from ..config import SITE_URL
 from ..database import get_db
 from ..indexnow import notify
 from ..models import SEO_CATEGORIES, SeoPage
-from ..seo_render import WHATSAPP, render_missing, render_page
+from ..seo_render import _LAYOUT_CSS, WHATSAPP, render_missing, render_page
 from .admin import require_admin_token
 
 router = APIRouter(tags=["seo-pages"])
@@ -306,6 +306,8 @@ def public_html(slug: str, db: Session = Depends(get_db)):
     if p is None:
         return HTMLResponse(site.rename(render_missing(), s["name"]), status_code=404)
     page = render_page(p, _related(db, p), SITE).replace(WHATSAPP, f"https://wa.me/{s['whatsapp']}")
+    theme = _LAYOUT_CSS.replace("#07122e", s["color_dark"]).replace("#1257d6", s["color_main"]).replace("#fdf100", s["color_accent"])
+    page = page.replace(_LAYOUT_CSS, theme)
     return HTMLResponse(site.rename(page, s["name"]))
 
 

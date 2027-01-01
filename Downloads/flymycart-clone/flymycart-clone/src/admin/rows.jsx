@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
 import { adminApi, Button, Check, downloadCsv, Field, IconButton, input, Modal, Pill, State, Td, useAct, useLoad, usePanel } from './ui.jsx'
 import { ImageField } from './money.jsx'
+import { Icon, ICONS } from '../icons.jsx'
 
 export function useDelay(value, ms = 300) {
   const [v, setV] = useState(value)
@@ -109,7 +110,7 @@ export function RowForm({ title, fields, row, onSave, onClose, busy, note, activ
     if (await onSave(body)) onClose()
   }
   return <Modal wide title={title} onClose={onClose}><form onSubmit={submit} className="grid gap-5 sm:grid-cols-2">
-    {fields.map(({ k, type = 'text', options, label, hint, wide, empty, ...p }) => type === 'image' ? <ImageField key={k} logo={p.logo === 'style' ? f.style === 'logo' : p.logo} value={f[k]} onChange={v => set(k, v)} toast={toast} />
+    {fields.map(({ k, type = 'text', options, label, hint, wide, empty, ...p }) => type === 'icon' ? <div key={k} className="sm:col-span-2"><div className="mb-1.5 font-medium text-slate-900">{label}</div><div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">{Object.keys(ICONS).map(n => <button key={n} type="button" role="radio" aria-checked={f[k] === n} aria-label={n} title={n} onClick={() => set(k, n)} className={`rounded-lg border p-2.5 ${f[k] === n ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}><Icon name={n} size={20} /></button>)}</div></div> : type === 'image' ? <ImageField key={k} logo={p.logo === 'style' ? f.style === 'logo' : p.logo} value={f[k]} onChange={v => set(k, v)} toast={toast} />
       : <Field key={k} label={label} hint={hint} wide={wide || type === 'area'}>{type === 'area' ? <textarea rows={4} className={input} value={f[k] ?? ''} onChange={e => set(k, e.target.value)} {...p} />
         : type === 'select' ? <select className={input} value={f[k]} onChange={e => set(k, e.target.value)} {...p}>{options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
         : <><input className={input} type={type} step={type === 'number' ? 'any' : undefined} min={type === 'number' ? 0 : undefined} list={options ? `list-${k}` : undefined} value={f[k] ?? ''} onChange={e => set(k, e.target.value)} {...p} />{options && <datalist id={`list-${k}`}>{options.map(o => <option key={o} value={o} />)}</datalist>}</>}</Field>)}

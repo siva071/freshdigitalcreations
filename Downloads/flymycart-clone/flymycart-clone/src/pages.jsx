@@ -3,9 +3,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, getToken, setToken, isLoggedIn } from './lib/api.js'
 import { motion } from 'framer-motion'
 import { Plane, ShoppingBag, Truck, PackageSearch, Globe2, MapPin, CheckCircle2, ChevronDown, Gift, Play, Search, ShoppingCart, Star, Copy, ArrowRight, BadgeCheck, MessageCircle, FileText, Boxes, Home } from 'lucide-react'
-import { Badge, Counter, Fade, QuoteWidget, TrustRow } from './components.jsx'
-import { Banners, CountryRates, Go, Numbers, Reviews, Slider, Testimonials } from './homeParts.jsx'
-import { BRAND, BRANCHES, CONTENT, COUNTRIES, RATE_CATEGORIES, CARRIERS, FAQS, PRODUCTS, BRANDS, SITE, PHONE, EMAIL, telLink, waLink } from './data.js'
+import { Badge, Fade } from './components.jsx'
+import { Go } from './homeParts.jsx'
+import { BRAND, CONTENT, COUNTRIES, RATE_CATEGORIES, PRODUCTS, BRANDS, SITE, PHONE, EMAIL, page, waLink } from './data.js'
 
 const Section = ({ eyebrow, title, sub, children, dark }) => (
   <section className={dark ? 'bg-navy text-white py-16' : 'py-16'}>
@@ -19,124 +19,6 @@ const Section = ({ eyebrow, title, sub, children, dark }) => (
     </div>
   </section>
 )
-
-/* ---------------- HOME ---------------- */
-export function HomePage() {
-  const [faq, setFaq] = useState(0)
-  return (<>
-    <section className="relative bg-gradient-to-br from-navy via-navy2 to-brand text-white overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 pt-8 lg:pt-14 pb-32 grid lg:grid-cols-[1.05fr_.95fr] gap-10 items-center">
-        <Slider className="lg:hidden"/>
-        <motion.div initial={{opacity:0,x:-30}} animate={{opacity:1,x:0}} transition={{duration:.6}}>
-          {SITE.hero_badge && <Badge>{SITE.hero_badge}</Badge>}
-          <h1 className="text-5xl md:text-6xl xl:text-7xl font-black leading-[1.05] mt-4">{SITE.hero_title} {SITE.hero_accent && <span className="text-sun">{SITE.hero_accent}</span>}</h1>
-          <p className="text-xl mt-4 text-blue-100">{SITE.hero_text}</p>
-          <ul className="flex flex-wrap gap-x-6 gap-y-3 mt-6 font-bold">{SITE.hero_points.split('\n').filter(Boolean).map(t => <li key={t} className="flex items-center gap-2"><CheckCircle2 size={22} className="text-green-400"/>{t}</li>)}</ul>
-          <div className="flex gap-3 mt-8 flex-wrap">
-            <Link to="/shipping_rate" className="btn bg-sun text-navy text-lg"><Plane size={20}/>{SITE.hero_button}<ArrowRight size={20}/></Link>
-            <Link to="/track" className="btn bg-white/10 text-white border border-white/30"><PackageSearch size={18}/>Track a package</Link>
-          </div>
-        </motion.div>
-        <Slider className="hidden lg:block" fallback={SITE.hero_image && <img src={SITE.hero_image} alt={`${BRAND} courier`} fetchPriority="high" className="hidden lg:block rounded-3xl w-full max-h-[460px] object-cover shadow-2xl"/>}/>
-      </div>
-    </section>
-
-    <section id="services" className="relative -mt-24 pb-12"><div className="max-w-7xl mx-auto px-4">
-      <div className="grid md:grid-cols-3 gap-5">
-        {[
-          [Globe2,'International Courier',`Send parcels and documents abroad. ${COUNTRIES.length} countries in the quote form.`,['FedEx','DHL','UPS','Aramex'],'/shipping_rate','bg-blue-50 text-brand'],
-          [ShoppingBag,'Shopza','Buy from Indian brands and stores. We pack the order and ship it to you.',['Amazon','Flipkart','eBay','and more'],'/shopza','bg-orange-50 text-orange-600'],
-          [Truck,'Domestic Courier','Send a parcel to an address in India. Enter both pincodes to see the price.',['Blue Dart','Delhivery'],'/domestic-quote','bg-green-50 text-green-700'],
-        ].map(([Icon,t,d,brands,to,tone]) => (
-          <Link key={t} to={to} className="card p-6 block group"><div className="flex items-start justify-between"><span className={`rounded-2xl p-4 ${tone}`}><Icon size={28}/></span><span className="rounded-full bg-slate-50 p-3 text-navy group-hover:bg-sun"><ArrowRight size={20}/></span></div>
-            <h2 className="font-black text-2xl text-navy mt-4">{t}</h2><p className="text-slate-500 mt-1">{d}</p>
-            <div className="flex flex-wrap gap-2 mt-4">{brands.map(x => <span key={x} className="rounded-lg border px-2.5 py-1 text-sm font-extrabold text-navy">{x}</span>)}</div></Link>))}
-      </div>
-      <div className="mt-8"><TrustRow/></div>
-      <div className="mt-10"><QuoteWidget/></div>
-    </div></section>
-
-    <CountryRates/>
-    <Banners/>
-
-    <Section eyebrow="Shop and ship" title={<>Your orders and shipments in <span className="text-brand">one account</span></>}
-      sub="Your account holds your bookings, Shopza orders, invoices and AWB numbers.">
-      <div className="grid md:grid-cols-4 gap-5">
-        {[['Seller price','You pay the price the seller charges.'],['No product commission','We add no commission on the product price.'],['Carrier rates by weight','The quote shows each carrier price for your chargeable weight.'],['Invoice and AWB','We prepare the invoice and the airway bill for your shipment.']].map(([t,d]) => (
-          <Fade key={t}><div className="card p-6 h-full hover:-translate-y-1 hover:shadow-xl"><BadgeCheck className="text-wa"/><h3 className="font-extrabold text-navy mt-3">{t}</h3><p className="text-slate-500 text-sm mt-1">{d}</p></div></Fade>))}
-      </div>
-      <div className="flex flex-wrap justify-center gap-3 mt-10 font-bold text-navy">
-        {['Choose products or book a courier','Confirm the product and shipping cost','We buy or collect the parcel','We pack it and prepare the invoice and AWB','We dispatch it and share tracking','The carrier delivers it to your door'].map((s,i) => (
-          <span key={s} className="flex items-center gap-3"><span className="bg-navy text-white rounded-full w-8 h-8 grid place-items-center">{i+1}</span>{s}{i<5 && <ArrowRight className="text-slate-300"/>}</span>))}
-      </div>
-      <p className="text-center text-slate-500 mt-6">Sign in to see your orders, shipping quotes, invoices and AWB numbers in one place.</p>
-    </Section>
-
-    <Numbers fallback={<section className="pb-4"><div className="max-w-7xl mx-auto px-4 grid grid-cols-3 gap-3 text-center">
-      {[[BRANCHES.length,'branches'],[4,'carriers to compare'],[COUNTRIES.length,'destination countries']].map(([n,label]) => (
-        <div key={label} className="card p-5"><Counter value={n} className="block text-3xl md:text-4xl font-black text-brand"/><span className="text-sm font-semibold text-slate-500">{label}</span></div>))}</div></section>}/>
-
-    <Section eyebrow="Carriers" title="Compare DHL, FedEx, UPS and Aramex"
-      sub="Each carrier sets its own transit time and price. The table below lists the transit range and coverage for each one.">
-      <div className="overflow-x-auto card"><table className="w-full text-left min-w-[820px]">
-        <thead className="bg-navy text-white"><tr>{['Carrier','Typical transit','Doorstep pickup','Tracking','Coverage','Note'].map(h => <th key={h} className="p-4">{h}</th>)}</tr></thead>
-        <tbody>{CARRIERS.map(c => (
-          <tr key={c.name} className="border-t hover:bg-blue-50/50">
-            <td className="p-4"><div className="flex gap-3 items-center"><img src={c.img} alt={c.name} loading="lazy" className="w-16 h-11 object-cover rounded-xl"/><span><b className="text-navy">{c.name}</b><span className="block text-sm text-slate-500">{c.desc}</span></span></div></td>
-            <td className="p-4 font-bold">{c.transit}</td><td className="p-4 text-wa font-bold">Free in Bengaluru</td>
-            <td className="p-4">{c.tracking}</td><td className="p-4">{c.coverage}</td>
-            <td className="p-4"><span className="whitespace-nowrap rounded-full px-3 py-1 text-xs font-extrabold text-white" style={{background:c.color}}>{c.badge}</span></td>
-          </tr>))}</tbody></table></div>
-    </Section>
-
-    <Reviews/>
-    <Testimonials/>
-
-    <section id="about" className="py-14 bg-slate-50"><div className="max-w-7xl mx-auto px-4 grid lg:grid-cols-2 gap-10 items-center">
-      {SITE.about_image && <Fade><img src={SITE.about_image} alt={`The ${BRAND} team`} loading="lazy" className="rounded-3xl shadow-xl w-full h-full object-cover"/></Fade>}
-      <Fade><Badge>About {BRAND}</Badge>
-        <h2 className="text-3xl md:text-4xl font-black text-navy mt-3">{SITE.about_title}</h2>
-        {SITE.about_text.split(/\n\s*\n/).filter(Boolean).map(t => <p key={t} className="text-slate-600 mt-4 whitespace-pre-line">{t}</p>)}
-        <div className="flex flex-wrap gap-3 mt-6">
-          <Link to="/shipping_rate" className="btn bg-brand text-white">Get a shipping rate</Link>
-          <a href={waLink()} target="_blank" rel="noreferrer" className="btn bg-wa text-white"><MessageCircle size={18}/>Ask on WhatsApp</a>
-        </div>
-      </Fade>
-    </div></section>
-
-    <section className="bg-amber-50 py-14"><div className="max-w-7xl mx-auto px-4 grid lg:grid-cols-2 gap-10 items-center">
-      <Fade><img src="/images/shop-ship.webp" alt="Shop & ship with Shopza" loading="lazy" className="rounded-3xl shadow-xl w-full"/></Fade>
-      <Fade><Badge>Shopza by {BRAND}</Badge>
-        <h2 className="text-3xl md:text-4xl font-black text-navy mt-3">Indian sweets, clothes and pooja items</h2>
-        <p className="text-slate-600 mt-3">Shopza sells Indian sweets, ethnic wear and brass pooja items. {BRAND} packs your order in India and ships it to your address.</p>
-        <div className="flex gap-3 mt-6"><Link to="/shopza" className="btn bg-navy text-white">Shop the collection</Link>
-        <Link to="/offers" className="btn bg-white text-navy border"><Gift size={18}/>See offers</Link></div>
-        <p className="text-sm text-slate-500 mt-4">{BRAND} ships every Shopza order from India.</p></Fade>
-    </div></section>
-
-    <Section eyebrow="Questions" title="Questions people ask before they ship"
-      sub="The answers cover food, weight, pickup, medicines, tracking and charges.">
-      <div className="max-w-3xl mx-auto space-y-3">
-        {FAQS.map(([q,a],i) => (
-          <div key={q} className="card overflow-hidden">
-            <button aria-expanded={faq===i} className="w-full flex justify-between items-center gap-4 p-5 font-extrabold text-navy text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" onClick={() => setFaq(faq===i?-1:i)}>{q}<ChevronDown className={faq===i?'rotate-180 transition shrink-0':'transition shrink-0'}/></button>
-            {faq===i && <motion.p initial={{opacity:0,height:0}} animate={{opacity:1,height:'auto'}} className="px-5 pb-5 text-slate-600 overflow-hidden">{a}</motion.p>}
-          </div>))}
-      </div>
-    </Section>
-
-    <section className="bg-gradient-to-r from-brand to-navy text-white py-16"><div className="max-w-5xl mx-auto px-4 text-center">
-      <Badge>Book a pickup</Badge>
-      <h2 className="text-3xl md:text-4xl font-black mt-3">Ready to send your parcel?</h2>
-      <p className="text-blue-100 mt-3">Enter the destination and weight to see carrier prices. Pickup in Bengaluru is free, and we re-weigh the parcel in front of you.</p>
-      <div className="flex flex-wrap justify-center gap-3 mt-7">
-        <Link to="/shipping_rate" className="btn bg-sun text-navy">Calculate your shipping rate</Link>
-        <a href={waLink()} target="_blank" rel="noreferrer" className="btn bg-wa text-white">Chat on WhatsApp</a>
-        <a href={telLink()} className="btn bg-white/10 border border-white/30 text-white">Call {PHONE}</a>
-      </div>
-    </div></section>
-  </>)
-}
 
 /* ---------------- SHIPPING RATE / DOMESTIC ---------------- */
 // Estimate only. This table is not the real price list. Confirm the price on WhatsApp.
@@ -196,10 +78,10 @@ export function RatePage({ domestic = false }) {
   }
   return (<>
     <section className="bg-navy text-white py-12"><div className="max-w-7xl mx-auto px-4 grid lg:grid-cols-2 gap-8 items-center">
-      <div><h1 className="text-4xl font-black">Shipping rate calculator</h1>
+      <div><h1 className="text-4xl font-black">{page('rate').title}</h1>
       <div className="flex gap-2 mt-5">{['International','Domestic'].map(t => (
         <button key={t} onClick={() => { setTab(t); setResult(null) }} className={`btn !py-2 ${tab===t ? 'bg-sun text-navy' : 'bg-white/10 text-white'}`}>{t}</button>))}</div>
-      <p className="text-blue-100 mt-4">Enter the destination, category and weight. {tab==='International' ? 'We show carrier prices for shipments from India.' : 'We show carrier prices for shipments inside India.'}</p></div>
+      <p className="text-blue-100 mt-4">{page('rate').text}</p></div>
       <img src="/images/fedex-plane.webp" alt="Cargo aircraft taking off with courier boxes" loading="lazy" className="rounded-3xl h-52 w-full object-cover"/>
     </div></section>
     <section className="py-12 bg-slate-50"><div className="max-w-4xl mx-auto px-4">
@@ -307,8 +189,8 @@ export function ShopzaPage() {
     <section className="bg-gradient-to-r from-amber-100 to-rose-50"><div className="max-w-7xl mx-auto px-4 py-12 grid lg:grid-cols-2 gap-10 items-center">
       <div><div className="flex flex-wrap gap-2 text-xs font-extrabold">{['Packed in India','Named brands','Delivery abroad',`Shipped by ${BRAND}`].map(t => <span key={t} className="bg-white rounded-full px-3 py-1">{t}</span>)}</div>
       <p className="font-bold text-amber-700 mt-5">Festive season</p>
-      <h1 className="text-5xl font-black text-navy mt-1">Indian products,<br/>shipped to you</h1>
-      <p className="text-slate-600 mt-4 text-lg">Buy Indian sweets, ethnic wear and brass pooja items here. We pack your order in India and ship it to your address.</p>
+      <h1 className="text-5xl font-black text-navy mt-1">{page('shopza').title}</h1>
+      <p className="text-slate-600 mt-4 text-lg">{page('shopza').text}</p>
       <a href="#products" className="btn bg-navy text-white mt-6">Shop the collection</a>
       <p className="text-sm text-slate-500 mt-3">{BRAND} ships every Shopza order from India.</p></div>
       <img src="/images/shopza-hero.webp" alt="Welcome to Shopza" fetchPriority="high" className="rounded-3xl shadow-2xl w-full"/>
@@ -405,8 +287,8 @@ export function OffersPage() {
   const list = offers === null ? [] : (offers.length ? offers : fallback)
   const fmt = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-IN') : ''
   return (<section className="py-14 bg-slate-50 min-h-[60vh]"><div className="max-w-6xl mx-auto px-4">
-    <div className="text-center"><Badge>Active offers</Badge><h1 className="text-4xl font-black text-navy mt-3">Courier offers</h1>
-    <p className="text-slate-500 mt-2">Copy a code and use it when you book. Each card shows the discount and the last date.</p></div>
+    <div className="text-center"><Badge>Active offers</Badge><h1 className="text-4xl font-black text-navy mt-3">{page('offers').title}</h1>
+    <p className="text-slate-500 mt-2">{page('offers').text}</p></div>
     {offers === null ? <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-10" aria-label="Loading offers">{[0,1,2].map(i => <div key={i} className="card overflow-hidden"><div className="skeleton h-36"/><div className="p-4 space-y-3"><div className="skeleton h-5 rounded"/><div className="skeleton h-4 rounded w-2/3"/><div className="skeleton h-10 rounded-xl w-1/2"/></div></div>)}</div> : (
     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-10">
       {list.map(o => (
@@ -443,8 +325,8 @@ export function SocialPage() {
     api('/api/seo-pages?social=true').then(list => setFeedPages(Array.isArray(list) ? list : [])).catch(() => setFeedPages([]))
   }, [])
   return (<section className="py-14 bg-slate-50"><div className="max-w-7xl mx-auto px-4">
-    <div className="text-center"><h1 className="text-4xl font-black text-navy">Videos</h1>
-    <p className="text-slate-500 mt-2">Short videos about packing, gifting and sending parcels from India.</p></div>
+    <div className="text-center"><h1 className="text-4xl font-black text-navy">{page('videos').title}</h1>
+    <p className="text-slate-500 mt-2">{page('videos').text}</p></div>
     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-10">
       {CONTENT.video.map(v => (
         <Fade key={v.id}><Go to={v.url} className="card overflow-hidden block group h-full">
@@ -481,8 +363,8 @@ export function TrackPage() {
   useEffect(() => { if (params.get('awb')) submit() }, [])
   const label = s => s.replaceAll('_',' ').replace(/\b\w/g, c => c.toUpperCase())
   return (<section className="py-14 bg-slate-50 min-h-[65vh]"><div className="max-w-3xl mx-auto px-4">
-    <div className="text-center"><Badge>Shipment tracking</Badge><h1 className="text-4xl font-black text-navy mt-3">Track your shipment</h1>
-    <p className="text-slate-500 mt-2">Enter the AWB number from your booking. We show each scan we have for it.</p></div>
+    <div className="text-center"><Badge>Shipment tracking</Badge><h1 className="text-4xl font-black text-navy mt-3">{page('track').title}</h1>
+    <p className="text-slate-500 mt-2">{page('track').text}</p></div>
     <form onSubmit={submit} className="card p-7 mt-8 flex flex-col sm:flex-row gap-3">
       <input className="input grow" placeholder="Enter your AWB number" value={awb} onChange={e => setAwb(e.target.value)}/>
       <button className="btn bg-brand text-white"><PackageSearch size={18}/>Track</button>
@@ -628,12 +510,12 @@ export function ProfilePage() {
 
 /* Legal pages. The text is a placeholder. */
 export function LegalPage({ kind }) {
-  const terms = kind === 'terms'
+  const terms = kind === 'terms', own = page(kind)
   return (<section className="py-14"><div className="max-w-3xl mx-auto px-4">
-    <h1 className="text-4xl font-black text-navy">{terms ? 'Terms and conditions' : 'Privacy policy'}</h1>
-    <p className="text-xs text-amber-700 bg-amber-50 rounded-xl p-3 mt-4"><b>Placeholder.</b> This page has no official legal text yet. Add the official text before you take real orders.</p>
+    <h1 className="text-4xl font-black text-navy">{own.title}</h1>
+    {!own.text && <p className="text-xs text-amber-700 bg-amber-50 rounded-xl p-3 mt-4"><b>Placeholder.</b> This page has no official legal text yet. Add the official text before you take real orders.</p>}
     <div className="prose mt-6 space-y-4 text-slate-600 leading-relaxed">
-      {terms ? <>
+      {own.text ? <div className="whitespace-pre-line">{own.text}</div> : terms ? <>
         <p>{BRAND}{SITE.legal_name && ` is run by ${SITE.legal_name}`}{SITE.legal_name ? '. We book' : ' books'} international and domestic courier shipments from Bengaluru, India.</p>
         <p>Quotes on this website are estimates. The final charge uses the chargeable weight we measure at pickup. Chargeable weight is the higher of actual weight and dimensional weight. The minimum billed weight is 0.5 kg. The destination, category and carrier also change the price.</p>
         <p>You must declare the contents of your parcel accurately. We will not ship items that Indian export law or destination customs rules prohibit or restrict. The receiver pays customs duty and tax at the destination unless we state otherwise in writing.</p>
