@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "MyCourier",
+    "slug": "courier-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.example.mycourier"
+    },
+    "android": {
+      "package": "com.example.mycourier",
+      "adaptiveIcon": {
+        "backgroundColor": "#07122e",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "scheme": "mycourier",
+    "plugins": [
+      "expo-secure-store"
+    ]
+  }
+}
