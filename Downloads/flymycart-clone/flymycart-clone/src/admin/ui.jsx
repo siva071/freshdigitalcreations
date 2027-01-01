@@ -52,7 +52,7 @@ export function useAct(after) {
   const act = async (fn, done) => {
     if (busy) return false
     setBusy(true)
-    try { await fn(); if (done) toast(done); await after?.(); return true } catch (e) { toast(e.message, true); return false } finally { setBusy(false) }
+    try { await fn(); if (done) toast(done); window.dispatchEvent(new Event('site-changed')); await after?.(); return true } catch (e) { toast(e.message, true); return false } finally { setBusy(false) }
   }
   return [act, busy]
 }

@@ -38,7 +38,7 @@ export function Home() {
         {user ? <T color={c.onNavy}>Hello, {user.name.split(' ')[0]}</T> : null}
         <T k="h1" color="#fff">Where in the world is your parcel going?</T>
       </View>
-      <View style={{ height: 250, overflow: 'hidden', backgroundColor: '#c9a347' }}><Image source={photo.hero} accessibilityLabel="FlyMyCart courier holding a parcel" resizeMode="cover" style={{ width: '100%', height: 300 }} /></View>
+      <View style={{ height: 250, overflow: 'hidden', backgroundColor: '#c9a347' }}><Image source={photo.hero} accessibilityLabel="Cargo plane with parcels" resizeMode="cover" style={{ width: '100%', height: 300 }} /></View>
 
       <View style={{ paddingHorizontal: 16, marginTop: -58, gap: 28 }}>
         <Label>

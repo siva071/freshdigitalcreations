@@ -6,7 +6,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { useFonts } from 'expo-font'
 import { StatusBar } from 'expo-status-bar'
 import { Calculator, House, MessageCircle, PackageSearch, ShoppingBag, UserRound, type LucideIcon } from 'lucide-react-native'
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { brand } from './src/brand'
@@ -15,6 +15,7 @@ import { Account, Ask, Article, Blog, Branches, Guide, Help, Legal, Offers, Prof
 import { Book, Booked, Bookings, Rates, Results, Track } from './src/screens/courier'
 import { Home } from './src/screens/home'
 import { Cart, Orders, Shop } from './src/screens/shop'
+import { loadSite } from './src/remote'
 import { StoreProvider, useStore } from './src/store'
 import { c, f } from './src/theme'
 import { Loading, T } from './src/ui'
@@ -23,7 +24,7 @@ const Tab = createBottomTabNavigator<TabParams>()
 const Stack = createNativeStackNavigator<StackParams>()
 const icon = (Icon: LucideIcon) => ({ focused }: { focused: boolean }) => <View style={{ width: 52, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? c.yellow : 'transparent' }}><Icon color={focused ? c.navy : c.muted} size={22} /></View>
 
-const Wordmark = () => <Text accessibilityRole="header" accessibilityLabel={brand.name} style={{ fontFamily: f.logo, fontSize: 31, lineHeight: 36, color: '#fff' }}>{brand.nameStart}<Text style={{ color: c.yellow }}>{brand.nameAccent}</Text>{brand.nameEnd} </Text>
+const Wordmark = () => <Text accessibilityRole="header" accessibilityLabel={brand.name} style={{ fontFamily: f.logo, fontSize: 31, lineHeight: 36, color: '#fff' }}>{brand.name.split(' ')[0]}<Text style={{ color: c.yellow }}> {brand.name.split(' ').slice(1).join(' ')}</Text> </Text>
 
 function TopBar() {
   const inset = useSafeAreaInsets()
@@ -53,8 +54,15 @@ function Main() {
 
 function Root() {
   const { ready } = useStore()
+  const [site, setSite] = useState(false)
+  useEffect(() => {
+    // Wait up to 3 seconds for the admin panel's settings, then open with the built-in ones
+    const timer = setTimeout(() => setSite(true), 3000)
+    void loadSite().finally(() => { clearTimeout(timer); setSite(true) })
+    return () => clearTimeout(timer)
+  }, [])
   const [fonts, fontError] = useFonts({ Barlow_400Regular, Barlow_500Medium, Barlow_600SemiBold, BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold, BarlowCondensed_800ExtraBold_Italic })
-  if (!ready || (!fonts && !fontError)) return <Loading />
+  if (!ready || !site || (!fonts && !fontError)) return <Loading />
   return (
     <NavigationContainer theme={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, background: c.bg, primary: c.blue } }} documentTitle={{ formatter: () => brand.name }}>
       <Stack.Navigator screenOptions={{ headerStyle: { backgroundColor: c.navy }, headerTintColor: '#fff', headerTitleStyle: { fontFamily: f.bold, fontSize: 18 }, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal' }}>

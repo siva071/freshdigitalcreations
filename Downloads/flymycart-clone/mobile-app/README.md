@@ -1,4 +1,4 @@
-# FlyMyCart mobile app (React Native + Expo)
+# Globe Courier mobile app (React Native + Expo)
 
 A separate Android and iPhone front end. It uses the **same backend and database** as the website
 (`https://flymycart-api.vercel.app`). It does not change any website or backend code.

@@ -1,4 +1,4 @@
-// City-to-country SEO route data. Original data compiled for FlyMyCart clone (30 Dec 2026).
+// City-to-country SEO route data. Original data compiled for Globe Courier clone (30 Dec 2026).
 export const SEO_CITIES = [
  {
   "slug": "bangalore",

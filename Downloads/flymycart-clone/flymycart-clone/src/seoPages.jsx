@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Plane, PackageSearch, ArrowRight, CheckCircle2, ChevronDown, MessageCircle } from 'lucide-react'
 import { Badge, Fade } from './components.jsx'
-import { waLink } from './data.js'
+import { BRAND, waLink } from './data.js'
 import { SEO_CITIES, SEO_COUNTRIES, cityBySlug, countryBySlug, routePath } from './seoData.js'
 import { BLOG_POSTS } from './blogData.js'
 
@@ -30,10 +30,10 @@ const REGION_CUSTOMS = {
 }
 
 const INTRO_VARIANTS = [
-  (c, d) => `You usually choose between speed, price and paperwork when you send a parcel from ${c.name} to ${d.name}. FlyMyCart books the shipment with an established carrier, arranges pickup in ${c.name}, ${c.state}, and prepares the export documents. You do not need to visit a courier office.`,
+  (c, d) => `You usually choose between speed, price and paperwork when you send a parcel from ${c.name} to ${d.name}. ${BRAND} books the shipment with an established carrier, arranges pickup in ${c.name}, ${c.state}, and prepares the export documents. You do not need to visit a courier office.`,
   (c, d) => `Families and students in ${c.name} send food, clothes, documents and medicines to ${d.name}. Pack the parcel for air travel, declare each item, and book a carrier that serves ${d.gateway} and addresses across ${d.name}.`,
   (c, d) => `Carriers price a courier booking from ${c.name} to ${d.name} mainly on chargeable weight and service speed. The number of items in the box does not set the price. Weigh the box well, pack it tight and write a clean invoice.`,
-  (c, d) => `Book doorstep pickup in ${c.name}, ${c.state}, if you ship to family, a university or a customer in ${d.name}. FlyMyCart packs to carrier rules, prepares the documents and shares tracking from the first scan until delivery.`,
+  (c, d) => `Book doorstep pickup in ${c.name}, ${c.state}, if you ship to family, a university or a customer in ${d.name}. ${BRAND} packs to carrier rules, prepares the documents and shares tracking from the first scan until delivery.`,
 ]
 
 function FaqAccordion({ faqs }) {
@@ -89,7 +89,7 @@ export function CourierRoutePage() {
      `Carriers charge on actual weight or volumetric weight, whichever is higher. Volumetric weight is length x width x height in cm divided by 5000. Put the items in a smaller box to cut the bill.`],
     [`Is doorstep pickup available in ${city.name}?`,
      city.slug === 'bangalore'
-       ? `Yes. FlyMyCart has seven branches across Bengaluru and covers pickup in ${city.name} directly. Staff re-weigh the parcel in front of you.`
+       ? `Yes. ${BRAND} has branches across Bengaluru and covers pickup in ${city.name} directly. Staff re-weigh the parcel in front of you.`
        : `Our partner network picks up parcels in ${city.name}. Send your pincode on WhatsApp. We confirm the pickup slot and the exact quote before you pay.`],
   ]
   return (<>
@@ -100,7 +100,7 @@ export function CourierRoutePage() {
         <p className="text-blue-100 mt-4 max-w-3xl text-lg">We pick up at your door in {city.name}, {city.state}. Transit usually takes {country.transit} working days, and you can track the parcel until delivery in {country.name}.</p>
         <div className="flex flex-wrap gap-3 mt-8">
           <Link to={`/shipping_rate?country=${encodeURIComponent(country.name)}`} className="btn bg-sun text-navy">Get a quote for this route</Link>
-          <a href={waLink(`Hi FlyMyCart, I want to send a courier from ${city.name} to ${country.name}. Please share the rate.`)} target="_blank" rel="noreferrer" className="btn bg-wa text-white"><MessageCircle size={18}/>WhatsApp quote</a>
+          <a href={waLink(`Hi ${BRAND}, I want to send a courier from ${city.name} to ${country.name}. Please share the rate.`)} target="_blank" rel="noreferrer" className="btn bg-wa text-white"><MessageCircle size={18}/>WhatsApp quote</a>
           <Link to="/track" className="btn bg-white/10 text-white border border-white/30"><PackageSearch size={18}/>Track a shipment</Link>
         </div>
       </div>

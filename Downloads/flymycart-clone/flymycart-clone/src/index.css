@@ -22,3 +22,5 @@ details summary:focus-visible{outline:2px solid #1257d6;outline-offset:2px;borde
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .btn:hover,a.card:hover,button.card:hover{transform:none}
 }
+/* Barcode label: print only the label, not the page around it */
+@media print{body.print-label *{visibility:hidden}body.print-label #label,body.print-label #label *{visibility:visible}body.print-label #label{position:fixed;inset:0;place-items:start}}

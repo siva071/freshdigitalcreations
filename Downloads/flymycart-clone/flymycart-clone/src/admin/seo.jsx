@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { BRAND } from '../data.js'
 import { shrinkImage } from '../lib/image.js'
 import { SEO_CATEGORIES, renderContentHtml } from '../seoPublic.jsx'
+import { Download, ExternalLink, Eye, EyeOff, Pencil, Plus, Tag, Trash2, Upload } from 'lucide-react'
+import { Button, Filter, IconButton, Pill, SearchBox, State, Table, Td } from './ui.jsx'
 
 const inputCls = 'border border-slate-300 rounded-lg px-3 py-2 w-full text-sm bg-white text-slate-900'
 const btnCls = 'bg-brand text-white font-bold rounded-lg px-4 py-2 text-sm disabled:opacity-50'
@@ -38,7 +41,7 @@ function downloadJson(name, data) {
 function SeoPreview({ form, runToken = '' }) {
   const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
   const slug = form.slug || 'your-page'
-  const metaTitle = form.seo_title || (form.title ? `${form.title} | FlyMyCart` : 'Page title | FlyMyCart')
+  const metaTitle = form.seo_title || (form.title ? `${form.title} | ${BRAND}` : `Page title | ${BRAND}`)
   const metaDesc = form.meta_description || form.ai_summary || 'Meta description shows here. Fill it in the SEO settings tab.'
   const body = renderContentHtml(form.content, form.content_type)
   const srcDoc = `<!doctype html><html><head><meta charset="utf-8"><style>
@@ -453,7 +456,7 @@ export function SeoPagesAdmin({ adminApi }) {
     const file = e.target.files?.[0]
     if (!file) return
     if (!file.type.startsWith('image/')) { alert('Please choose an image file.'); return }
-    shrinkImage(file, 1000).then(src => set('featured_image_url', src)).catch(ex => alert(ex.message))
+    shrinkImage(file, { max: 1000 }).then(src => set('featured_image_url', src)).catch(ex => alert(ex.message))
   }
 
   if (form) {
@@ -602,32 +605,12 @@ export function SeoPagesAdmin({ adminApi }) {
     <div className="space-y-5">
       {err && <p className="text-red-600 font-semibold">{err}</p>}
       {msg && <p className="bg-green-50 text-green-800 font-semibold rounded-xl p-3 text-sm">{msg}</p>}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[['Total pages', stats?.total ?? '…'], ['Published', stats?.published ?? '…'],
-          ['Drafts', stats?.drafts ?? '…'], ['In social feed', stats?.in_social ?? '…']].map(([t, n]) => (
-          <div key={t} className="bg-white rounded-2xl border border-slate-200 p-4">
-            <div className="text-sm font-bold text-slate-500">{t}</div>
-            <div className="text-3xl font-black text-navy mt-1">{n}</div>
-          </div>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-3 items-center">
-        <input className={`${inputCls} sm:w-72`} placeholder="Search pages by title or slug"
-          value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} />
-        <select className={`${inputCls} sm:w-48`} value={category} onChange={e => { setCategory(e.target.value); setPage(1) }}>
-          <option value="">All categories</option>
-          {SEO_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <select className={`${inputCls} sm:w-40`} value={status} onChange={e => { setStatus(e.target.value); setPage(1) }}>
-          <option value="">All status</option>
-          <option value="published">Published</option>
-          <option value="draft">Draft</option>
-        </select>
-        <div className="flex gap-2 ml-auto">
-          <button className={ghostCls} onClick={() => setShowImport(v => !v)}>Import JSON</button>
-          <button className={btnCls} onClick={openCreate}>Create page</button>
-        </div>
-      </div>
+      <div className="rounded-2xl bg-white p-5 shadow-md sm:p-7"><div className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-3xl font-bold text-slate-900">SEO Pages</h1><p className="mt-1 text-lg text-slate-600">Create and manage SEO-friendly static pages</p></div>
+        <div className="flex flex-wrap gap-3"><Button tone="plain" icon={Upload} onClick={() => setShowImport(v => !v)}>Import JSON</Button><Button icon={Plus} onClick={openCreate} className="bg-gradient-to-r from-blue-600 to-teal-600 hover:opacity-90">Create Page</Button></div></div>
+        <div className="mt-5 flex flex-col gap-3 lg:flex-row"><SearchBox placeholder="Search pages..." value={search} onChange={v => { setSearch(v); setPage(1) }} />
+          <Filter label="Category" value={category} onChange={v => { setCategory(v); setPage(1) }} options={[['', 'All Categories'], ...SEO_CATEGORIES.map(c => [c, c])]} />
+          <Filter label="Status" value={status} onChange={v => { setStatus(v); setPage(1) }} options={[['', 'All Status'], ['published', 'Published'], ['draft', 'Draft']]} /></div>
+        {stats && <p className="mt-4 text-slate-600">{stats.total} pages, {stats.published} published, {stats.drafts} drafts, {stats.in_social} in the social feed</p>}</div>
       {showImport && (
         <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
           <h3 className="font-extrabold text-navy">Import pages from JSON</h3>
@@ -641,47 +624,18 @@ export function SeoPagesAdmin({ adminApi }) {
           <button className={btnCls} onClick={() => doImport(importText)} disabled={!importText.trim()}>Import pasted JSON</button>
         </div>
       )}
-      {!list ? <p>Loading…</p> : !list.items.length ? (
-        <p className="bg-white rounded-2xl border p-6">No pages found. Click Create page to add the first one.</p>
-      ) : (
+      {!list ? <State reload={() => {}} /> : (
         <>
-          <div className="overflow-x-auto bg-white rounded-2xl border border-slate-200">
-            <table className="min-w-full text-sm">
-              <thead><tr className="bg-slate-50 text-left">
-                {['Page', 'Category', 'Status', 'Social', 'Updated', 'Actions'].map(h => (
-                  <th key={h} className="px-4 py-3 font-extrabold text-navy whitespace-nowrap">{h}</th>))}
-              </tr></thead>
-              <tbody>
-                {list.items.map(p => (
-                  <tr key={p.id}>
-                    <td className="px-4 py-3 align-top border-t border-slate-100">
-                      <b className="text-navy">{p.title}</b><br />
-                      <a className="text-brand font-semibold break-all" href={`/seo/${p.slug}`} target="_blank" rel="noreferrer">/seo/{p.slug}</a>
-                    </td>
-                    <td className="px-4 py-3 align-top border-t border-slate-100 whitespace-nowrap">{p.category}</td>
-                    <td className="px-4 py-3 align-top border-t border-slate-100">
-                      <button className={`rounded-full px-3 py-1 text-xs font-extrabold ${p.status === 'published' ? 'bg-green-100 text-green-800' : 'bg-slate-200 text-slate-700'}`}
-                        onClick={() => act(() => adminApi(`/api/admin/seo-pages/${p.id}`, { method: 'PATCH', body: { status: p.status === 'published' ? 'draft' : 'published' } }))}>
-                        {p.status === 'published' ? 'Published' : 'Draft'}
-                      </button>
-                    </td>
-                    <td className="px-4 py-3 align-top border-t border-slate-100">
-                      <input type="checkbox" checked={p.show_in_social} aria-label="Show in social feed"
-                        onChange={e => act(() => adminApi(`/api/admin/seo-pages/${p.id}`, { method: 'PATCH', body: { show_in_social: e.target.checked } }))} />
-                    </td>
-                    <td className="px-4 py-3 align-top border-t border-slate-100 whitespace-nowrap">{fmtDate(p.updated_at)}</td>
-                    <td className="px-4 py-3 align-top border-t border-slate-100 whitespace-nowrap">
-                      <button className="text-brand font-bold mr-3" onClick={() => navigator.clipboard?.writeText(p.url)}>Copy URL</button>
-                      <button className="text-brand font-bold mr-3" onClick={() => downloadJson(`${p.slug}.json`, [p])}>Export JSON</button>
-                      <button className="text-brand font-bold mr-3" onClick={() => openEdit(p)}>Edit</button>
-                      <button className="text-red-600 font-bold"
-                        onClick={() => confirm(`Delete page "${p.title}"?`) && act(() => adminApi(`/api/admin/seo-pages/${p.id}`, { method: 'DELETE' }))}>Delete</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table head={['Page', 'Category', 'Status', 'Social', 'Updated', 'Actions']} rows={list.items} empty="No pages found. Press Create Page to add one." render={p => {
+            const patch = body => act(() => adminApi(`/api/admin/seo-pages/${p.id}`, { method: 'PATCH', body })), live = p.status === 'published'
+            return <tr key={p.id} className="hover:bg-slate-50">
+              <Td><div className="text-lg font-semibold text-slate-900">{p.title}</div><a className="inline-flex items-center gap-1 break-all text-slate-500 hover:text-blue-700" href={`/seo/${p.slug}`} target="_blank" rel="noreferrer">/{p.slug}<ExternalLink size={15} className="shrink-0 text-blue-600" /></a></Td>
+              <Td><Pill icon={Tag}>{p.category}</Pill></Td>
+              <Td><button type="button" title={live ? 'Click to unpublish' : 'Click to publish'} onClick={() => patch({ status: live ? 'draft' : 'published' })}><Pill tone={live ? 'green' : 'amber'} icon={live ? Eye : EyeOff}>{live ? 'Published' : 'Draft'}</Pill></button></Td>
+              <Td><button type="button" aria-label={p.show_in_social ? 'Remove from the social feed' : 'Show in the social feed'} onClick={() => patch({ show_in_social: !p.show_in_social })} className={`rounded-lg p-3 ${p.show_in_social ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>{p.show_in_social ? <Eye size={18} /> : <EyeOff size={18} />}</button></Td>
+              <Td className="whitespace-nowrap">{fmtDate(p.updated_at)}</Td>
+              <Td><div className="flex"><IconButton icon={Download} tone="text-green-600" label={`Download ${p.title}`} onClick={() => downloadJson(`${p.slug}.json`, [p])} /><IconButton icon={Pencil} label={`Edit ${p.title}`} onClick={() => openEdit(p)} /><IconButton icon={Trash2} tone="text-red-600" label={`Delete ${p.title}`} onClick={() => confirm(`Delete page "${p.title}"?`) && act(() => adminApi(`/api/admin/seo-pages/${p.id}`, { method: 'DELETE' }))} /></div></Td></tr>
+          }} />
           <div className="flex items-center gap-3 text-sm font-semibold">
             <span>{list.total ? `${(list.page - 1) * list.per_page + 1} to ${Math.min(list.total, list.page * list.per_page)} of ${list.total} pages` : '0 pages'}</span>
             <button className={ghostCls} disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Prev</button>

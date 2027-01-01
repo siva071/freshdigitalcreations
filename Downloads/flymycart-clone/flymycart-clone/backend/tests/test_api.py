@@ -69,7 +69,7 @@ def test_booking_and_tracking_flow(client, auth_headers):
     r = client.post("/api/bookings", headers=auth_headers, json=payload)
     assert r.status_code == 201, r.text
     booking = r.json()
-    assert booking["awb"].startswith("FMC") and booking["status"] == "booked"
+    assert booking["awb"].startswith("GBC") and booking["status"] == "booked"
     assert booking["estimated_price"] == round(2 * 780 * 1.08)
     assert [e["status"] for e in booking["events"]] == ["booked", "pickup_scheduled"]
     # my bookings + detail

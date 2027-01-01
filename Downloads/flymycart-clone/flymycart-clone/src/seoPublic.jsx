@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { MessageCircle, PackageSearch, Plane } from 'lucide-react'
 import { Badge, Fade } from './components.jsx'
-import { waLink } from './data.js'
+import { BRAND, waLink } from './data.js'
 import { api } from './lib/api.js'
 
 export const SEO_CATEGORIES = ['Services', 'Guides', 'Blog', 'Destinations', 'Landing Pages', 'Legal & Info']
@@ -188,7 +188,7 @@ export function SeoPageView() {
   }, [slug])
   useEffect(() => {
     if (!page) return
-    const title = page.seo_title || `${page.title} | FlyMyCart`
+    const title = page.seo_title || `${page.title} | ${BRAND}`
     const desc = page.meta_description || page.ai_summary || ''
     document.title = title
     setMeta('meta[name="description"]', 'content', desc)

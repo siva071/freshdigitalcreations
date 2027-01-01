@@ -75,8 +75,8 @@ export function Offers() {
       <div className="flex gap-3 sm:col-span-2"><Button type="submit" busy={busy}>Save offer</Button><Button tone="plain" onClick={() => setForm(null)}>Cancel</Button></div></form></Modal>}
   </>
 }
-export const ImageField = ({ value, onChange, toast }) => <div className="grid gap-4 rounded-lg border border-slate-200 p-4 sm:col-span-2 sm:grid-cols-[1fr_auto]"><div className="space-y-3">
-  <Field label="Upload a picture"><input type="file" accept="image/*" className={input} onChange={e => { const f = e.target.files?.[0]; if (f) shrinkImage(f).then(onChange).catch(x => toast(x.message, true)) }} /></Field>
+export const ImageField = ({ value, onChange, toast, logo }) => <div className="grid gap-4 rounded-lg border border-slate-200 p-4 sm:col-span-2 sm:grid-cols-[1fr_auto]"><div className="space-y-3">
+  <Field label="Upload a picture"><input type="file" accept="image/*" className={input} onChange={e => { const f = e.target.files?.[0]; if (f) shrinkImage(f, logo ? { logo, max: 400 } : {}).then(onChange).catch(x => toast(x.message, true)) }} /></Field>
   <Field label="Or paste a picture link" value={String(value || '').startsWith('data:') ? '' : value || ''} onChange={e => onChange(e.target.value)} /></div>
   {value && <div className="space-y-2 text-center"><img src={value} alt="Preview" className="h-28 w-40 rounded-lg object-cover" /><Button small tone="plain" onClick={() => onChange('')}>Remove</Button></div>}</div>
 
@@ -129,7 +129,7 @@ export function Wallets() {
 }
 
 const useRates = () => { const r = useLoad('/api/admin/rates'); const [f, setF] = useState(null); useEffect(() => { if (r.data) setF(structuredClone(r.data)) }, [r.data]); return { ...r, f, setF } }
-export function CountryRates() {
+export function BackupCountries() {
   const { query } = usePanel()
   const { f, setF, err, reload } = useRates()
   const [q, setQ] = useState(query)
@@ -137,17 +137,17 @@ export function CountryRates() {
   useEffect(() => setQ(query), [query])
   if (!f) return <State err={err} reload={reload} />
   const countries = Object.fromEntries(Object.entries(f.countries).map(([k, v]) => [k, Number(v)]))
-  return <><PageTitle icon={BadgePercent} title="Country Rates" sub="Price per kg for each country. New quotes on the website and app use these."><Button icon={Save} busy={busy} onClick={() => act(() => adminApi('/api/admin/rates', { method: 'PUT', body: { countries, default_per_kg: Number(f.default_per_kg) } }), 'Country rates saved')}>Save rates</Button></PageTitle>
+  return <><PageTitle icon={BadgePercent} title="Backup country prices" sub="Price per kg for each country."><Button icon={Save} busy={busy} onClick={() => act(() => adminApi('/api/admin/rates', { method: 'PUT', body: { countries, default_per_kg: Number(f.default_per_kg) } }), 'Country rates saved')}>Save rates</Button></PageTitle>
     <Panel className="flex"><SearchBox value={q} onChange={setQ} placeholder="Search countries..." /></Panel>
     <Panel className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{Object.keys(f.countries).sort().filter(k => matches(q, k)).map(k => <Field key={k} label={k} type="number" min="1" max="100000" value={f.countries[k]} onChange={e => setF({ ...f, countries: { ...f.countries, [k]: e.target.value } })} hint="₹ per kg" />)}{matches(q, 'Other countries') && <Field label="Other countries" type="number" min="1" max="100000" value={f.default_per_kg} onChange={e => setF({ ...f, default_per_kg: e.target.value })} hint="₹ per kg, used for any country not listed" />}</Panel></>
 }
-export function Rates() {
+export function BackupCarriers() {
   const { f, setF, err, reload } = useRates()
   const [act, busy] = useAct(reload)
   if (!f) return <State err={err} reload={reload} />
   const set = (g, i, k, v) => setF({ ...f, [g]: f[g].map((c, j) => j === i ? { ...c, [k]: v } : c) })
   const clean = g => f[g].map(c => ({ ...c, multiplier: Number(c.multiplier) }))
   const group = (g, name) => <Panel key={g}><h2 className="mb-5 text-xl font-semibold text-slate-900">{name}</h2><div className="space-y-5">{f[g].map((c, i) => <div key={i} className="grid items-end gap-4 border-b border-slate-200 pb-5 last:border-0 last:pb-0 sm:grid-cols-[2fr_1fr_1fr_auto]"><Field label="Carrier" value={c.name} disabled /><Field label="Transit time" maxLength={40} value={c.transit} onChange={e => set(g, i, 'transit', e.target.value)} /><Field label="Price multiplier" type="number" step="0.01" min="0.01" max="20" value={c.multiplier} onChange={e => set(g, i, 'multiplier', e.target.value)} /><div className="pb-3"><Check label="On" checked={c.active} onChange={v => set(g, i, 'active', v)} /></div></div>)}</div></Panel>
-  return <><PageTitle icon={IndianRupee} title="Rates" sub="Price = billed weight × price per kg × carrier multiplier."><Button icon={Save} busy={busy} onClick={() => act(() => adminApi('/api/admin/rates', { method: 'PUT', body: { international: clean('international'), domestic: clean('domestic'), domestic_per_kg: Number(f.domestic_per_kg) } }), 'Rates saved')}>Save rates</Button></PageTitle>
+  return <><PageTitle icon={IndianRupee} title="Backup carriers" sub="Price = billed weight × price per kg × carrier multiplier."><Button icon={Save} busy={busy} onClick={() => act(() => adminApi('/api/admin/rates', { method: 'PUT', body: { international: clean('international'), domestic: clean('domestic'), domestic_per_kg: Number(f.domestic_per_kg) } }), 'Rates saved')}>Save rates</Button></PageTitle>
     {group('international', 'International carriers')}<Panel><div className="max-w-sm"><Field label="Price per kg inside India (₹)" type="number" min="1" value={f.domestic_per_kg} onChange={e => setF({ ...f, domestic_per_kg: e.target.value })} /></div></Panel>{group('domestic', 'Carriers inside India')}</>
 }

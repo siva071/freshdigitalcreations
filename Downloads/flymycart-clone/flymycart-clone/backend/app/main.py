@@ -1,4 +1,4 @@
-"""FlyMyCart clone — FastAPI backend.
+"""Globe Courier clone — FastAPI backend.
 
 Run locally:  uvicorn app.main:app --reload --port 8000   (from backend/)
 API docs:     http://localhost:8000/docs
@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 
 from .config import CORS_ORIGINS
 from .database import Base, SessionLocal, engine
-from .routers import admin, admin_extra, auth, bookings, misc, seo_pages, shopza
+from .routers import admin, admin_extra, admin_rows, auth, bookings, misc, seo_pages, shopza
 from .seed import seed_all
 
 
@@ -30,6 +30,7 @@ def _migrate():
         "ALTER TABLE products ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0",
         "ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS handled BOOLEAN DEFAULT FALSE",
         "ALTER TABLE offers ADD COLUMN IF NOT EXISTS image_url TEXT DEFAULT ''",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE",
         "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS insurance BOOLEAN NOT NULL DEFAULT FALSE",
         "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS payment_status VARCHAR(20) NOT NULL DEFAULT 'unpaid'",
         "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS payment_method VARCHAR(20) NOT NULL DEFAULT 'cod'",
@@ -64,7 +65,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="FlyMyCart Clone API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Globe Courier Clone API", version="1.0.0", lifespan=lifespan)
 
 @app.middleware("http")
 async def server_errors_as_json(request: Request, call_next):
@@ -87,6 +88,8 @@ app.add_middleware(
 
 app.include_router(admin.router)
 app.include_router(admin_extra.router)
+app.include_router(admin_rows.router)
+app.include_router(admin_rows.public)
 app.include_router(auth.router)
 app.include_router(bookings.router)
 app.include_router(shopza.router)
@@ -96,7 +99,7 @@ app.include_router(seo_pages.router)
 
 @app.get("/")
 def root():
-    return {"service": "FlyMyCart Clone API", "docs": "/docs", "health": "/api/health"}
+    return {"service": "Globe Courier Clone API", "docs": "/docs", "health": "/api/health"}
 
 
 @app.get("/api/health")

@@ -20,6 +20,7 @@ class User(Base):
     phone: Mapped[str] = mapped_column(String(20), default="")
     password_hash: Mapped[str] = mapped_column(String(255))
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     addresses: Mapped[list["Address"]] = relationship(back_populates="user", cascade="all, delete-orphan")
@@ -302,4 +303,53 @@ class Payment(Base):
     status: Mapped[str] = mapped_column(String(20), default="captured")
     method: Mapped[str] = mapped_column(String(20), default="")
     reference: Mapped[str] = mapped_column(String(80), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AdminRow(Base):
+    """One editable record: a rate, zone, pincode range, review, banner and so on.
+
+    The full record is JSON in `data`. The other columns are copies used for lookups.
+    See rows.py for what each kind holds.
+    """
+    __tablename__ = "admin_rows"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(30), index=True)
+    k1: Mapped[str] = mapped_column(String(120), default="", index=True)  # country, zone or area
+    k2: Mapped[str] = mapped_column(String(120), default="")  # carrier
+    k3: Mapped[str] = mapped_column(String(120), default="")  # service
+    lo: Mapped[float] = mapped_column(Float, default=0)
+    hi: Mapped[float] = mapped_column(Float, default=0)
+    amount: Mapped[float] = mapped_column(Float, default=0)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    data: Mapped[str] = mapped_column(Text, default="{}")
+
+
+class Vendor(Base):
+    """A customer account that books at a discount."""
+    __tablename__ = "vendors"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
+    code: Mapped[str] = mapped_column(String(20), unique=True)
+    company: Mapped[str] = mapped_column(String(160), default="")
+    notes: Mapped[str] = mapped_column(Text, default="")
+    discount: Mapped[float] = mapped_column(Float, default=0)  # percent
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    user: Mapped[User] = relationship()
+
+
+class ReservedTracking(Base):
+    """Tracking IDs printed ahead of time and attached to a booking later."""
+    __tablename__ = "reserved_tracking"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    awb: Mapped[str] = mapped_column(String(32), unique=True)
+    status: Mapped[str] = mapped_column(String(20), default="reserved")  # reserved | used | cancelled
+    booking_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

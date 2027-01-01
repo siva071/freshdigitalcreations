@@ -277,7 +277,7 @@ def payments(db: Session = Depends(get_db)):
         return db.scalar(select(func.coalesce(func.sum(Payment.amount), 0)).where(Payment.type == kind, Payment.status == status)) or 0
     collected, refunded = total("payment", "captured"), total("refund", "refunded")
     return {
-        "settings": {"key_id": s.get("key_id", ""), "business_name": s.get("business_name", "Fly My Cart Courier"),
+        "settings": {"key_id": s.get("key_id", ""), "business_name": s.get("business_name", "Globe Courier"),
                      "has_secret": bool(s.get("secret")), "updated_at": _dt(row.updated_at) if row else None},
         "summary": {"collected": collected, "refunded": refunded, "net": collected - refunded,
                     "failed": db.scalar(select(func.count()).select_from(Payment).where(Payment.status == "failed")) or 0},
@@ -289,7 +289,7 @@ def payments(db: Session = Depends(get_db)):
 class PaymentSettingsIn(BaseModel):
     key_id: str = Field(default="", max_length=60, pattern=r"^(rzp_(live|test)_\w+)?$")
     key_secret: str = Field(default="", max_length=200)  # blank = keep the saved one
-    business_name: str = Field(default="Fly My Cart Courier", max_length=120)
+    business_name: str = Field(default="Globe Courier", max_length=120)
 
 
 @router.put("/payments/settings")

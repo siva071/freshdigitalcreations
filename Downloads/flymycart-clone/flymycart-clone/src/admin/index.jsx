@@ -1,14 +1,23 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { BadgePercent, Bell, Box, ChevronDown, ChevronLeft, ChevronRight, CreditCard, FileText, IndianRupee, LayoutDashboard, LogOut, MessageCircle, Package, RotateCw, Search, Settings as Gear, Store, Tag, User, UserRound, Users as UsersIcon, Wallet } from 'lucide-react'
+import { BadgePercent, Bell, Box, ChevronDown, ChevronLeft, ChevronRight, CreditCard, DollarSign, FileText, GalleryHorizontal, Globe, Hash, LayoutDashboard, LogOut, MapPin, MessageCircle, Package, PhoneCall, RotateCw, Search, Settings as Gear, Store, Tag, Truck, User, UserRound, Users as UsersIcon, Video } from 'lucide-react'
 import { adminApi, Button, getToken, input, PanelContext, setToken } from './ui.jsx'
 import { Bookings, QuoteRequests } from './shipping.jsx'
-import { CountryRates, Coupons, Offers, Payments, Rates, Wallets } from './money.jsx'
+import { Coupons, Offers, Payments, Wallets } from './money.jsx'
+import { CountryRates, DomesticCarriers, DomesticLeads, DomesticPincodes, DomesticRates, DomesticSettings, Rates, VendorRates, Zones } from './rates.jsx'
+import { BannersAdmin, BranchesAdmin, ContactNumbers, GoogleReviews, HeroSlider, ReservedTracking, SocialVideos, TestimonialsAdmin, Website } from './content.jsx'
+import { BRAND } from '../data.js'
 import { Dashboard, Settings, Shopza, Users, Vendors } from './people.jsx'
 import { SeoPagesAdmin } from './seo.jsx'
 
-const TABS = [['dashboard', 'Dashboard', LayoutDashboard, Dashboard], ['shopza', 'Shopza Store', Store, Shopza], ['quotes', 'Quote Requests', MessageCircle, QuoteRequests], ['bookings', 'Bookings', Box, Bookings], ['coupons', 'Coupons', Tag, Coupons], ['offers', 'Offers', Tag, Offers], ['payments', 'Payments', CreditCard, Payments], ['wallet', 'Wallet Management', Wallet, Wallets], ['country-rates', 'Country Rates', BadgePercent, CountryRates], ['rates', 'Rates', IndianRupee, Rates], ['vendors', 'Vendors', UsersIcon, Vendors], ['users', 'Users', UserRound, Users], ['seo', 'SEO Pages', FileText, null], ['settings', 'Settings', Gear, Settings]]
-const Brand = () => <div className="flex items-center gap-3"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-600 text-white"><Package size={28} /></span><div className="leading-tight"><div className="whitespace-nowrap text-xl font-semibold text-slate-900 sm:text-2xl">Fly My Cart Courier</div><div className="text-blue-700">Admin Panel</div></div></div>
+const TABS = [
+  ['shopza', 'Shopza Store', Store, Shopza], ['quotes', 'Quote Requests', MessageCircle, QuoteRequests], ['bookings', 'Bookings', Box, Bookings], ['coupons', 'Coupons', Tag, Coupons], ['offers', 'Offers', Tag, Offers], ['payments', 'Payments', CreditCard, Payments],
+  ['wallet', 'Wallet Management', DollarSign, Wallets], ['country-rates', 'Country Rates', BadgePercent, CountryRates], ['rates', 'Rates', DollarSign, Rates], ['vendors', 'Vendors', UsersIcon, Vendors], ['vendor-rates', 'Vendor Rates', DollarSign, VendorRates], ['zones', 'Zone Management', Globe, Zones],
+  ['domestic-carriers', 'Domestic Carriers', Truck, DomesticCarriers], ['domestic-rates', 'Domestic Rates', DollarSign, DomesticRates], ['domestic-settings', 'Domestic Settings', Gear, DomesticSettings], ['domestic-pincodes', 'Domestic Pincodes', MapPin, DomesticPincodes], ['domestic-leads', 'Domestic Leads', UserRound, DomesticLeads],
+  ['users', 'Users', UsersIcon, Users], ['social-videos', 'Social Videos', Video, SocialVideos], ['seo', 'SEO Pages', FileText, null], ['reserved-tracking', 'Reserved Tracking', Hash, ReservedTracking], ['google-review', 'Google Review', Tag, GoogleReviews], ['testimonial', 'Testimonial', Tag, TestimonialsAdmin],
+  ['settings', 'Settings', Gear, Settings], ['dashboard', 'Dashboard', LayoutDashboard, Dashboard], ['banner', 'Banner', LayoutDashboard, BannersAdmin], ['hero-slider', 'Hero Slider', GalleryHorizontal, HeroSlider], ['branches', 'Branches', MapPin, BranchesAdmin], ['contact-numbers', 'Contact Numbers', PhoneCall, ContactNumbers], ['website', 'Website', Globe, Website],
+]
+const Brand = () => <div className="flex items-center gap-3"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-blue-600 text-white"><Package size={28} /></span><div className="leading-tight"><div className="whitespace-nowrap text-xl font-semibold text-slate-900 sm:text-2xl">{BRAND}</div><div className="text-blue-700">Admin Panel</div></div></div>
 
 /** Small menu that closes on outside click or Escape */
 function Menu({ open, onClose, children, className = '' }) {
@@ -37,7 +46,7 @@ function Login({ onDone }) {
 
 export default function AdminPage() {
   const [authed, setAuthed] = useState(Boolean(getToken()))
-  useEffect(() => { document.title = 'Admin | FlyMyCart'; const out = () => setAuthed(false); window.addEventListener('fmc-admin-signout', out); return () => window.removeEventListener('fmc-admin-signout', out) }, [])
+  useEffect(() => { document.title = `Admin | ${BRAND}`; const out = () => setAuthed(false); window.addEventListener('fmc-admin-signout', out); return () => window.removeEventListener('fmc-admin-signout', out) }, [])
   return authed ? <Shell signOut={() => { setToken(null); setAuthed(false) }} /> : <Login onDone={() => setAuthed(true)} />
 }
 
@@ -53,7 +62,7 @@ function Shell({ signOut }) {
   const [q, setQ] = useState('')
   const [found, setFound] = useState(null)
   const nav = useRef(null)
-  const tab = TABS.find(t => t[0] === section) || TABS[0]
+  const tab = TABS.find(t => t[0] === section) || TABS.find(t => t[0] === 'dashboard')
   const Page = tab[3]
   const go = (key, text = '') => { setQuery(text); setMenu(''); navigate(`/admin/${key}`) }
 

@@ -41,7 +41,7 @@ export async function demoApi(path: string, method: string, body: any, token: st
     if (method === 'GET') return bookings
     const q = quote(body)
     const b: Booking = {
-      ...body, id: bookings.length + 1, awb: 'FMC' + Date.now(), chargeable_weight_kg: q.chargeable_weight_kg, status: 'booked', created_at: now,
+      ...body, id: bookings.length + 1, awb: 'GBC' + Date.now(), chargeable_weight_kg: q.chargeable_weight_kg, status: 'booked', created_at: now,
       estimated_price: q.quotes.find(x => x.carrier === body.carrier)?.price ?? 0,
       events: [{ status: 'booked', description: 'Shipment booked & AWB generated', location: 'Bengaluru, India', created_at: now }, { status: 'pickup_scheduled', description: 'Our team will call you to schedule the pickup', location: 'Bengaluru, India', created_at: now }],
     }
