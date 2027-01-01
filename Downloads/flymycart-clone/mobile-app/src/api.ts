@@ -18,7 +18,19 @@ export type Booking = {
 }
 export type Tracking = { awb: string; status: string; carrier: string; destination_country: string; events: TrackEvent[] }
 export type Product = { id: number; name: string; brand: string; tag: string; description: string; price: number; mrp: number; image: string; rating: string; category?: string; unit?: string; left?: number | null }
-export type Order = { id: number; total: number; status: string; payment_status: string; delivery_country: string; created_at: string; items: { product_id: number; product_name: string; unit_price: number; quantity: number }[] }
+export type Address = { id?: number; label: string; full_name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string; country: string; is_default: boolean }
+export type PayInfo = { key: string; order_id: string; amount: number; currency: string; name: string; prefill: Record<string, string> }
+export type Order = {
+  id: number; total: number; status: string; payment_status: string; payment_method?: string; delivery_country: string; created_at: string
+  items: { product_id: number; product_name: string; unit_price: number; quantity: number }[]
+  goods: number; discount: number; coupon_code: string; shipping: number; shipping_method?: string; handling: number
+  address?: Omit<Address, 'label' | 'is_default'> | null; events?: { status: string; at: string }[]; pay?: PayInfo | null
+}
+export type Bill = {
+  items: number; mrp: number; goods: number; discount: number; coupon: string; coupon_error: string; options: { id: string; name: string; transit: string; price: number }[]; option: string
+  shipping: number; delivery_error: string; handling: number; total: number; weight_kg: number; min_order: number; methods: string[]
+}
+export type StoreConfig = { fee: number; free_above: number; eta: string; handling: number; min_order: number; cod: boolean; cod_limit: number; online: boolean }
 export type Offer = { id: number; code: string; title: string; description: string; discount_percent: number; valid_from: string; valid_to: string; image_url?: string }
 export type Guide = { id: number; title: string; slug: string; category: string; content_type: string; meta_description: string; featured_image_url: string; url: string; content?: string }
 
@@ -31,7 +43,7 @@ let onExpired: () => void = () => {}
 export const setApiToken = (t: string | null) => { token = t }
 export const setOnExpired = (fn: () => void) => { onExpired = fn }
 
-export async function api<T>(path: string, method: 'GET' | 'POST' | 'PUT' = 'GET', body?: unknown): Promise<T> {
+export async function api<T>(path: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET', body?: unknown): Promise<T> {
   if (DEMO) return demoApi(path, method, body, token) as Promise<T>
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), 30000)

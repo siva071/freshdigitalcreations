@@ -16,7 +16,7 @@ export type Stack = {
   Results: { shipment: Shipment; result: QuoteResult }
   Book: { shipment: Shipment; quote: Quote }
   Booked: { booking: Booking }
-  Cart: undefined; SignIn: undefined; SignUp: undefined; Bookings: undefined; Orders: undefined; Profile: undefined
+  Cart: undefined; Checkout: undefined; Order: { id: number; placed?: boolean; note?: string }; SignIn: undefined; SignUp: undefined; Bookings: undefined; Orders: undefined; Profile: undefined
   Offers: undefined; Blog: undefined; Article: { slug: string }; Guide: { slug: string }; Help: undefined; Branches: undefined
   Ask: { subject?: string; message?: string } | undefined
   Sell: undefined; Videos: undefined; Legal: { page: 'terms' | 'privacy' }
@@ -41,7 +41,8 @@ export function useOpen() {
     if (path === '/shipping_rate') return nav.navigate('Main', { screen: 'Rates', params: { type: 'international', at: Date.now(), country: decodeURIComponent(/(?:^|&)country=([^&]*)/.exec(query)?.[1]?.replace(/\+/g, ' ') ?? '') } })
     if (path === '/domestic-quote') return nav.navigate('Main', { screen: 'Rates', params: { type: 'domestic', at: Date.now() } })
     if (path === '/') return tab('Home')
-    if (path === '/shopza') return tab('Shop')
+    if (path === '/shopza/orders') return nav.navigate('Orders')
+    if (path === '/shopza' || path.startsWith('/shopza/')) return tab('Shop')
     if (path === '/track') return tab('Track')
     if (path === '/profile') return tab('Account')
     if (path === '/offers') return nav.navigate('Offers')

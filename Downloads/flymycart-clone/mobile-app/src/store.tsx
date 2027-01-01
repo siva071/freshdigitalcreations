@@ -22,6 +22,7 @@ type Store = {
   signOut: () => void
   saveProfile: (b: { name: string; phone: string }) => Promise<void>
   cart: CartLine[]; cartCount: number; cartTotal: number
+  lastCountry: string; setLastCountry: (c: string) => void
   setQty: (p: Product, qty: number) => void; clearCart: () => void; syncCart: (fresh: Product[]) => void
 }
 const Ctx = createContext<Store>(null as unknown as Store)
@@ -32,6 +33,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [signedIn, setSignedIn] = useState(false)
   const [user, setUser] = useState<User | null>(null)
   const [cart, setCart] = useState<CartLine[]>([])
+  const [lastCountry, setLastCountry] = useState('India')
   const loaded = useRef(false)
 
   const signOut = () => { setApiToken(null); setSignedIn(false); setUser(null); void vault.set(null); AsyncStorage.removeItem('pickup').catch(() => {}) }
@@ -40,6 +42,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setOnExpired(signOut)
     void (async () => {
       try { const raw = DEMO ? null : await AsyncStorage.getItem('cart'); if (raw) setCart(JSON.parse(raw)) } catch { /* start with an empty cart */ }
+      try { const to = DEMO ? null : await AsyncStorage.getItem('country'); if (to) setLastCountry(to) } catch { /* India */ }
       loaded.current = true
       const t = await vault.get()
       if (t) { setApiToken(t); setSignedIn(true) }
@@ -49,13 +52,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [])
   useEffect(() => { if (loaded.current && !DEMO) AsyncStorage.setItem('cart', JSON.stringify(cart)).catch(() => {}) }, [cart])
 
+  useEffect(() => { if (loaded.current && !DEMO) AsyncStorage.setItem('country', lastCountry).catch(() => {}) }, [lastCountry])
+
   const enter = async (path: string, body: object) => {
     const r = await api<{ access_token: string; user: User }>(path, 'POST', body)
     setApiToken(r.access_token); setUser(r.user); setSignedIn(true); await vault.set(r.access_token)
   }
 
   const value = useMemo<Store>(() => ({
-    ready, user, signedIn, signOut,
+    ready, user, signedIn, signOut, lastCountry, setLastCountry,
     signIn: (email, password) => enter('/api/auth/login', { email, password }),
     signUp: b => enter('/api/auth/signup', b),
     saveProfile: async b => setUser(await api<User>('/api/auth/me', 'PUT', b)),
@@ -68,6 +73,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     clearCart: () => setCart([]),
     // Refresh saved prices and drop products that are no longer sold
     syncCart: fresh => setCart(old => old.flatMap(l => { const p = fresh.find(x => x.id === l.product.id); return p ? [{ product: p, qty: l.qty }] : [] })),
-  }), [ready, user, signedIn, cart])
+  }), [ready, user, signedIn, cart, lastCountry])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

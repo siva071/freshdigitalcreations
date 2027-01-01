@@ -14,7 +14,8 @@ import { contact, useNav, type Stack as StackParams, type Tabs as TabParams } fr
 import { Account, Ask, Article, Blog, Branches, Guide, Help, Legal, Offers, Profile, Sell, SignIn, SignUp, Videos } from './src/screens/account'
 import { Book, Booked, Bookings, Rates, Results, Track } from './src/screens/courier'
 import { Home, Logo } from './src/screens/home'
-import { Cart, Orders, Shop } from './src/screens/shop'
+import { Cart, Checkout, Orders, OrderScreen } from './src/screens/checkout'
+import { Shop } from './src/screens/shop'
 import { loadSaved, loadSite } from './src/remote'
 import { live, useSite } from './src/site'
 import { StoreProvider, useStore } from './src/store'
@@ -79,6 +80,8 @@ function Root() {
         <Stack.Screen name="Book" component={Book} options={{ title: 'Book a pickup' }} />
         <Stack.Screen name="Booked" component={Booked} options={{ title: 'Booking' }} />
         <Stack.Screen name="Cart" component={Cart} options={{ title: 'Your cart' }} />
+        <Stack.Screen name="Checkout" component={Checkout} />
+        <Stack.Screen name="Order" component={OrderScreen} options={({ route }) => ({ title: `Order #${route.params.id}` })} />
         <Stack.Screen name="SignIn" component={SignIn} options={{ title: 'Sign in' }} />
         <Stack.Screen name="SignUp" component={SignUp} options={{ title: 'Create account' }} />
         <Stack.Screen name="Bookings" component={Bookings} options={{ title: 'My bookings' }} />
