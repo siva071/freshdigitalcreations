@@ -7,16 +7,16 @@ import { brand } from './brand'
 
 export type Tabs = {
   Home: undefined
-  Rates: { type?: 'international' | 'domestic'; country?: string; weight?: string; category?: string; at?: number } | undefined
+  Rates: { type: 'international' | 'domestic'; at: number } | undefined
   Shop: undefined; Track: { awb?: string } | undefined; Account: undefined
 }
 export type Stack = {
   Main: NavigatorScreenParams<Tabs> | undefined
-  Results: { shipment: Shipment; phone: string; result: QuoteResult }
-  Book: { shipment: Shipment; phone: string; quote: Quote }
+  Results: { shipment: Shipment; result: QuoteResult }
+  Book: { shipment: Shipment; quote: Quote }
   Booked: { booking: Booking }
   Cart: undefined; SignIn: undefined; SignUp: undefined; Bookings: undefined; Orders: undefined; Profile: undefined
-  Offers: undefined; Guides: undefined; Guide: { slug: string; title: string }; Help: undefined; Branches: undefined
+  Offers: undefined; Blog: undefined; Article: { slug: string }; Guide: { slug: string }; Help: undefined; Branches: undefined
   Ask: { subject?: string; message?: string } | undefined
   Sell: undefined; Legal: { page: 'terms' | 'privacy' }
 }

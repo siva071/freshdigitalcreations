@@ -34,7 +34,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [cart, setCart] = useState<CartLine[]>([])
   const loaded = useRef(false)
 
-  const signOut = () => { setApiToken(null); setSignedIn(false); setUser(null); void vault.set(null) }
+  const signOut = () => { setApiToken(null); setSignedIn(false); setUser(null); void vault.set(null); AsyncStorage.removeItem('pickup').catch(() => {}) }
 
   useEffect(() => {
     setOnExpired(signOut)

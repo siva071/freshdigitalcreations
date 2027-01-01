@@ -4,10 +4,10 @@ import type { Booking, Order, Product, Shipment, User } from './api'
 const ZONE: Record<string, number> = { 'United Arab Emirates': 420, 'Saudi Arabia': 480, Qatar: 480, Singapore: 520, Malaysia: 520, 'United Kingdom': 680, 'United States': 780, Canada: 820, Australia: 860, 'New Zealand': 920 }
 const EU = ['Germany', 'France', 'Netherlands', 'Ireland', 'Italy']
 const products: Product[] = [
-  { id: 1, name: 'Kaju Katli', brand: 'Sweets', tag: 'Signature', description: 'Thin cashew sweet.', price: 127, mrp: 134, image: '', rating: '' },
-  { id: 2, name: 'Motichoor Laddu', brand: 'Sweets', tag: 'Festive', description: 'Soft laddu made with ghee.', price: 450, mrp: 500, image: '', rating: '' },
-  { id: 3, name: 'Mysore Pak', brand: 'Sweets', tag: 'Traditional', description: 'Rich gram flour and ghee sweet.', price: 150, mrp: 200, image: '', rating: '' },
-  { id: 4, name: 'Ghee Laddu', brand: 'Sweets', tag: 'Classic', description: 'Round laddu with a strong ghee taste.', price: 78, mrp: 82, image: '', rating: '' },
+  { id: 1, name: 'Kaju Katli', brand: 'Sweets', tag: 'Signature', description: 'Thin cashew sweet.', price: 127, mrp: 134, image: '/images/kaju-katli.webp', rating: '' },
+  { id: 2, name: 'Motichoor Laddu', brand: 'Sweets', tag: 'Festive', description: 'Soft laddu made with ghee.', price: 450, mrp: 500, image: '/images/sweets-box.webp', rating: '' },
+  { id: 3, name: 'Mysore Pak', brand: 'Sweets', tag: 'Traditional', description: 'Rich gram flour and ghee sweet.', price: 150, mrp: 200, image: '/images/festive.webp', rating: '' },
+  { id: 4, name: 'Ghee Laddu', brand: 'Sweets', tag: 'Classic', description: 'Round laddu with a strong ghee taste.', price: 78, mrp: 82, image: '/images/ghee-laddu.webp', rating: '' },
 ]
 let user: User | null = null
 const bookings: Booking[] = []
@@ -58,6 +58,6 @@ export async function demoApi(path: string, method: string, body: any, token: st
     return o
   }
   if (path === '/api/seo-pages') return []
-  if (path === '/api/offers') return [{ id: 1, code: 'SAMPLE10', title: 'Sample offer', description: 'Offers you add in the admin panel appear here.', discount_percent: 10, valid_from: '', valid_to: '' }]
+  if (path === '/api/offers') return [{ id: 1, code: 'SAMPLE10', title: 'New customer offer', description: 'Offers you add in the admin panel appear here.', discount_percent: 10, valid_from: '', valid_to: '' }]
   return { message: 'Received. This is a preview, so nothing was sent.' }
 }

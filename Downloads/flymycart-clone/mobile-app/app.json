@@ -1,17 +1,17 @@
 {
   "expo": {
-    "name": "MyCourier",
-    "slug": "courier-app",
+    "name": "FlyMyCart",
+    "slug": "flymycart",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.example.mycourier"
+      "bundleIdentifier": "com.flymycart.app"
     },
     "android": {
-      "package": "com.example.mycourier",
+      "package": "com.flymycart.app",
       "adaptiveIcon": {
         "backgroundColor": "#07122e",
         "foregroundImage": "./assets/android-icon-foreground.png"
@@ -20,9 +20,10 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "scheme": "mycourier",
+    "scheme": "flymycart",
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-font"
     ]
   }
 }

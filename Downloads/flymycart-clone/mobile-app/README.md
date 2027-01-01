@@ -1,4 +1,4 @@
-# Courier mobile app (React Native + Expo)
+# FlyMyCart mobile app (React Native + Expo)
 
 A separate Android and iPhone front end. It uses the **same backend and database** as the website
 (`https://flymycart-api.vercel.app`). It does not change any website or backend code.
@@ -27,6 +27,7 @@ eas build -p android --profile preview
 For the stores use `eas build -p android --profile production` or `-p ios`.
 
 ## Before publishing
+- Blog articles live in `src/blog.json`. Pages published in Admin > SEO pages appear in the blog by themselves.
 - Replace the placeholder Terms and Privacy text (`src/screens/account.tsx`).
 - Add account deletion. The backend has no endpoint for it yet, and both app stores require it.
 - Prices are estimates from `backend/app/rates.py`, not live carrier rates.
