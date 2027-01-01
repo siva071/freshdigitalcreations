@@ -1,7 +1,7 @@
 /* Shared parts for the lists the admin can edit: loading, forms, selection, CSV files and price changes. */
 import React, { useEffect, useRef, useState } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
-import { adminApi, Button, Check, downloadCsv, Field, IconButton, input, Modal, Pill, State, Td, useAct, useLoad, usePanel } from './ui.jsx'
+import { adminApi, ask, Button, Check, downloadCsv, Field, IconButton, input, Modal, Pill, State, Td, useAct, useLoad, usePanel } from './ui.jsx'
 import { ImageField } from './money.jsx'
 import { Icon, ICONS } from '../icons.jsx'
 
@@ -32,7 +32,7 @@ export function useRows(kind, filters = {}, limit = 50) {
     save: (r, done = 'Saved') => act(() => adminApi(r.id ? `${url}/${r.id}` : url, { method: r.id ? 'PUT' : 'POST', body: clean(r) }), done),
     toggle: (r, on = 'Turned on', off = 'Turned off') => act(() => adminApi(`${url}/${r.id}`, { method: 'PUT', body: { ...clean(r), active: !r.active } }), r.active ? off : on),
     move: (r, up) => act(() => adminApi(`${url}/${r.id}/move`, { method: 'POST', body: { up } })),
-    remove: async (ids, what) => { if (confirm(`Delete ${what}? This cannot be undone.`) && await act(() => adminApi(`${url}/delete`, { method: 'POST', body: ids === 'all' ? { all: true } : { ids } }), 'Deleted')) setPicked([]) },
+    remove: async (ids, what) => { const ok = await ask(`Delete ${what}? This cannot be undone.`, () => act(() => adminApi(`${url}/delete`, { method: 'POST', body: ids === 'all' ? { all: true } : { ids } }), 'Deleted')); if (ok) setPicked([]); return ok },
     adjust: (percent, ids) => act(() => adminApi(`${url}/adjust`, { method: 'POST', body: { percent, all: !ids?.length, ids: ids || [] } }), 'Prices changed'),
     load: (rows, done) => act(() => adminApi(`${url}/import`, { method: 'POST', body: { rows } }), done),
   }
@@ -75,7 +75,7 @@ export function UploadButton({ list, columns, children, what = 'rows', ...p }) {
     if (!f) return
     let rows
     try { rows = readCsv(await f.text(), columns) } catch (x) { return toast(x.message, true) }
-    if (confirm(`Add ${rows.length} ${what} from ${f.name}?`)) list.load(rows, `${rows.length} ${what} uploaded`)
+    ask(`Add ${rows.length} ${what} from ${f.name}?`, () => list.load(rows, `${rows.length} ${what} uploaded`), { yes: 'Upload', tone: 'blue' })
   }
   return <><input ref={file} type="file" accept=".csv,text/csv" aria-label={`${children} file`} className="hidden" onChange={pick} /><Button busy={list.busy} onClick={() => file.current.click()} {...p}>{children}</Button></>
 }

@@ -6,6 +6,7 @@ import { countryCode } from './flags.jsx'
 
 const DEFAULT_NAME = 'Globe Courier'
 export let BRAND = DEFAULT_NAME
+export let SHOP = 'ShopGlobe'
 export let PHONE = '+91 99457 86417'
 export let WA = '919945786417'
 export let EMAIL = 'support@flymycart.com'
@@ -31,7 +32,7 @@ export let BRANCHES = [
 const BUILT_IN = {
   service: [
     { title: 'International Courier', text: 'Send parcels and documents abroad, with every carrier price on one page.', tags: 'FedEx, DHL, UPS, Aramex', link: '/shipping_rate', icon: 'globe', color: '#1257d6' },
-    { title: 'Shopza', text: 'Buy from Indian brands and stores. We pack the order and ship it to you.', tags: 'Amazon, Flipkart, eBay, and more', link: '/shopza', icon: 'bag', color: '#ea6a12' },
+    { title: 'ShopGlobe', text: 'Buy from Indian brands and stores. We pack the order and ship it to you.', tags: 'Amazon, Flipkart, eBay, and more', link: '/shopza', icon: 'bag', color: '#ea6a12' },
     { title: 'Domestic Courier', text: 'Send a parcel anywhere in India. Enter both pincodes to see the price.', tags: 'Blue Dart, Delhivery', link: '/domestic-quote', icon: 'truck', color: '#15934f' },
   ],
   trust: [
@@ -54,9 +55,9 @@ const BUILT_IN = {
     { name: 'Blue Dart and Delhivery', desc: 'Delivery across India by pincode', transit: '1 to 3 days', pickup: 'Free in Bengaluru', tracking: 'SMS updates', coverage: 'All India', badge: 'Inside India', color: '#1257d6' },
   ],
   menu: [
-    ...[['Home', '/'], ['Shipping rate', '/shipping_rate'], ['Shopza', '/shopza'], ['Offers', '/offers'], ['Videos', '/social'], ['Blog', '/blog']].map(([label, link]) => ({ label, link, place: 'top' })),
+    ...[['Home', '/'], ['Shipping rate', '/shipping_rate'], ['ShopGlobe', '/shopza'], ['Offers', '/offers'], ['Videos', '/social'], ['Blog', '/blog']].map(([label, link]) => ({ label, link, place: 'top' })),
     ...[['Get a quote', '/shipping_rate'], ['Track a shipment', '/track'], ['My account', '/profile'], ['Courier guides', '/blog'], ['Courier Bangalore to USA', '/courier-from-bangalore-to-usa'], ['Courier Bangalore to UAE', '/courier-from-bangalore-to-uae'], ['Terms and conditions', '/terms'], ['Privacy policy', '/privacy']].map(([label, link]) => ({ label, link, place: 'links' })),
-    ...[['International courier', '/shipping_rate'], ['Domestic courier', '/domestic-quote'], ['Shopza shopping', '/shopza'], ['Offers', '/offers'], ['Package tracking', '/track']].map(([label, link]) => ({ label, link, place: 'services' })),
+    ...[['International courier', '/shipping_rate'], ['Domestic courier', '/domestic-quote'], ['ShopGlobe shopping', '/shopza'], ['Offers', '/offers'], ['Package tracking', '/track']].map(([label, link]) => ({ label, link, place: 'services' })),
   ],
 }
 // Home page sections, in order: [key, name in the admin panel, starting texts]
@@ -64,18 +65,18 @@ export const HOME_SECTIONS = [
   ['services', 'Service cards', {}], ['trust', 'Icon row', {}], ['quote', 'Quote form', {}],
   ['rates', 'Country rate cards', { badge: 'Country rates', title: 'Exclusive', accent: 'country rates', text: 'Pick a card to see every carrier for that country and weight.' }],
   ['banners', 'Banners', { title: 'Offers', accent: 'for you' }],
-  ['account', 'Shop and ship steps', { title: 'Shopping and shipping in', accent: 'one account', text: 'Your bookings, Shopza orders, invoices and AWB numbers stay together in one place.' }],
+  ['account', 'Shop and ship steps', { title: 'Shopping and shipping in', accent: 'one account', text: 'Your bookings, ShopGlobe orders, invoices and AWB numbers stay together in one place.' }],
   ['numbers', 'Numbers', {}],
   ['carriers', 'Carrier table', { badge: 'Carriers', title: 'Compare the big courier networks', accent: 'on one page', text: 'Each carrier sets its own transit time and price.' }],
   ['reviews', 'Reviews', { badge: 'Reviews', title: 'What customers', accent: 'say' }],
   ['testimonials', 'Testimonials', { badge: 'Testimonials', title: 'Businesses and families', accent: 'we ship for' }],
   ['partners', 'Carrier names and location', { title: 'We ship with', text: 'Branches in Bengaluru, parcels sent across India and abroad.' }],
   ['about', 'About', {}],
-  ['shopza', 'Shopza', { badge: 'Shopza', title: 'Indian sweets, clothes', accent: 'and pooja items', text: 'Shop Indian sweets, ethnic wear and brass pooja items. We pack your order in India and ship it to your address.', image: '/images/shop-ship.webp' }],
+  ['shopza', 'ShopGlobe', { badge: 'ShopGlobe', title: 'Indian sweets, clothes', accent: 'and pooja items', text: 'Shop Indian sweets, ethnic wear and brass pooja items. We pack your order in India and ship it to your address.', image: '/images/shop-ship.webp' }],
   ['faq', 'Questions', { badge: 'Questions', title: 'Questions people ask', accent: 'before they ship', text: 'Food, weight, pickup, medicines, tracking and charges.' }],
   ['cta', 'Last call to action', { badge: 'Book a pickup', title: 'Ready to send', accent: 'your parcel?', text: 'Enter the destination and weight to see carrier prices. We re-weigh the parcel in front of you at pickup.' }],
 ]
-const EMPTY = { on: true, badge: '', title: '', accent: '', text: '', image: '' }
+const EMPTY = { on: true, badge: '', title: '', accent: '', text: '', image: '', c_bg: '', c_head: '', c_text: '' }
 const homeFrom = saved => {
   const start = HOME_SECTIONS.map(([key, , texts]) => ({ key, ...EMPTY, ...texts }))
   if (!saved) return start
@@ -85,12 +86,13 @@ const homeFrom = saved => {
 export let HOME = homeFrom(null)
 // Title and text at the top of each page. For terms and privacy the text is the whole page.
 export const PAGE_LIST = [
-  ['rate', 'Shipping rate page', 'Shipping rate calculator', 'Enter the destination, category and weight to see each carrier price.'], ['shopza', 'Shopza page', 'Indian products, shipped to you', 'Buy Indian sweets, ethnic wear and brass pooja items here. We pack your order in India and ship it to your address.'],
+  ['rate', 'Shipping rate page', 'Shipping rate calculator', 'Enter the destination, category and weight to see each carrier price.'], ['shopza', 'ShopGlobe page', 'Indian products, shipped to you', 'Buy Indian sweets, ethnic wear and brass pooja items here. We pack your order in India and ship it to your address.'],
   ['offers', 'Offers page', 'Courier offers', 'Copy a code and use it when you book. Each card shows the discount and the last date.'], ['videos', 'Videos page', 'Videos', 'Short videos about packing, gifting and sending parcels from India.'],
   ['track', 'Track page', 'Track your shipment', 'Enter the AWB number from your booking. We show each scan we have for it.'], ['terms', 'Terms page', 'Terms and conditions', ''], ['privacy', 'Privacy page', 'Privacy policy', ''],
+  ['blog', 'Blog and guide pages'], ['account', 'Sign in and account pages'], ['vendor', 'Vendor page'], // colours only
 ]
 let PAGES = {}
-export const page = key => { const [, , title, text] = PAGE_LIST.find(p => p[0] === key); return { title, text, ...PAGES[key] } }
+export const page = key => { const [, , title, text] = PAGE_LIST.find(p => p[0] === key); return { title, text, colors: {}, ...PAGES[key] } }
 
 export let FAQS = [
   ['Can I send homemade snacks, sweets, and pickles internationally?','Yes. We ship homemade food, sweets, snacks, spices and pickles abroad. We vacuum pack the food and prepare the export declaration. Tell us the destination first, because some countries restrict meat, dairy and seeds.'],
@@ -98,7 +100,7 @@ export let FAQS = [
   ['Is doorstep pickup free, and where is it available?','Pickup is free in Bengaluru, where we have branches. Outside Bengaluru, send us your pincode on WhatsApp and we confirm the pickup slot and price. We re-weigh the parcel at pickup.'],
   ['Can I ship prescription medicines abroad for family or students?','Yes, for many destinations. Keep the prescription and the purchase invoice ready. We check the medicine name against destination rules before pickup.'],
   ['How do I track my shipment once it has departed?','Enter your AWB number on the track page. You can also message us on WhatsApp on the number at the top of this site.'],
-  ['Are there charges beyond the quote?','The quote shows the carrier price for your chargeable weight. Shopza adds no product commission. Customs duty at the destination is extra when the destination charges it.'],
+  ['Are there charges beyond the quote?','The quote shows the carrier price for your chargeable weight. ShopGlobe adds no product commission. Customs duty at the destination is extra when the destination charges it.'],
 ]
 
 export const PRODUCTS = [
@@ -120,7 +122,7 @@ export const BRANDS = [
 /* ---------- content from the admin panel ---------- */
 const KEY = 'site_content'
 export let SITE = {
-  name: DEFAULT_NAME, logo: '', color_dark: '#07122e', color_main: '#1257d6', color_accent: '#ffbf1f', legal_name: '', instagram: '', facebook: '', strip: 'Demo site - features and rates are not live', strip_on: true,
+  name: DEFAULT_NAME, logo: '', shop_name: 'ShopGlobe', color_dark: '#07122e', color_main: '#1257d6', color_accent: '#ffbf1f', color_bg: '#ffffff', color_soft: '#f8fafc', color_card: '#ffffff', color_line: '#e2e8f0', color_text: '#475569', color_header: '#ffffff', color_top_text: '#ffffff', color_hero_text: '#ffffff', color_foot_text: '#e2e8f0', color_btn_text: '#ffffff', color_wa: '#16a34a', color_strip: '#fbbf24', color_strip_text: '#07122e', color_head: '', color_top: '', color_header_text: '', color_hero: '', color_foot: '', color_accent_text: '', legal_name: '', instagram: '', facebook: '', strip: 'Demo site - features and rates are not live', strip_on: true,
   topline: 'International and domestic courier\nBranches in Bengaluru', hero_badge: 'International and domestic courier', hero_title: 'Courier at a', hero_accent: 'low rate',
   hero_text: 'We send documents and parcels from India to addresses abroad.', hero_points: 'Doorstep pickup in Bengaluru\nRate quote online\nFour carriers to compare', hero_button: 'Get a shipping rate', hero_image: '/images/fedex-plane.webp',
   about_title: 'A Bengaluru courier team for parcels going abroad', about_text: 'You can drop a parcel at a branch. Our team can also collect it from your door in Bengaluru.\n\nWe book your shipment with DHL, FedEx, UPS or Aramex. The rate page shows the price from each carrier for your weight. You pick the carrier. We pack the parcel, prepare the invoice and the airway bill, and share the tracking number with you.',
@@ -136,12 +138,34 @@ function renameIn(value, from, to) {
   return value
 }
 const rgb = (hex, lift = 0) => [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - lift) + 255 * lift)).join(' ')
-function paint({ color_dark, color_main, color_accent }) {
-  const css = document.documentElement.style
-  css.setProperty('--dark', rgb(color_dark)); css.setProperty('--dark2', rgb(color_dark, 0.08)); css.setProperty('--main', rgb(color_main)); css.setProperty('--accent', rgb(color_accent))
+// Admin colour -> the CSS variable it sets. An empty colour means "the same as the dark colour".
+const VARS = { dark: 'dark', main: 'main', accent: 'accent', bg: 'bg', soft: 'soft', card: 'card', line: 'line', head: 'head', text: 'body', top: 'top', top_text: 'topt', header: 'header', header_text: 'headert', hero: 'hero', hero_text: 'herot', foot: 'foot', foot_text: 'foott', btn_text: 'btnt', accent_text: 'acct', wa: 'wa', strip: 'strip', strip_text: 'stript' }
+export function paint(site, el = document.documentElement) {
+  for (const k in VARS) el.style.setProperty(`--${VARS[k]}`, rgb(site[`color_${k}`] || site.color_dark))
+  el.style.setProperty('--dark2', rgb(site.color_dark, 0.08))
+}
+/* How easy one colour is to read on another. 4.5 or more is good. */
+const light = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0)
+export const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }
+const readable = (wanted, bg, dark, pale) => contrast(wanted, bg) >= 4.5 ? wanted : contrast(dark, bg) > contrast(pale, bg) ? dark : pale
+
+/** Inline CSS variables for one page or one home section with its own colours */
+export function tone({ bg, card, head, text, main, accent } = {}) {
+  if (bg) { // keep words readable when only the background was chosen
+    head = head || readable(SITE.color_head || SITE.color_dark, bg, '#07122e', '#ffffff')
+    text = text || readable(SITE.color_text, bg, '#334155', '#e2e8f0')
+  }
+  return {
+  ...(bg && { '--bg': rgb(bg), '--soft': rgb(bg), background: bg }), ...(card && { '--card': rgb(card) }), ...(head && { '--head': rgb(head) }), ...(text && { '--body': rgb(text), color: text }), ...(main && { '--main': rgb(main) }), ...(accent && { '--accent': rgb(accent) }),
+  }
 }
 function applySite(c) {
   if (!c?.site) return
+  const shop = c.site.shop_name || SHOP
+  if (shop !== SHOP) { renameIn([BLOG_POSTS, BUILT_IN, HOME_SECTIONS, PAGE_LIST, FAQS], SHOP, shop); SHOP = shop }
+  // Lists saved while the shop had another name
+  const old = new RegExp(`${shop.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}|Shopza|ShopGlobe`, 'g')
+  c = { ...JSON.parse(JSON.stringify({ ...c, site: null }).replace(old, () => JSON.stringify(shop).slice(1, -1))), site: c.site }
   SITE = { ...SITE, ...c.site }
   if (SITE.name !== BRAND) { renameIn(BLOG_POSTS, BRAND, SITE.name); BRAND = SITE.name }
   PHONE = SITE.phone; WA = SITE.whatsapp; EMAIL = SITE.email

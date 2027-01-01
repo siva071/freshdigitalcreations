@@ -47,7 +47,7 @@ export const SmartLink = ({ to, ...p }) => to.startsWith('/') ? <Link to={to} {.
 export function Logo({ light }) {
   if (SITE.logo) return <img src={SITE.logo} alt={BRAND} className="h-10 sm:h-12 w-auto max-w-[220px] object-contain"/>
   const words = BRAND.split(' ')
-  return <span className={`flex items-center gap-2 text-xl sm:text-2xl font-black leading-none ${light ? 'text-white' : 'text-navy'}`}><Globe size={30} className={`shrink-0 ${light ? 'text-sun' : 'text-brand'}`}/>
+  return <span className={`flex items-center gap-2 text-xl sm:text-2xl font-black leading-none ${light ? 'foot-name' : 'text-navy'}`}><Globe size={30} className={`shrink-0 ${light ? 'text-sun' : 'text-brand'}`}/>
     <span>{words[0]}{words.length > 1 && <span className={light ? 'text-sun' : 'text-brand'}> {words.slice(1).join(' ')}</span>}</span></span>
 }
 
@@ -76,8 +76,8 @@ export function Header() {
   const nav = at('top'), services = at('services')
   return (
     <header className="sticky top-0 z-50 shadow-md">
-      {SITE.strip_on && SITE.strip && <div className="bg-amber-400 text-navy text-center text-xs sm:text-sm font-extrabold px-3 py-1.5">{SITE.strip}</div>}
-      <div className="bg-navy text-white text-[13px]">
+      {SITE.strip_on && SITE.strip && <div className="area-strip text-center text-xs sm:text-sm font-extrabold px-3 py-1.5">{SITE.strip}</div>}
+      <div className="area-top bg-navy text-[13px]">
         <div className="max-w-7xl mx-auto px-4 py-2 flex flex-wrap gap-x-5 gap-y-1 items-center justify-between">
           <span className="flex flex-wrap items-center gap-y-1 font-medium"><Truck size={15} className="mr-2"/>{SITE.topline.split('\n').filter(Boolean).map((t, i) => <span key={t} className={i ? 'border-l border-white/30 ml-3 pl-3' : ''}>{t}</span>)}</span>
           <div className="flex gap-4 items-center">
@@ -87,7 +87,7 @@ export function Header() {
           </div>
         </div>
       </div>
-      <div className="bg-white">
+      <div className="area-header bg-white">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
           <Link to="/" className="shrink-0" aria-label="Home">
             <Logo/>
@@ -133,7 +133,7 @@ export function Footer() {
   const [chosen, setBranch] = useState(0)
   const branch = Math.min(chosen, BRANCHES.length - 1), at = BRANCHES[branch]
   return (
-    <footer className="bg-navy text-slate-200 mt-0">
+    <footer className="area-foot bg-navy mt-0">
       <div className="max-w-7xl mx-auto px-4 py-14 grid md:grid-cols-4 gap-10">
         <div>
           <div className="mb-4"><Logo light/></div>

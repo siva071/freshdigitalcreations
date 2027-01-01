@@ -148,3 +148,16 @@ def test_home_sections_pages_and_colours(client, admin):
     c = client.get("/api/site-content").json()
     assert [s["key"] for s in c["home"]] == ["faq", "services"] and c["pages"]["terms"]["text"] == "Our rules"
     assert client.put(f"{url}/home", json={"sections": ok}).status_code == 401
+
+
+def test_all_colours_and_shop_name(client, admin):
+    url = "/api/admin"
+    assert client.put(f"{url}/site", headers=admin, json={"color_card": "#101010", "color_head": "", "shop_name": "ShopGlobe Plus"}).status_code == 200
+    assert client.put(f"{url}/site", headers=admin, json={"color_card": ""}).status_code == 422
+    assert client.put(f"{url}/pages/vendor", headers=admin, json={"colors": {"bg": "#eeffee"}}).status_code == 200
+    assert client.put(f"{url}/pages/vendor", headers=admin, json={"colors": {"bg": "url(x)"}}).status_code == 422
+    c = client.get("/api/site-content").json()
+    assert c["site"]["color_card"] == "#101010" and c["pages"]["vendor"]["colors"] == {"bg": "#eeffee"}
+    from app.site import rename
+    assert rename("Shopza by FlyMyCart, ShopGlobe Plus", c["site"]) == "ShopGlobe Plus by Globe Courier, ShopGlobe Plus"
+    client.put(f"{url}/site", headers=admin, json={"shop_name": "ShopGlobe", "color_card": "#ffffff"})

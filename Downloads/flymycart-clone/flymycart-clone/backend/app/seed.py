@@ -1,4 +1,4 @@
-"""Idempotent seed data: Shopza products + offers from the frontend/saves,
+"""Idempotent seed data: shop products + offers from the frontend/saves,
 plus an optional admin user from ADMIN_EMAIL / ADMIN_PASSWORD env vars."""
 from sqlalchemy import select
 from sqlalchemy.orm import Session

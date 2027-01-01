@@ -12,7 +12,7 @@ const AdminPage = React.lazy(() => import('./admin/index.jsx'))
 import { SeoIndexPage, SeoPageView } from './seoPublic.jsx'
 import { cityBySlug, countryBySlug } from './seoData.js'
 import { BLOG_POSTS } from './blogData.js'
-import { BRAND, loadSite } from './data.js'
+import { BRAND, SHOP, loadSite, page, tone } from './data.js'
 
 setup(React.createElement)
 console.info('App running on', Capacitor.getPlatform()) // Capacitor native bridge ready
@@ -35,13 +35,13 @@ const pageTitles = () => ({
   '/': [`${BRAND} | International and Domestic Courier`, `Book courier services, compare quote options and track shipments with ${BRAND}.`],
   '/shipping_rate': [`Shipping rate calculator | ${BRAND}`, 'Calculate international courier shipping rates and review package details.'],
   '/domestic-quote': [`Domestic courier quote | ${BRAND}`, 'Get domestic courier quote options for deliveries across India.'],
-  '/shopza': ['Shopza | Shop in India, shipped to you', 'Explore Shopza products and shopping options delivered from India.'],
+  '/shopza': [`${SHOP} | Shop in India, shipped to you`, `Explore ${SHOP} products and shopping options delivered from India.`],
   '/offers': [`Courier offers | ${BRAND}`, 'View available courier and shopping offers.'],
   '/social': [`Videos | ${BRAND}`, `Read ${BRAND} shipping guides, updates and customer stories.`],
   '/track': [`Track your shipment | ${BRAND}`, `Track your ${BRAND} shipment by AWB number.`],
   '/signin': [`Sign in | ${BRAND}`, `Sign in to your ${BRAND} customer account.`],
   '/signup': [`Create an account | ${BRAND}`, `Create a ${BRAND} customer account.`],
-  '/vendor': [`Sell through Shopza | ${BRAND}`, `Apply to become a ${BRAND} vendor.`],
+  '/vendor': [`Sell through ${SHOP} | ${BRAND}`, `Apply to become a ${BRAND} vendor.`],
   '/profile': [`My account | ${BRAND}`, 'Manage your bookings, orders and courier account details.'],
   '/terms': [`Terms and conditions | ${BRAND}`, `Read the ${BRAND} terms and conditions.`],
   '/privacy': [`Privacy policy | ${BRAND}`, `Read the ${BRAND} privacy policy.`],
@@ -87,6 +87,13 @@ function SiteOnly({ children }) {
   return /^\/admin(\/|$)/.test(useLocation().pathname) ? null : children
 }
 
+// Each page can have its own colours, set in Admin > Website > Page texts and colours
+const pageOf = path => path === '/domestic-quote' ? 'rate' : ({ shipping_rate: 'rate', shopza: 'shopza', offers: 'offers', social: 'videos', track: 'track', terms: 'terms', privacy: 'privacy', signin: 'account', signup: 'account', profile: 'account', vendor: 'vendor', blog: 'blog', seo: 'blog' })[path.split('/')[1]] || (path.startsWith('/courier-from-') ? 'blog' : '')
+function PageColours({ children }) {
+  const key = pageOf(useLocation().pathname), c = key ? page(key).colors || {} : {}
+  return <div className={c.bg ? 'own-bg' : ''} style={tone(c)}>{children}</div>
+}
+
 function ScrollTop() {
   const { pathname } = useLocation()
   useEffect(() => {
@@ -106,7 +113,7 @@ function App() {
     return () => { document.removeEventListener('visibilitychange', load); window.removeEventListener('site-changed', load) }
   }, [])
   return <><PageSeo/><ScrollTop/><SiteOnly><Header/></SiteOnly>
-    <Routes>
+    <PageColours><Routes>
       <Route path="/" element={<HomePage/>}/>
       <Route path="/shipping_rate" element={<RatePage/>}/>
       <Route path="/domestic-quote" element={<RatePage domestic/>}/>
@@ -127,7 +134,7 @@ function App() {
       <Route path="/seo/:slug" element={<SeoPageView/>}/>
       <Route path="/admin/:section?" element={<React.Suspense fallback={<p className="p-8">Loading…</p>}><AdminPage/></React.Suspense>}/>
       <Route path="*" element={<NotFound/>}/>
-    </Routes>
+    </Routes></PageColours>
   <SiteOnly><Footer/><WhatsAppFloat/><MobileActionBar/></SiteOnly></>
 }
 

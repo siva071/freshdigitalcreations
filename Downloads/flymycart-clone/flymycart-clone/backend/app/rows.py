@@ -158,6 +158,9 @@ Icon = Annotated[str, Field(pattern=r"^[a-z]{1,20}$")]
 Colour = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
 
 
+ColourOrEmpty = Annotated[str, Field(pattern=r"^(#[0-9a-fA-F]{6})?$")]
+
+
 class Service(Row):
     title: Name
     text: Long = ""
