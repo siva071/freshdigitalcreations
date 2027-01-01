@@ -1,7 +1,7 @@
 // Starting values. remote.ts replaces them with what the admin panel saved, so change them there.
 export const brand = {
   name: 'Globe Courier',
-  shopName: 'Shopza',
+  shopName: 'ShopGlobe',
   whatsapp: '919945786417', // digits only, with country code
   phone: '+91 99457 86417',
   email: 'support@flymycart.com',

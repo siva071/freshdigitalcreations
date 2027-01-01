@@ -5,19 +5,19 @@ import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, Platfo
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Rect } from 'react-native-svg'
 import { CODE, STAGES, statusLabel } from './data'
-import { c, f } from './theme'
+import { c, f, readable, shade } from './theme'
 
 const DARK = ['h1', 'h2', 'h3', 'price', 'code'] // headings use the admin panel's dark colour
 type Kind = 'h1' | 'h2' | 'h3' | 'body' | 'muted' | 'small' | 'price' | 'code'
 export const T = ({ k = 'body', color, b, style, ...p }: TextProps & { k?: Kind; color?: string; b?: boolean }) =>
-  <Text accessibilityRole={k === 'h1' || k === 'h2' ? 'header' : undefined} {...p} style={[t[k], DARK.includes(k) ? { color: c.navy } : null, b ? { fontFamily: f.bold } : null, color ? { color } : null, style]} />
+  <Text accessibilityRole={k === 'h1' || k === 'h2' ? 'header' : undefined} {...p} style={[t[k], { color: DARK.includes(k) ? c.head : k === 'body' ? c.text : c.muted }, b ? { fontFamily: f.bold } : null, color ? { color } : null, style]} />
 const t = StyleSheet.create({
   h1: { fontFamily: f.black, fontSize: 28, lineHeight: 35 },
   h2: { fontFamily: f.head, fontSize: 20, lineHeight: 26 },
   h3: { fontFamily: f.bold, fontSize: 16, lineHeight: 22 },
-  body: { fontFamily: f.body, fontSize: 16, lineHeight: 24, color: c.text },
-  muted: { fontFamily: f.body, fontSize: 15, lineHeight: 21, color: c.muted },
-  small: { fontFamily: f.medium, fontSize: 13, lineHeight: 18, color: c.muted },
+  body: { fontFamily: f.body, fontSize: 16, lineHeight: 24 },
+  muted: { fontFamily: f.body, fontSize: 15, lineHeight: 21 },
+  small: { fontFamily: f.medium, fontSize: 13, lineHeight: 18 },
   price: { fontFamily: f.black, fontSize: 23, lineHeight: 29 },
   code: { fontFamily: f.black, fontSize: 34, lineHeight: 42 },
 })
@@ -41,7 +41,7 @@ export const Head = ({ title, action, onPress }: { title: string; action?: strin
 export const Shelf = ({ children }: { children: React.ReactNode }) => <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>{children}</ScrollView>
 
 export function Btn({ title, onPress, tone = 'blue', busy, disabled, icon: Icon }: { title: string; onPress: () => void; tone?: 'blue' | 'yellow' | 'navy' | 'plain' | 'danger' | 'green'; busy?: boolean; disabled?: boolean; icon?: LucideIcon }) {
-  const [bg, fg] = { blue: [c.blue, '#fff'], yellow: [c.yellow, c.navy], navy: [c.navy, '#fff'], green: [c.green, '#fff'], plain: [c.blueSoft, c.navy], danger: [c.redSoft, c.red] }[tone]
+  const [bg, fg] = { blue: [c.blue, c.onBlue], yellow: [c.yellow, c.onYellow], navy: [c.navy, readable('#ffffff', c.navy)], green: [c.wa, '#fff'], plain: [c.blueSoft, c.head], danger: [c.redSoft, shade(c.red, c.redSoft)] }[tone]
   const off = busy || disabled
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}
@@ -57,10 +57,10 @@ export function Field({ label, hint, prefix, style, ...p }: TextInputProps & { l
   return (
     <View style={{ gap: 6, flex: style ? 1 : undefined }}>
       <T b style={{ fontSize: 15 }}>{label}</T>
-      <View style={[s.input, focus && { borderColor: c.blue, backgroundColor: c.card }, p.multiline && { alignItems: 'flex-start' }]}>
+      <View style={[s.input, { backgroundColor: c.card, borderColor: c.line }, focus && { borderColor: c.blue, backgroundColor: c.card }, p.multiline && { alignItems: 'flex-start' }]}>
         {prefix ? <T b>{prefix}</T> : null}
         <TextInput accessibilityLabel={label} placeholderTextColor="#6f7b93" {...p} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
-          style={[{ flex: 1, minWidth: 0, fontFamily: f.medium, fontSize: 17, color: c.text, paddingVertical: 13 }, p.multiline && { minHeight: 88, textAlignVertical: 'top' }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]} />
+          style={[{ flex: 1, minWidth: 0, fontFamily: f.medium, fontSize: 17, color: c.head, paddingVertical: 13 }, p.multiline && { minHeight: 88, textAlignVertical: 'top' }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]} />
       </View>
       {hint ? <T k="small">{hint}</T> : null}
     </View>
@@ -73,19 +73,19 @@ export function Select({ label, value, options, onChange, placeholder, children 
   return (
     <View style={{ gap: 6 }}>
       {children ? null : <T b style={{ fontSize: 15 }}>{label}</T>}
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${value || placeholder}`} onPress={() => setOpen(true)} style={children ? undefined : [s.input, { minHeight: 52 }]}>
-        {children ?? <><Text style={{ flex: 1, fontFamily: f.medium, fontSize: 17, color: value ? c.text : '#5f6b84' }}>{value || placeholder}</Text><ChevronDown size={20} color={c.navy} /></>}
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${value || placeholder}`} onPress={() => setOpen(true)} style={children ? undefined : [s.input, { minHeight: 52, backgroundColor: c.card, borderColor: c.line }]}>
+        {children ?? <><Text style={{ flex: 1, fontFamily: f.medium, fontSize: 17, color: value ? c.head : c.muted }}>{value || placeholder}</Text><ChevronDown size={20} color={c.head} /></>}
       </Pressable>
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, justifyContent: 'flex-end' }}>
           <Pressable accessibilityLabel="Close list" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(7,18,46,.55)' }]} onPress={() => setOpen(false)} />
           <View style={{ backgroundColor: c.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '78%', paddingBottom: inset.bottom, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
             <Row style={{ padding: 16, justifyContent: 'space-between' }}><T k="h2">{label.replace(' *', '')}</T>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} onPress={() => setOpen(false)}><X color={c.navy} /></Pressable></Row>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} onPress={() => setOpen(false)}><X color={c.head} /></Pressable></Row>
             <FlatList data={options} keyExtractor={x => x} renderItem={({ item }) => (
               <Pressable accessibilityRole="button" accessibilityLabel={item} accessibilityState={{ selected: item === value }} onPress={() => { onChange(item); setOpen(false) }}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 54, paddingHorizontal: 16, borderTopWidth: 1, borderColor: c.line, backgroundColor: item === value ? c.yellowSoft : pressed ? c.bg : c.card })}>
-                {CODE[item] ? <T style={{ fontFamily: f.head, fontSize: 16, width: 46 }} color={c.blue}>{CODE[item]}</T> : null}<T style={{ flex: 1 }}>{item}</T>{item === value ? <Check size={20} color={c.navy} /> : null}
+                {CODE[item] ? <T style={{ fontFamily: f.head, fontSize: 16, width: 46 }} color={c.blue}>{CODE[item]}</T> : null}<T style={{ flex: 1 }}>{item}</T>{item === value ? <Check size={20} color={c.head} /> : null}
               </Pressable>)} />
           </View>
         </View>
@@ -97,22 +97,22 @@ export function Select({ label, value, options, onChange, placeholder, children 
 export function Segments<V extends string>({ options, value, onChange }: { options: [V, string, LucideIcon][]; value: V; onChange: (v: V) => void }) {
   return <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 8 }}>{options.map(([v, label, Icon]) => { const on = v === value; return (
     <Pressable key={v} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(v)} style={{ flex: 1, minHeight: 52, borderRadius: 12, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.navy : c.card }}>
-      <Icon size={19} color={on ? c.yellow : c.muted} /><Text style={{ fontFamily: f.bold, fontSize: 16, color: on ? '#fff' : c.navy }}>{label}</Text></Pressable>) })}</View>
+      <Icon size={19} color={on ? c.yellow : c.muted} /><Text style={{ fontFamily: f.bold, fontSize: 16, color: on ? '#fff' : c.head }}>{label}</Text></Pressable>) })}</View>
 }
 
 export const Note = ({ tone = 'info', children }: { tone?: 'info' | 'error' | 'ok' | 'warn'; children: React.ReactNode }) => {
-  const [bg, fg] = { info: [c.blueSoft, c.navy], error: [c.redSoft, c.red], ok: [c.greenSoft, '#14532d'], warn: [c.yellowSoft, '#4a4300'] }[tone]
+  const [bg, fg] = { info: [c.blueSoft, c.head], error: [c.redSoft, shade(c.red, c.redSoft)], ok: [c.greenSoft, shade('#14532d', c.greenSoft)], warn: [c.yellowSoft, c.head] }[tone]
   return <View accessibilityLiveRegion="polite" accessibilityRole={tone === 'error' ? 'alert' : undefined} style={{ backgroundColor: bg, borderRadius: 10, padding: 12 }}><T k="muted" color={fg}>{children}</T></View>
 }
-export const Chip = ({ label, bg = c.blueSoft, fg = c.navy }: { label: string; bg?: string; fg?: string }) =>
+export const Chip = ({ label, bg = c.blueSoft, fg = c.head }: { label: string; bg?: string; fg?: string }) =>
   <View style={{ backgroundColor: bg, borderRadius: 6, paddingHorizontal: 9, paddingVertical: 4, alignSelf: 'flex-start' }}><Text style={{ color: fg, fontSize: 13, fontFamily: f.bold }}>{label}</Text></View>
 
 export function Stepper({ value, onChange, min = 0, max = 100, step = 1, name, unit }: { value: number; onChange: (n: number) => void; min?: number; max?: number; step?: number; name: string; unit?: string }) {
   const btn = (Icon: LucideIcon, d: number, label: string) => {
     const off = d < 0 ? value <= min : value >= max
-    return <Pressable accessibilityRole="button" accessibilityLabel={`${label} ${name}`} disabled={off} onPress={() => onChange(Math.min(max, Math.max(min, value + d)))} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.line : c.blueSoft, opacity: off ? 0.4 : 1 })}><Icon size={20} color={c.navy} /></Pressable>
+    return <Pressable accessibilityRole="button" accessibilityLabel={`${label} ${name}`} disabled={off} onPress={() => onChange(Math.min(max, Math.max(min, value + d)))} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.line : c.blueSoft, opacity: off ? 0.4 : 1 })}><Icon size={20} color={c.head} /></Pressable>
   }
-  return <Row style={{ gap: 8 }}>{btn(Minus, -step, 'Less')}<T style={{ minWidth: unit ? 72 : 32, textAlign: 'center', fontFamily: f.head, fontSize: 18 }} color={c.navy}>{value}{unit ? ` ${unit}` : ''}</T>{btn(Plus, step, 'More')}</Row>
+  return <Row style={{ gap: 8 }}>{btn(Minus, -step, 'Less')}<T style={{ minWidth: unit ? 72 : 32, textAlign: 'center', fontFamily: f.head, fontSize: 18 }} color={c.head}>{value}{unit ? ` ${unit}` : ''}</T>{btn(Plus, step, 'More')}</Row>
 }
 
 export function LinkRow({ icon: Icon, title, sub, onPress, last }: { icon: LucideIcon; title: string; sub?: string; onPress: () => void; last?: boolean }) {
@@ -168,6 +168,6 @@ export function Progress({ status }: { status: string }) {
 
 export const Loading = () => <View style={{ padding: 40 }}><ActivityIndicator size="large" color={c.blue} accessibilityLabel="Loading" /></View>
 export const Empty = ({ title, text, action, onPress, icon: Icon }: { title: string; text: string; action?: string; onPress?: () => void; icon?: LucideIcon }) =>
-  <Card style={{ alignItems: 'center', paddingVertical: 36 }}>{Icon ? <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: c.yellow, alignItems: 'center', justifyContent: 'center' }}><Icon size={34} color={c.navy} /></View> : null}<T k="h2" style={{ textAlign: 'center' }}>{title}</T><T k="muted" style={{ textAlign: 'center' }}>{text}</T>{action && onPress ? <Btn title={action} onPress={onPress} /> : null}</Card>
+  <Card style={{ alignItems: 'center', paddingVertical: 36 }}>{Icon ? <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: c.yellow, alignItems: 'center', justifyContent: 'center' }}><Icon size={34} color={c.onYellow} /></View> : null}<T k="h2" style={{ textAlign: 'center' }}>{title}</T><T k="muted" style={{ textAlign: 'center' }}>{text}</T>{action && onPress ? <Btn title={action} onPress={onPress} /> : null}</Card>
 
-const s = StyleSheet.create({ input: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#cbd5e1', borderRadius: 12, paddingHorizontal: 14 } })
+const s = StyleSheet.create({ input: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 14 } })

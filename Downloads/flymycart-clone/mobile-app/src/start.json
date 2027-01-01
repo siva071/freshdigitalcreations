@@ -22,7 +22,27 @@
   "about_text": "You can drop a parcel at a branch. Our team can also collect it from your door in Bengaluru.\n\nWe book your shipment with DHL, FedEx, UPS or Aramex. The rate page shows the price from each carrier for your weight. You pick the carrier. We pack the parcel, prepare the invoice and the airway bill, and share the tracking number with you.",
   "about_image": "/images/team.webp",
   "shop_address": "Basement, 28, RHB Pearl, 5th D Main Rd, HRBR Layout 2nd Block, Kalyan Nagar, Bengaluru, Karnataka 560043",
-  "footer_text": "We book courier shipments from Bengaluru on DHL, FedEx, UPS and Aramex."
+  "footer_text": "We book courier shipments from Bengaluru on DHL, FedEx, UPS and Aramex.",
+  "shop_name": "ShopGlobe",
+  "color_bg": "#ffffff",
+  "color_soft": "#f8fafc",
+  "color_card": "#ffffff",
+  "color_line": "#e2e8f0",
+  "color_text": "#475569",
+  "color_header": "#ffffff",
+  "color_top_text": "#ffffff",
+  "color_hero_text": "#ffffff",
+  "color_foot_text": "#e2e8f0",
+  "color_btn_text": "#ffffff",
+  "color_wa": "#16a34a",
+  "color_strip": "#fbbf24",
+  "color_strip_text": "#07122e",
+  "color_head": "",
+  "color_top": "",
+  "color_header_text": "",
+  "color_hero": "",
+  "color_foot": "",
+  "color_accent_text": ""
  },
  "lists": {
   "service": [
@@ -35,7 +55,7 @@
     "color": "#1257d6"
    },
    {
-    "title": "Shopza",
+    "title": "ShopGlobe",
     "text": "Buy from Indian brands and stores. We pack the order and ship it to you.",
     "tags": "Amazon, Flipkart, eBay, and more",
     "link": "/shopza",
@@ -196,7 +216,10 @@
    "title": "",
    "accent": "",
    "text": "",
-   "image": ""
+   "image": "",
+   "c_bg": "",
+   "c_head": "",
+   "c_text": ""
   },
   {
    "key": "trust",
@@ -205,7 +228,10 @@
    "title": "",
    "accent": "",
    "text": "",
-   "image": ""
+   "image": "",
+   "c_bg": "",
+   "c_head": "",
+   "c_text": ""
   },
   {
    "key": "quote",
@@ -214,7 +240,10 @@
    "title": "",
    "accent": "",
    "text": "",
-   "image": ""
+   "image": "",
+   "c_bg": "",
+   "c_head": "",
+   "c_text": ""
   },
   {
    "key": "rates",
@@ -223,7 +252,10 @@
    "title": "Exclusive",
    "accent": "country rates",
    "text": "Pick a card to see every carrier for that country and weight.",
-   "image": ""
+   "image": "",
+   "c_bg": "",
+   "c_head": "",
+   "c_text": ""
   },
   {
    "key": "banners",
@@ -232,7 +264,10 @@
    "title": "Offers",
    "accent": "for you",
    "text": "",
-   "image": ""
+   "image": "",
+   "c_bg": "",
+   "c_head": "",
+   "c_text": ""
   },
   {
    "key": "account",
@@ -240,8 +275,11 @@
    "badge": "",
    "title": "Shopping and shipping in",
    "accent": "one account",
-   "text": "Your bookings, Shopza orders, invoices and AWB numbers stay together in one place.",
-   "image": ""
+   "text": "Your bookings, ShopGlobe orders, invoices and AWB numbers stay together in one place.",
+   "image": "",
+   "c_bg": "",
+   "c_head": "",
+   "c_text": ""
   },
   {
    "key": "numbers",
@@ -250,7 +288,10 @@
    "title": "",
    "accent": "",
    "text": "",
-   "image": ""
+   "image": "",
+   "c_bg": "",
+   "c_head": "",
+   "c_text": ""
   },
   {
    "key": "carriers",
@@ -259,7 +300,10 @@
    "title": "Compare the big courier networks",
    "accent": "on one page",
    "text": "Each carrier sets its own transit time and price.",
-   "image": ""
+   "image": "",
+   "c_bg": "",
+   "c_head": "",
+   "c_text": ""
   },
   {
    "key": "reviews",
@@ -268,7 +312,10 @@
    "title": "What customers",
    "accent": "say",
    "text": "",
-   "image": ""
+   "image": "",
+   "c_bg": "",
+   "c_head": "",
+   "c_text": ""
   },
   {
    "key": "testimonials",
@@ -277,7 +324,10 @@
    "title": "Businesses and families",
    "accent": "we ship for",
    "text": "",
-   "image": ""
+   "image": "",
+   "c_bg": "",
+   "c_head": "",
+   "c_text": ""
   },
   {
    "key": "partners",
@@ -286,7 +336,10 @@
    "title": "We ship with",
    "accent": "",
    "text": "Branches in Bengaluru, parcels sent across India and abroad.",
-   "image": ""
+   "image": "",
+   "c_bg": "",
+   "c_head": "",
+   "c_text": ""
   },
   {
    "key": "about",
@@ -295,16 +348,22 @@
    "title": "",
    "accent": "",
    "text": "",
-   "image": ""
+   "image": "",
+   "c_bg": "",
+   "c_head": "",
+   "c_text": ""
   },
   {
    "key": "shopza",
    "on": true,
-   "badge": "Shopza",
+   "badge": "ShopGlobe",
    "title": "Indian sweets, clothes",
    "accent": "and pooja items",
    "text": "Shop Indian sweets, ethnic wear and brass pooja items. We pack your order in India and ship it to your address.",
-   "image": "/images/shop-ship.webp"
+   "image": "/images/shop-ship.webp",
+   "c_bg": "",
+   "c_head": "",
+   "c_text": ""
   },
   {
    "key": "faq",
@@ -313,7 +372,10 @@
    "title": "Questions people ask",
    "accent": "before they ship",
    "text": "Food, weight, pickup, medicines, tracking and charges.",
-   "image": ""
+   "image": "",
+   "c_bg": "",
+   "c_head": "",
+   "c_text": ""
   },
   {
    "key": "cta",
@@ -322,7 +384,10 @@
    "title": "Ready to send",
    "accent": "your parcel?",
    "text": "Enter the destination and weight to see carrier prices. We re-weigh the parcel in front of you at pickup.",
-   "image": ""
+   "image": "",
+   "c_bg": "",
+   "c_head": "",
+   "c_text": ""
   }
  ],
  "faq": [
@@ -348,7 +413,7 @@
   ],
   [
    "Are there charges beyond the quote?",
-   "The quote shows the carrier price for your chargeable weight. Shopza adds no product commission. Customs duty at the destination is extra when the destination charges it."
+   "The quote shows the carrier price for your chargeable weight. ShopGlobe adds no product commission. Customs duty at the destination is extra when the destination charges it."
   ]
  ]
 }

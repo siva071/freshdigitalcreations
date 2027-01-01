@@ -22,7 +22,7 @@ export function Account() {
   const { signedIn, user, signOut } = useStore()
   return (
     <Screen bottom>
-      {signedIn ? <Card style={{ backgroundColor: c.navy, flexDirection: 'row', alignItems: 'center', padding: 20, gap: 16 }}><View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: c.yellow, alignItems: 'center', justifyContent: 'center' }}><T style={{ fontFamily: font.black, fontSize: 24, lineHeight: 32 }} color={c.navy}>{(user?.name ?? '?').charAt(0).toUpperCase()}</T></View>
+      {signedIn ? <Card style={{ backgroundColor: c.navy, flexDirection: 'row', alignItems: 'center', padding: 20, gap: 16 }}><View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: c.yellow, alignItems: 'center', justifyContent: 'center' }}><T style={{ fontFamily: font.black, fontSize: 24, lineHeight: 32 }} color={c.onYellow}>{(user?.name ?? '?').charAt(0).toUpperCase()}</T></View>
         <View style={{ flex: 1 }}><T k="h2" color="#fff">{user ? `Hello, ${user.name}` : 'Signed in'}</T>{user ? <T k="muted" color={c.onNavy}>{user.email}</T> : null}</View></Card>
         : <Card style={{ padding: 0, overflow: 'hidden' }}><Image source={photo.team} accessibilityLabel="Parcels going around the world" style={{ width: '100%', height: 170 }} /><View style={{ padding: 16, paddingTop: 4, gap: 12 }}><T k="h2">Book faster with an account</T><T k="muted">See your parcels and orders in one place. Your website account works here too.</T>
           <Btn title="Create an account" onPress={() => nav.navigate('SignUp')} /><Btn tone="plain" title="Sign in" onPress={() => nav.navigate('SignIn')} /></View></Card>}
