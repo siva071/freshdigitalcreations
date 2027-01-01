@@ -1,0 +1,5 @@
+/* The icons an admin can choose for cards and steps, with the same names as the website */
+import { Banknote, Box, ClipboardList, Clock, CreditCard, FileText, Gift, Globe, Headset, Heart, House, IndianRupee, MapPin, Percent, Phone, Plane, Search, ShieldCheck, ShoppingBag, ShoppingCart, Star, Tag, ThumbsUp, Truck, Users, Weight, Zap, type LucideIcon, type LucideProps } from 'lucide-react-native'
+import React from 'react'
+const ICONS: Record<string, LucideIcon> = { globe: Globe, plane: Plane, truck: Truck, box: Box, bag: ShoppingBag, cart: ShoppingCart, home: House, map: MapPin, zap: Zap, clock: Clock, shield: ShieldCheck, rupee: IndianRupee, percent: Percent, money: Banknote, card: CreditCard, tag: Tag, gift: Gift, file: FileText, clipboard: ClipboardList, weight: Weight, search: Search, headset: Headset, phone: Phone, users: Users, star: Star, heart: Heart, thumb: ThumbsUp }
+export const Icon = ({ name, ...p }: LucideProps & { name: string }) => { const I = ICONS[name] ?? Box; return <I {...p} /> }

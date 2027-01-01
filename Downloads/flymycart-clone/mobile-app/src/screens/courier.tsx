@@ -10,6 +10,7 @@ import { api, type Booking, type QuoteResult, type Shipment, type TrackEvent, ty
 import { carrierColor, CATEGORIES, COUNTRIES, day, rupees, statusLabel, validPhone, validPin } from '../data'
 import { useAction, useLoad } from '../hooks'
 import { contact, useNav, type Stack, type Tabs } from '../nav'
+import { live } from '../site'
 import { useStore } from '../store'
 import { c } from '../theme'
 import { Barcode, Btn, Card, Chip, Empty, Field, Label, Loading, Note, Perforation, Progress, RouteLine, routeOf, Row, Screen, Segments, Select, T } from '../ui'
@@ -29,7 +30,7 @@ export function Rates({ route: r }: BottomTabScreenProps<Tabs, 'Rates'>) {
   const [weight, setWeight] = useState('')
   const [dims, setDims] = useState(['', '', ''])
   const { busy, error, setError, run } = useAction()
-  useEffect(() => { if (r.params?.at) { setType(r.params.type); setError('') } }, [r.params?.at])
+  useEffect(() => { if (r.params?.at) { setType(r.params.type); setError(''); if (r.params.country) setCountry(r.params.country); if (r.params.weight) setWeight(String(r.params.weight)) } }, [r.params?.at])
 
   const submit = () => {
     const kg = parseFloat(weight)
@@ -49,7 +50,7 @@ export function Rates({ route: r }: BottomTabScreenProps<Tabs, 'Rates'>) {
   }
   return (
     <Screen bottom>
-      <T k="h1">What will it cost to send?</T>
+      <View style={{ gap: 6 }}><T k="h1">{live.pages.rate?.title ?? 'Shipping rate calculator'}</T><T k="muted">{live.pages.rate?.text ?? 'Enter the destination, category and weight to see each carrier price.'}</T></View>
       <Segments value={type} onChange={v => { setType(v); setError('') }} options={[['international', 'Abroad', Globe], ['domestic', 'Within India', Truck]]} />
       <Card style={{ gap: 18 }}>
         {type === 'international'
