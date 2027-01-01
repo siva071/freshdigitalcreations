@@ -8,7 +8,7 @@ import { Text, View } from 'react-native'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { brand } from './src/brand'
 import type { Stack as StackParams, Tabs as TabParams } from './src/nav'
-import { Account, Ask, Branches, Guides, Help, Legal, Offers, Profile, Sell, SignIn, SignUp } from './src/screens/account'
+import { Account, Ask, Branches, Guide, Guides, Help, Legal, Offers, Profile, Sell, SignIn, SignUp } from './src/screens/account'
 import { Book, Booked, Bookings, Rates, Results, Track } from './src/screens/courier'
 import { Home } from './src/screens/home'
 import { Cart, Orders, Shop } from './src/screens/shop'
@@ -65,6 +65,7 @@ function Root() {
         <Stack.Screen name="Profile" component={Profile} options={{ title: 'My details' }} />
         <Stack.Screen name="Offers" component={Offers} />
         <Stack.Screen name="Guides" component={Guides} options={{ title: 'Courier guides' }} />
+        <Stack.Screen name="Guide" component={Guide} options={{ title: 'Guide' }} />
         <Stack.Screen name="Help" component={Help} />
         <Stack.Screen name="Branches" component={Branches} />
         <Stack.Screen name="Ask" component={Ask} options={{ title: 'Contact us' }} />

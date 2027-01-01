@@ -16,7 +16,7 @@ export type Stack = {
   Book: { shipment: Shipment; phone: string; quote: Quote }
   Booked: { booking: Booking }
   Cart: undefined; SignIn: undefined; SignUp: undefined; Bookings: undefined; Orders: undefined; Profile: undefined
-  Offers: undefined; Guides: undefined; Help: undefined; Branches: undefined
+  Offers: undefined; Guides: undefined; Guide: { slug: string; title: string }; Help: undefined; Branches: undefined
   Ask: { subject?: string; message?: string } | undefined
   Sell: undefined; Legal: { page: 'terms' | 'privacy' }
 }

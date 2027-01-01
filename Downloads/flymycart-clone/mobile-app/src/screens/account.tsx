@@ -2,14 +2,15 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import * as Clipboard from 'expo-clipboard'
 import { BookOpen, CircleHelp, Copy, FileText, LogOut, MapPinned, MessageCircle, Package, Shield, ShoppingBag, Store, Tag, UserRound } from 'lucide-react-native'
 import React, { useState } from 'react'
-import { Linking, View } from 'react-native'
-import { api, DEMO, type Offer } from '../api'
+import { Image, Linking, View } from 'react-native'
+import { api, DEMO, type Guide as GuidePage, type Offer } from '../api'
 import { brand } from '../brand'
 import { day, GUIDES, validEmail, validPhone } from '../data'
 import { useAction, useLoad } from '../hooks'
 import { useNav, type Stack } from '../nav'
 import { useStore } from '../store'
 import { c } from '../theme'
+import { picture } from '../picture'
 import { Btn, Card, Chip, Empty, Field, LinkRow, Loading, Note, Row, Screen, T } from '../ui'
 import { Faqs } from './home'
 
@@ -103,8 +104,8 @@ export function Offers() {
   const live = (data ?? []).filter(o => !o.valid_to || o.valid_to >= today)
   return (
     <Screen refreshing={refreshing} onRefresh={reload}>
-      {error ? <><Note tone="error">{error}</Note><Btn title="Try again" onPress={reload} /></> : !data ? <Loading /> : !live.length ? <Empty title="No offers today" text="Please check again later." /> : <Note>Give this code to our team when they call to confirm your price.</Note>}
-      {live.map(o => <Card key={o.id}><Chip label={`${o.discount_percent}% off`} bg={c.yellow} /><T k="h2">{o.title}</T>{o.description ? <T k="muted">{o.description}</T> : null}
+      {error && !data ? <><Note tone="error">{error}</Note><Btn title="Try again" onPress={reload} /></> : !data ? <Loading /> : !live.length ? <Empty title="No offers today" text="Please check again later." /> : <Note>Give this code to our team when they call to confirm your price.</Note>}
+      {live.map(o => <Card key={o.id}>{picture(o.image_url) ? <Image source={{ uri: picture(o.image_url) }} accessibilityLabel={o.title} resizeMode="cover" style={{ width: '100%', height: 150, borderRadius: 12, backgroundColor: c.blueSoft }} /> : null}<Chip label={`${o.discount_percent}% off`} bg={c.yellow} /><T k="h2">{o.title}</T>{o.description ? <T k="muted">{o.description}</T> : null}
         {o.valid_from > today ? <T k="small">Starts {day(o.valid_from)}</T> : null}{o.valid_to ? <T k="small">Ends {day(o.valid_to)}</T> : null}
         <Btn tone="plain" icon={Copy} title={copied === o.code ? `${o.code} copied` : o.code} onPress={() => { Clipboard.setStringAsync(o.code).then(() => setCopied(o.code)).catch(() => {}) }} /></Card>)}
       {live.length ? <Btn title="Get a quote" onPress={() => nav.navigate('Main', { screen: 'Rates' })} /> : null}
@@ -112,7 +113,29 @@ export function Offers() {
   )
 }
 
-export const Guides = () => <Screen>{GUIDES.map(g => <Card key={g.title}><T k="h2">{g.title}</T>{g.points.map(p => <Row key={p} style={{ alignItems: 'flex-start' }}><View style={{ width: 6, height: 6, borderRadius: 3, marginTop: 8, backgroundColor: c.blue }} /><T style={{ flex: 1 }}>{p}</T></Row>)}</Card>)}</Screen>
+const Dot = ({ children }: { children: string }) => <Row style={{ alignItems: 'flex-start' }}><View style={{ width: 6, height: 6, borderRadius: 3, marginTop: 8, backgroundColor: c.blue }} /><T style={{ flex: 1 }}>{children}</T></Row>
+
+export function Guides() {
+  const nav = useNav()
+  const { data, refreshing, reload } = useLoad<GuidePage[]>('/api/seo-pages')
+  // Web-designed (HTML) pages open in the browser, the rest open inside the app
+  const open = (g: GuidePage) => (g.content_type === 'html' ? void Linking.openURL(g.url).catch(() => {}) : nav.navigate('Guide', { slug: g.slug, title: g.title }))
+  return <Screen refreshing={refreshing} onRefresh={reload}>
+    {(data ?? []).map(g => <Card key={g.id}><Chip label={g.category} /><T k="h2">{g.title}</T>{g.meta_description ? <T k="muted">{g.meta_description}</T> : null}<Btn tone="plain" title="Read guide" onPress={() => open(g)} /></Card>)}
+    {GUIDES.map(g => <Card key={g.title}><T k="h2">{g.title}</T>{g.points.map(p => <Dot key={p}>{p}</Dot>)}</Card>)}</Screen>
+}
+
+const plain = (s: string) => s.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\*\*|__|`/g, '')
+export function Guide({ route }: NativeStackScreenProps<Stack, 'Guide'>) {
+  const { data, error, refreshing, reload } = useLoad<GuidePage>(`/api/seo-pages/${encodeURIComponent(route.params.slug)}`)
+  const img = picture(data?.featured_image_url)
+  return <Screen refreshing={refreshing} onRefresh={reload}>
+    {error && !data ? <Note tone="error">{error}</Note> : !data ? <Loading /> : <Card>
+      {img ? <Image source={{ uri: img }} accessibilityLabel={data.title} style={{ width: '100%', height: 180, borderRadius: 12 }} /> : null}<T k="h1">{data.title}</T>
+      {(data.content ?? '').split('\n').map(l => l.trim()).filter(Boolean).map((l, i) => (data.content_type === 'text' ? <T key={i}>{l}</T>
+        : /^#{1,2} /.test(l) ? <T key={i} k="h2">{plain(l.replace(/^#+ /, ''))}</T> : /^### /.test(l) ? <T key={i} k="h3">{plain(l.slice(4))}</T>
+          : /^[-*] /.test(l) ? <Dot key={i}>{plain(l.slice(2))}</Dot> : <T key={i}>{plain(l)}</T>))}</Card>}</Screen>
+}
 
 export function Help() {
   const nav = useNav()

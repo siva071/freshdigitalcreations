@@ -28,7 +28,8 @@ export const GUIDES: { title: string; mins: number; points: string[] }[] = [
 export const STATUS_LABEL: Record<string, string> = {
   booked: 'Booked', pickup_scheduled: 'Pickup scheduled', picked_up: 'Picked up', in_transit: 'In transit',
   out_for_delivery: 'Out for delivery', delivered: 'Delivered', cancelled: 'Cancelled',
-  placed: 'Placed', pending: 'Pending', paid: 'Paid',
+  placed: 'Placed', pending: 'Pending', paid: 'Paid', failed: 'Failed', refunded: 'Refunded',
+  confirmed: 'Confirmed', packed: 'Packed', shipped: 'Shipped',
 }
 export const statusLabel = (s: string) => STATUS_LABEL[s] ?? s.replace(/_/g, ' ').replace(/^./, x => x.toUpperCase())
 export const rupees = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN')

@@ -2,18 +2,18 @@ import { Gift, Search, ShoppingCart } from 'lucide-react-native'
 import React, { useEffect, useState } from 'react'
 import { Image, View } from 'react-native'
 import { api, type Order, type Product } from '../api'
-import { brand } from '../brand'
 import { COUNTRIES, day, rupees, statusLabel, validPhone } from '../data'
 import { useAction, useLoad } from '../hooks'
 import { contact, useNav } from '../nav'
 import { useStore } from '../store'
 import { c } from '../theme'
+import { picture } from '../picture'
 import { Btn, Card, Chip, Empty, Field, Loading, Note, Row, Screen, Select, Stepper, T } from '../ui'
 
-const picture = (p: string) => (/^https:\/\//.test(p) ? p : p.startsWith('/') && brand.imageBaseUrl ? brand.imageBaseUrl.replace(/\/$/, '') + p : '')
 function Pic({ product, size }: { product: Product; size: number }) {
   const [bad, setBad] = useState(false)
   const uri = picture(product.image)
+  useEffect(() => setBad(false), [uri])
   return uri && !bad ? <Image source={{ uri }} accessibilityLabel={product.name} onError={() => setBad(true)} style={{ width: size, height: size, borderRadius: 12, backgroundColor: c.amberSoft }} />
     : <View style={{ width: size, height: size, borderRadius: 12, backgroundColor: c.amberSoft, alignItems: 'center', justifyContent: 'center' }}><Gift size={size * 0.4} color="#a16207" /></View>
 }
@@ -30,7 +30,7 @@ export function Shop() {
       <Screen bottom refreshing={refreshing} onRefresh={reload}>
         <View style={{ gap: 4 }}><T k="h1">Indian products, shipped to you</T><T k="muted">We pack your order in India and send it to your address.</T></View>
         <Field label="Search products" value={q} onChangeText={setQ} placeholder="Product or brand" />
-        {error ? <><Note tone="error">{error}</Note><Btn title="Try again" onPress={reload} /></> : !data ? <Loading /> : !shown.length ? <Empty title="Nothing found" text="Try another word, or ask us to buy it for you." /> : null}
+        {error && !data ? <><Note tone="error">{error}</Note><Btn title="Try again" onPress={reload} /></> : !data ? <Loading /> : !shown.length ? <Empty title="Nothing found" text="Try another word, or ask us to buy it for you." /> : null}
         {shown.map(p => {
           const qty = cart.find(l => l.product.id === p.id)?.qty ?? 0
           const off = p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0
@@ -92,11 +92,11 @@ export function Cart() {
 export function Orders() {
   const nav = useNav()
   const { signedIn } = useStore()
-  const { data, error, refreshing, reload } = useLoad<Order[]>('/api/shopza/orders', signedIn)
+  const { data, error, refreshing, reload } = useLoad<Order[]>('/api/shopza/orders', signedIn, true)
   return (
     <Screen refreshing={refreshing} onRefresh={reload}>
       {!signedIn ? <Empty title="Sign in first" text="Sign in to see your orders." action="Sign in" onPress={() => nav.navigate('SignIn')} />
-        : error ? <><Note tone="error">{error}</Note><Btn title="Try again" onPress={reload} /></> : !data ? <Loading />
+        : error && !data ? <><Note tone="error">{error}</Note><Btn title="Try again" onPress={reload} /></> : !data ? <Loading />
           : !data.length ? <Empty title="No orders yet" text="Products you order will appear here." action="Go to shop" onPress={() => nav.navigate('Main', { screen: 'Shop' })} />
             : data.map(o => <Card key={o.id}><Row style={{ justifyContent: 'space-between' }}><T k="h3">Order #{o.id}</T><Chip label={statusLabel(o.status)} /></Row>
               {o.items.map(i => <Row key={i.product_id} style={{ justifyContent: 'space-between' }}><T k="muted" style={{ flex: 1 }}>{i.product_name} × {i.quantity}</T><T k="muted">{rupees(i.unit_price * i.quantity)}</T></Row>)}

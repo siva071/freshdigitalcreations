@@ -57,6 +57,7 @@ export async function demoApi(path: string, method: string, body: any, token: st
     orders.unshift(o)
     return o
   }
+  if (path === '/api/seo-pages') return []
   if (path === '/api/offers') return [{ id: 1, code: 'SAMPLE10', title: 'Sample offer', description: 'Offers you add in the admin panel appear here.', discount_percent: 10, valid_from: '', valid_to: '' }]
   return { message: 'Received. This is a preview, so nothing was sent.' }
 }

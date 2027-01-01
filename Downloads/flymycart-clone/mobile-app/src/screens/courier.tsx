@@ -2,7 +2,8 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import * as Clipboard from 'expo-clipboard'
 import { CircleCheck, Copy, PackageSearch } from 'lucide-react-native'
-import React, { useEffect, useState } from 'react'
+import { useFocusEffect } from '@react-navigation/native'
+import React, { useCallback, useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { api, type Booking, type QuoteResult, type Shipment, type TrackEvent, type Tracking } from '../api'
 import { CATEGORIES, COUNTRIES, day, rupees, statusLabel, validPhone, validPin } from '../data'
@@ -166,6 +167,14 @@ export function Track({ route: r }: BottomTabScreenProps<Tabs, 'Track'>) {
     if (code.length < 6) return setError('Enter your full AWB number.')
     void run(async () => setRes(await api<Tracking>(`/api/track/${encodeURIComponent(code)}`)))
   }
+  useFocusEffect(useCallback(() => { // keep the open parcel up to date with admin changes
+    const code = res?.awb
+    if (!code) return
+    const tick = () => { api<Tracking>(`/api/track/${encodeURIComponent(code)}`).then(x => setRes(old => (old?.awb === code ? x : old))).catch(() => {}) }
+    tick()
+    const timer = setInterval(tick, 30000)
+    return () => clearInterval(timer)
+  }, [res?.awb]))
   useEffect(() => { if (r.params?.awb) { setAwb(r.params.awb); find(r.params.awb) } }, [r.params?.awb])
   return (
     <Screen bottom>
@@ -182,11 +191,11 @@ export function Track({ route: r }: BottomTabScreenProps<Tabs, 'Track'>) {
 export function Bookings() {
   const nav = useNav()
   const { signedIn } = useStore()
-  const { data, error, refreshing, reload } = useLoad<Booking[]>('/api/bookings', signedIn)
+  const { data, error, refreshing, reload } = useLoad<Booking[]>('/api/bookings', signedIn, true)
   return (
     <Screen refreshing={refreshing} onRefresh={reload}>
       {!signedIn ? <Empty title="Sign in first" text="Sign in to see your bookings." action="Sign in" onPress={() => nav.navigate('SignIn')} />
-        : error ? <><Note tone="error">{error}</Note><Btn title="Try again" onPress={reload} /></> : !data ? <Loading />
+        : error && !data ? <><Note tone="error">{error}</Note><Btn title="Try again" onPress={reload} /></> : !data ? <Loading />
           : !data.length ? <Empty title="No bookings yet" text="Compare prices and book your first parcel." action="Get a quote" onPress={() => nav.navigate('Main', { screen: 'Rates' })} />
             : data.map(b => <Card key={b.id}><Row style={{ justifyContent: 'space-between' }}><T k="h3" style={{ flex: 1 }}>{b.awb}</T><Chip label={statusLabel(b.status)} /></Row>
               <T k="muted">{route(b)} · {b.carrier} · {b.chargeable_weight_kg} kg</T><T k="muted">{day(b.created_at)} · estimate {rupees(b.estimated_price)}</T>
