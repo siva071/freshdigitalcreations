@@ -27,7 +27,7 @@ export function Shop() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Screen bottom flush refreshing={refreshing} onRefresh={reload}>
-        <Image source={photo.taste} accessibilityLabel="A FlyMyCart box of Indian food" style={{ width: '100%', height: 210 }} />
+        <Image source={photo.taste} accessibilityLabel="Indian sweets and snacks" style={{ width: '100%', height: 210 }} />
         <View style={{ padding: 16, gap: 28 }}>
           <View style={{ gap: 12 }}><T k="h1">A taste of India, packed for your door</T><Field label="Search the shop" value={q} onChangeText={setQ} placeholder="Kaju katli, laddu..." /></View>
           {error && !data ? <><Note tone="error">{error}</Note><Btn title="Try again" onPress={reload} /></> : !data ? <Loading /> : !shown.length ? <Empty icon={Search} title="Not in the shop yet" text="Ask us to buy it in India for you." action="Ask us" onPress={() => contact(nav, 'Buy for me', `Hi ${brand.shopName}, please buy this for me: ${q}`)} /> : null}

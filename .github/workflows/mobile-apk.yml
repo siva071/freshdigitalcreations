@@ -40,6 +40,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          cp app-release.apk FlyMyCart.apk
-          gh release view flymycart-app >/dev/null 2>&1 || gh release create flymycart-app --target "$GITHUB_SHA" --prerelease --title "FlyMyCart Android app (test version)" --notes "Download FlyMyCart.apk on an Android phone and open it to install. Test version, not from the Play Store."
-          gh release upload flymycart-app FlyMyCart.apk --clobber
+          cp app-release.apk GlobeCourier.apk
+          gh release view flymycart-app >/dev/null 2>&1 || gh release create flymycart-app --target "$GITHUB_SHA" --prerelease --title "Globe Courier Android app (test version)" --notes "Download GlobeCourier.apk on an Android phone and open it to install. Test version, not from the Play Store."
+          gh release upload flymycart-app GlobeCourier.apk --clobber

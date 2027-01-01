@@ -37,11 +37,11 @@ SEO_PAGES = [
         slug="courier-from-bangalore-to-usa",
         category="Destinations",
         content_type="markdown",
-        seo_title="Courier from Bangalore to USA | Rates and transit time | FlyMyCart",
+        seo_title="Courier from Bangalore to USA | Rates and transit time | Globe Courier",
         meta_description="Send a parcel from Bangalore to the USA with doorstep pickup. Compare DHL, FedEx, UPS and Aramex prices by weight. Track by AWB number.",
         meta_keywords="courier bangalore to usa, parcel to usa, international courier bangalore",
         status="published", show_in_social=True, priority=0.9,
-        content="""FlyMyCart collects your parcel in Bangalore and books it with DHL, FedEx, UPS or Aramex. You compare the price from each carrier before you pay.
+        content="""Globe Courier collects your parcel in Bangalore and books it with DHL, FedEx, UPS or Aramex. You compare the price from each carrier before you pay.
 
 ## What people send
 Families send homemade food, sweets, clothes and documents. Students send luggage and transcripts. Keep food sealed and labelled. Declare each item on the invoice.
@@ -65,7 +65,7 @@ Price depends on chargeable weight and carrier speed. Transit is usually 3 to 5 
         slug="medicine-courier-from-bangalore",
         category="Services",
         content_type="markdown",
-        seo_title="Medicine courier from Bangalore | Send medicines abroad | FlyMyCart",
+        seo_title="Medicine courier from Bangalore | Send medicines abroad | Globe Courier",
         meta_description="Send prescription medicines from Bangalore to family abroad. Keep the prescription and original strips ready. We check the papers before pickup.",
         meta_keywords="medicine courier bangalore, send medicines abroad, prescription medicine courier",
         status="published", show_in_social=True, priority=0.9,
@@ -89,11 +89,11 @@ Do not send loose tablets without strips. Do not send medicines that the destina
         slug="courier-from-hyderabad-to-canada",
         category="Destinations",
         content_type="markdown",
-        seo_title="Courier from Hyderabad to Canada | Rates and transit time | FlyMyCart",
+        seo_title="Courier from Hyderabad to Canada | Rates and transit time | Globe Courier",
         meta_description="Send a parcel from Hyderabad to Canada. Compare carrier prices by weight, book pickup, and track your parcel by AWB number until delivery.",
         meta_keywords="courier hyderabad to canada, parcel to canada, international courier hyderabad",
         status="published", show_in_social=False, priority=0.8,
-        content="""FlyMyCart books parcels from Hyderabad to Canada with established international carriers. You see the price by weight before you book.
+        content="""Globe Courier books parcels from Hyderabad to Canada with established international carriers. You see the price by weight before you book.
 
 ## What people send
 Students send clothes, food and documents. Families send sweets, pickles and gifts. Canada checks food items closely. Declare every food item on the invoice.

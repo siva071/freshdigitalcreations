@@ -61,14 +61,14 @@ export function Bookings() {
   if (!data) return <State err={err} reload={reload} />
   const n = g => data.filter(b => GROUPS[g].includes(b.status)).length
   const rows = data.filter(b => (!group || GROUPS[group].includes(b.status)) && matches(q, b.awb, b.user_name, b.user_email, b.phone, place(b), b.receiver_name))
-  const open = b => setEdit({ id: b.id, awb: b.awb, was: b, status: b.status, location: '', carrier: b.carrier, estimated_price: b.estimated_price, insurance: b.insurance, payment_method: b.payment_method, payment_status: b.payment_status, payment_reference: '', coupon_code: b.coupon_code })
+  const open = b => setEdit({ id: b.id, awb: b.awb, was: b, status: b.status, location: '', carrier: b.carrier, estimated_price: b.estimated_price, insurance: b.insurance, payment_method: b.payment_method, payment_status: b.payment_status, payment_reference: '', coupon_code: b.coupon_code, reserved_awb: '' })
   const save = async e => {
     e.preventDefault()
     const { id, awb, was, ...body } = edit
     if (await act(() => adminApi(`/api/admin/bookings/${id}`, { method: 'PATCH', body: { ...body, estimated_price: Number(body.estimated_price) } }), `${awb} saved`)) setEdit(null)
   }
   const set = (k, v) => setEdit(f => ({ ...f, [k]: v }))
-  const csv = () => downloadCsv('flymycart-bookings.csv', ['Tracking ID', 'Customer', 'Email', 'Phone', 'Destination', 'Category', 'Weight kg', 'Carrier', 'Pickup address', 'Receiver', 'Receiver address', 'Amount', 'Payment', 'Method', 'Insurance', 'Status', 'Date'],
+  const csv = () => downloadCsv('bookings.csv', ['Tracking ID', 'Customer', 'Email', 'Phone', 'Destination', 'Category', 'Weight kg', 'Carrier', 'Pickup address', 'Receiver', 'Receiver address', 'Amount', 'Payment', 'Method', 'Insurance', 'Status', 'Date'],
     rows.map(b => [b.awb, b.user_name, b.user_email, b.phone, place(b), b.category, b.chargeable_weight_kg, b.carrier, b.pickup_address, b.receiver_name, b.receiver_address, b.estimated_price, b.payment_status, methodName[b.payment_method], b.insurance ? 'Yes' : 'No', statusName[b.status], dateOf(b.created_at)]))
   return <>
     <Banner title="Bookings Management" sub="Manage all customer bookings and shipments" number={data.length} label="Total Bookings"><Button tone="white" icon={Download} onClick={csv}>Download CSV</Button></Banner>
@@ -99,6 +99,7 @@ export function Bookings() {
       <Field label="Payment status"><select className={input} value={edit.payment_status} onChange={e => set('payment_status', e.target.value)}><option value="unpaid">Unpaid</option><option value="paid">Paid</option><option value="refunded">Refunded</option></select></Field>
       <Field label="Payment reference" hint="UPI or Razorpay ID, if there is one." maxLength={80} value={edit.payment_reference} onChange={e => set('payment_reference', e.target.value)} />
       <Field label="Coupon code" hint="The discount comes off the amount when you save." maxLength={40} disabled={edit.was.payment_status !== 'unpaid'} value={edit.coupon_code} onChange={e => set('coupon_code', e.target.value.toUpperCase())} />
+      <Field label="Use a reserved tracking ID" hint="Replaces the tracking ID with one you printed." maxLength={32} value={edit.reserved_awb} onChange={e => set('reserved_awb', e.target.value.toUpperCase())} />
       <Check label="Insurance opted" checked={edit.insurance} onChange={v => set('insurance', v)} />
       <div className="flex gap-3 sm:col-span-2"><Button type="submit" busy={busy}>Save booking</Button><Button tone="plain" onClick={() => setEdit(null)}>Cancel</Button></div></form></Modal>}
   </>

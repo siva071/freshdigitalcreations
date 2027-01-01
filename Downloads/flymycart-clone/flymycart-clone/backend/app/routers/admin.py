@@ -5,6 +5,7 @@ ADMIN_PASSWORD env var. Returns a 12-hour admin JWT. Every other /api/admin/*
 endpoint requires that token (Authorization: Bearer <token>).
 """
 import hmac
+from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException
@@ -16,7 +17,7 @@ from ..config import ADMIN_PASSWORD, ADMIN_PASSWORD_RESET
 from ..database import get_db
 from ..models import (
     BOOKING_SIDE_STATUSES, BOOKING_STATUSES, Booking, Coupon, Enquiry, Offer, Product, ShopzaOrder,
-    Payment, SeoPage, Setting, ShopzaOrderItem, TrackingEvent, User, VendorApplication, WalletTransaction,
+    Payment, ReservedTracking, SeoPage, Setting, ShopzaOrderItem, TrackingEvent, User, Vendor, VendorApplication, WalletTransaction,
 )
 from ..coupons import coupon_discount
 from ..security import create_admin_token, is_admin_token, verify_password
@@ -139,6 +140,7 @@ class BookingUpdateIn(BaseModel):
     payment_method: Literal["cod", "cash", "upi", "card", "bank", "razorpay"] | None = None
     payment_reference: str = Field(default="", max_length=80)
     coupon_code: str | None = Field(default=None, max_length=40)
+    reserved_awb: str = Field(default="", max_length=32)  # swap in a pre-printed tracking ID
     location: str = Field(default="", max_length=120)
     description: str = Field(default="", max_length=255)
 
@@ -192,6 +194,13 @@ def update_booking(booking_id: int, body: BookingUpdateIn, db: Session = Depends
                            amount=b.estimated_price, method=b.payment_method, reference=body.payment_reference,
                            status="refunded" if body.payment_status == "refunded" else "captured"))
         b.payment_status = body.payment_status
+    if body.reserved_awb.strip():
+        new = db.scalar(select(ReservedTracking).where(ReservedTracking.awb == body.reserved_awb.strip().upper()).with_for_update())
+        if new is None or new.status != "reserved":
+            raise HTTPException(409, "This tracking ID is not in the reserved list, or it is already used.")
+        db.query(Payment).filter(Payment.awb == b.awb).update({"awb": new.awb})
+        b.awb = new.awb
+        new.status, new.booking_id, new.used_at = "used", b.id, datetime.now(timezone.utc)
     if body.status is not None and body.status != b.status:
         if body.status not in BOOKING_STATUSES + BOOKING_SIDE_STATUSES:
             raise HTTPException(422, f"Status must be one of {BOOKING_STATUSES + BOOKING_SIDE_STATUSES}")
@@ -216,9 +225,13 @@ def delete_booking(booking_id: int, db: Session = Depends(get_db)):
 # ---------- users ----------
 @router.get("/users", dependencies=[Depends(require_admin_token)])
 def list_users(db: Session = Depends(get_db)):
-    return [{"id": u.id, "name": u.name, "email": u.email, "phone": u.phone,
+    spent = {i: (n, t) for i, n, t in db.execute(select(Booking.user_id, func.count(), func.sum(Booking.estimated_price))
+                                                .where(Booking.status != "cancelled").group_by(Booking.user_id))}
+    orders = dict(db.execute(select(ShopzaOrder.user_id, func.count()).group_by(ShopzaOrder.user_id)).all())
+    vendor_ids = set(db.scalars(select(Vendor.user_id)))
+    return [{"id": u.id, "name": u.name, "email": u.email, "phone": u.phone, "is_active": u.is_active, "is_vendor": u.id in vendor_ids,
              "is_admin": u.is_admin, "created_at": _dt(u.created_at),
-             "bookings": len(u.bookings), "orders": len(u.orders)}
+             "bookings": spent.get(u.id, (0, 0))[0], "spent": int(spent.get(u.id, (0, 0))[1] or 0), "orders": orders.get(u.id, 0)}
             for u in db.scalars(select(User).order_by(User.id.desc())).all()]
 
 
@@ -227,6 +240,8 @@ def delete_user(user_id: int, db: Session = Depends(get_db)):
     u = db.get(User, user_id)
     if u is None:
         raise HTTPException(404, "User not found.")
+    if db.scalar(select(Vendor.id).where(Vendor.user_id == user_id)):
+        raise HTTPException(409, "This user is a vendor. Turn the account off instead.")
     if u.bookings or u.orders:
         raise HTTPException(409, "This user has bookings or orders, so the account cannot be deleted.")
     if db.scalar(select(func.coalesce(func.sum(WalletTransaction.amount), 0)).where(WalletTransaction.user_id == user_id)):

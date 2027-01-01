@@ -1,4 +1,4 @@
-# FlyMyCart Clone — FastAPI Backend
+# Globe Courier Clone — FastAPI Backend
 
 Python backend for the React frontend in the parent folder.
 Stack: **FastAPI + SQLAlchemy 2.0 + Pydantic v2**, JWT auth (PyJWT),

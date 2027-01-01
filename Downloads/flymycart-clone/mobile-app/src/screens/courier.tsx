@@ -175,7 +175,7 @@ export function Track({ route: r }: BottomTabScreenProps<Tabs, 'Track'>) {
   return (
     <Screen bottom>
       <T k="h1">Where is my parcel?</T>
-      <Card><Field label="AWB number" value={awb} onChangeText={setAwb} autoCapitalize="characters" autoCorrect={false} placeholder="Starts with FMC" returnKeyType="search" onSubmitEditing={() => find(awb)} />
+      <Card><Field label="AWB number" value={awb} onChangeText={setAwb} autoCapitalize="characters" autoCorrect={false} placeholder="Starts with GBC" returnKeyType="search" onSubmitEditing={() => find(awb)} />
         <Btn icon={PackageSearch} title="Track" busy={busy} onPress={() => find(awb)} /></Card>
       {error ? <><Note tone="error">{error}</Note><Btn tone="plain" icon={MessageCircle} title="Get help with tracking" onPress={() => contact(nav, 'Tracking help', `Hi, please help me track ${awb || 'my parcel'}.`)} /></> : null}
       {res ? <Label><View style={{ padding: 16, gap: 14, paddingBottom: 10 }}>{res.destination_country ? <RouteLine air stops={routeOf(res)} /> : null}<Progress status={res.status} /><T k="muted">{res.awb} with {res.carrier}</T></View><Perforation />

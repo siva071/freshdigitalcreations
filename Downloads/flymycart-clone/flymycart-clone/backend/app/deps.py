@@ -16,7 +16,7 @@ def get_current_user(
 ) -> User:
     user_id = decode_access_token(token) if token else None
     user = db.get(User, user_id) if user_id else None
-    if user is None:
+    if user is None or not user.is_active:
         raise HTTPException(status_code=401, detail="Please sign in to continue.")
     return user
 

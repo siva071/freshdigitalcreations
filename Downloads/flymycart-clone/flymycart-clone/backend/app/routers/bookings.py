@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from .. import rates
+from .. import pricing
 from ..database import get_db
 from ..deps import get_current_user, oauth2_scheme
 from ..models import Booking, QuoteRequest, TrackingEvent, User
@@ -26,9 +26,11 @@ ESTIMATE_NOTE = ("Estimate only — live DHL/FedEx/UPS/Aramex rate APIs are not 
 def rate_quote(body: QuoteIn, token: str | None = Depends(oauth2_scheme), db: Session = Depends(get_db)):
     if body.shipment_type == "international" and not body.destination_country:
         raise HTTPException(422, "destination_country is required for international quotes.")
-    result = rates.quote(body.shipment_type, body.destination_country, body.weight_kg,
-                         body.length_cm, body.width_cm, body.height_cm, rates.load_table(db))
-    _save_quote(db, body, token, result["quotes"])
+    user_id = decode_access_token(token) if token else None
+    user = db.get(User, user_id) if user_id else None
+    user = user if user and user.is_active else None
+    result = pricing.quote(db, body, user)
+    _save_quote(db, body, user, result["quotes"])
     return QuoteOut(note=ESTIMATE_NOTE, shipment_type=body.shipment_type,
                     destination_country=body.destination_country, **result)
 
@@ -41,11 +43,9 @@ def _place(body) -> str:
     return f"{body.pickup_pincode} to {body.delivery_pincode}" if body.shipment_type == "domestic" else body.destination_country
 
 
-def _save_quote(db: Session, body: QuoteIn, token: str | None, quotes: list):
+def _save_quote(db: Session, body: QuoteIn, user: User | None, quotes: list):
     """Keep the price check for the admin panel. Never let this break the quote itself."""
     try:
-        user_id = decode_access_token(token) if token else None
-        user = db.get(User, user_id) if user_id else None
         db.add(QuoteRequest(
             user_id=user.id if user else None, name=user.name if user else "Guest User",
             phone=_last10(body.phone or (user.phone if user else "")), shipment_type=body.shipment_type[:20],
@@ -62,7 +62,7 @@ def _mark_quote_selected(db: Session, user: User, body: BookingIn):
     if len(phone) == 10:
         who.append(QuoteRequest.phone == phone)
     row = db.scalar(select(QuoteRequest).where(
-        or_(*who), QuoteRequest.destination == _place(body)[:120], QuoteRequest.status == "completed",
+        or_(*who), QuoteRequest.destination == _place(body)[:120], QuoteRequest.status != "selected",
         QuoteRequest.created_at > datetime.now(timezone.utc) - timedelta(days=7)).order_by(QuoteRequest.id.desc()).limit(1))
     if row:
         row.status = "selected"
@@ -70,7 +70,7 @@ def _mark_quote_selected(db: Session, user: User, body: BookingIn):
 
 def _make_awb(db: Session) -> str:
     while True:
-        awb = f"FMC{int(time.time())}{random.randint(100, 999)}"
+        awb = f"GBC{int(time.time())}{random.randint(100, 999)}"
         if not db.scalar(select(Booking).where(Booking.awb == awb)):
             return awb
 
@@ -79,8 +79,7 @@ def _make_awb(db: Session) -> str:
 def create_booking(body: BookingIn, user: User = Depends(get_current_user),
                    db: Session = Depends(get_db)):
     """Booking requires login (guest users can still get a quote first)."""
-    result = rates.quote(body.shipment_type, body.destination_country, body.weight_kg,
-                         body.length_cm, body.width_cm, body.height_cm, rates.load_table(db))
+    result = pricing.quote(db, body, user)
     if not result["quotes"]:
         raise HTTPException(409, "No carrier is available for this route right now. Please contact us.")
     # Price = chosen carrier's estimate if matched, else the cheapest quote

@@ -1,17 +1,16 @@
-// Everything that identifies the business lives in this one file.
+// Starting values. remote.ts replaces them with what the admin panel saved, so change them there.
 export const brand = {
-  nameStart: 'Fly', nameAccent: 'My', nameEnd: 'Cart',
-  name: 'FlyMyCart',
+  name: 'Globe Courier',
   shopName: 'Shopza',
   whatsapp: '919945786417', // digits only, with country code
   phone: '+91 99457 86417',
   email: 'support@flymycart.com',
   // Website address, used to load pictures the backend stores as "/images/..."
   imageBaseUrl: 'https://flymycart-clone.vercel.app',
-  instagram: 'https://www.instagram.com/flymycart/',
+  instagram: '',
   // Strip at the top of the app, for example 'Closed for Diwali on 29 October'. Empty hides it.
   notice: '',
-  shopAddress: 'Fly My Cart, Basement, 28, RHB Pearl, 5th D Main Rd, HRBR Layout 2nd Block, Kalyan Nagar, Bengaluru, Karnataka 560043',
+  shopAddress: 'Globe Courier, Basement, 28, RHB Pearl, 5th D Main Rd, HRBR Layout 2nd Block, Kalyan Nagar, Bengaluru, Karnataka 560043',
   // [branch name, full address]
   branches: [
     [

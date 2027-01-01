@@ -97,6 +97,7 @@ class QuoteOut(BaseModel):
     destination_country: str
     chargeable_weight_kg: float
     dimensional_weight_kg: float
+    vendor_discount_percent: float = 0
     quotes: list[CarrierQuote]
 
 

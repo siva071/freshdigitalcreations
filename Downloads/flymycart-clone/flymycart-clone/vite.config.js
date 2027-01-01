@@ -10,7 +10,7 @@ export default defineConfig({
   } },
   plugins: [react(), VitePWA({
     registerType: 'autoUpdate',
-    manifest: { name: 'Fly My Cart International Courier', short_name: 'FlyMyCart', description: 'International & Domestic Courier — Ship to 240+ Countries', theme_color: '#fdf100', background_color: '#07122e', display: 'standalone', start_url: '/', icons: [{ src: '/images/logo.webp', sizes: '512x512', type: 'image/webp', purpose: 'any' }] },
+    manifest: { name: 'Globe Courier', short_name: 'Globe Courier', description: 'International and domestic courier from India', theme_color: '#07122e', background_color: '#07122e', display: 'standalone', start_url: '/', icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }] },
     workbox: { globPatterns: ['**/*.{js,css,html,webp,png,svg}'], navigateFallbackDenylist: [/^\/seo\/.+/, /^\/sitemap\.xml$/, /^\/robots\.txt$/] }
   })]
 })

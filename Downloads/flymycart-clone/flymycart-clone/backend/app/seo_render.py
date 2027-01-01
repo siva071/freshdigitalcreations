@@ -11,13 +11,15 @@ import html
 import json
 import re
 
-SITE_NAME = "FlyMyCart"
+from .site import DEFAULT_NAME
+
+SITE_NAME = DEFAULT_NAME
 WHATSAPP = "https://wa.me/919945786417"
 
 _BASE_CSS = """*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;color:#334155;background:#fff}
 img{max-width:100%}"""
 
-# Only for pages that use the FlyMyCart layout. A pasted full design keeps its own look.
+# Only for pages that use our layout. A pasted full design keeps its own look.
 _LAYOUT_CSS = """.fmc-bar{background:#07122e;color:#fff}.fmc-in{max-width:900px;margin:0 auto;padding:16px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
 .fmc-bar a{color:#fff;text-decoration:none;font-weight:600}.fmc-bar .fmc-logo{color:#fdf100;font-size:20px;font-weight:900;margin-right:auto}
 .seo-page{max-width:900px;margin:0 auto;padding:32px 16px;line-height:1.7}
@@ -125,7 +127,7 @@ def render_page(page, related, site: str) -> str:
             f'<meta name="description" content="{_e(desc)}">',
             f'<meta name="robots" content="{_e(page.robots or "index, follow")}">',
             f'<link rel="canonical" href="{_e(page.canonical_url or url)}">',
-            '<link rel="icon" href="/images/logo.webp">',
+            '<link rel="icon" href="/favicon.svg">',
             f'<meta property="og:site_name" content="{SITE_NAME}">',
             '<meta property="og:type" content="website">',
             f'<meta property="og:url" content="{_e(url)}">',

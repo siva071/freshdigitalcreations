@@ -1,4 +1,4 @@
-# FlyMyCart Clone — flymycart.com rebuild
+# Globe Courier Clone — flymycart.com rebuild
 
 Rebuilt from 6 SingleFile saves uploaded 30 Dec 2026 (Home, Shipping Rate, Offers,
 Social/Blog, Shopza; one duplicate). Same tech stack as detected by Wappalyzer.

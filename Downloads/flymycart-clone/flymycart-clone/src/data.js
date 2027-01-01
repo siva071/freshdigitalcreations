@@ -1,21 +1,30 @@
-// All values below are taken from the uploaded SingleFile saves of flymycart.com (30 Dec 2026).
-export const PHONE = '+91 99457 86417'
-export const WA = import.meta.env.VITE_WHATSAPP_NUMBER || '919945786417'
-export const EMAIL = 'support@flymycart.com'
-export const waLink = (msg = 'Hi FlyMyCart, I want a shipping quote.') => `https://wa.me/${WA}?text=${encodeURIComponent(msg)}`
+// Built-in content. The admin panel replaces most of it: applySite() below swaps in the saved values.
+// These are `let` on purpose. Every file that imports them sees the new value on its next render.
+import { api } from './lib/api.js'
+import { BLOG_POSTS } from './blogData.js'
+import { countryCode } from './flags.jsx'
 
-export const COUNTRIES = ['United States','United Kingdom','Canada','United Arab Emirates','Australia','Germany','Singapore','New Zealand','Saudi Arabia','France','Ireland','Malaysia','Netherlands','Italy','Qatar']
+const DEFAULT_NAME = 'Globe Courier'
+export let BRAND = DEFAULT_NAME
+export let PHONE = '+91 99457 86417'
+export let WA = '919945786417'
+export let EMAIL = 'support@flymycart.com'
+export const waLink = (msg = `Hi ${BRAND}, I want a shipping quote.`) => `https://wa.me/${WA}?text=${encodeURIComponent(msg)}`
+export const telLink = (n = PHONE) => `tel:${n.replace(/[^+\d]/g, '')}`
+
+const BUILT_IN_COUNTRIES = ['United States','United Kingdom','Canada','United Arab Emirates','Australia','Germany','Singapore','New Zealand','Saudi Arabia','France','Ireland','Malaysia','Netherlands','Italy','Qatar']
+export let COUNTRIES = BUILT_IN_COUNTRIES
 export const CATEGORIES = ['Food Items / Sweets','Documents / Transcripts','Clothing / Garments','Personal Effects','Medicines / Healthcare','Commercial Samples / Goods']
 export const RATE_CATEGORIES = ['Electronics','Documents','Clothing','Books','Food Items','Gifts','Medical Supplies','Other']
 
-export const BRANCHES = [
-  ['Kammanahalli - Bengaluru','Basement, 28, RHB Pearl, 5th D Main Rd, HRBR Layout 2nd Block, HRBR Layout, Kalyan Nagar, Bengaluru, Karnataka 560043'],
-  ['Kalyan Nagar - Bengaluru','No. 405, Sri Ranga 6th A Main, 4th D Cross Rd, HRBR Layout 2nd Block, Kalyan Nagar, Bengaluru, Karnataka 560043'],
-  ['Banaswadi - Bengaluru','Shop 5, Building 16, 9th A Main Rd, HRBR Layout 1st Block, Balaji Layout, HRBR Layout, Banaswadi, Bengaluru, Karnataka 560043'],
-  ['Hebbal - Bengaluru','2rd Floor, No - 4/1, 5th A Main Rd, adjacent to Bangalore Baptist Hospital, Vinayakanagar, Hebbal, Bengaluru, Karnataka 560032'],
-  ['RT Nagar - Bengaluru','3rd Floor, Skanda Arcade, 19/4, Dinnur Main Rd, Ex Servicemen Colony, Dinnur, RT Nagar, Bengaluru, Karnataka 560032'],
-  ['Ganganagar - Bengaluru','4th Floor, No.62/1, 1st Cross, 2nd Main Rd, Ganganagar, Bengaluru, Karnataka 560032'],
-  ['Indiranagar - Bengaluru','463, 9th main road, hal 2nd stage, indiranagar, bengaluru, karnataka 560038'],
+export let BRANCHES = [
+  { name: 'Kammanahalli - Bengaluru', address: 'Basement, 28, RHB Pearl, 5th D Main Rd, HRBR Layout 2nd Block, HRBR Layout, Kalyan Nagar, Bengaluru, Karnataka 560043' },
+  { name: 'Kalyan Nagar - Bengaluru', address: 'No. 405, Sri Ranga 6th A Main, 4th D Cross Rd, HRBR Layout 2nd Block, Kalyan Nagar, Bengaluru, Karnataka 560043' },
+  { name: 'Banaswadi - Bengaluru', address: 'Shop 5, Building 16, 9th A Main Rd, HRBR Layout 1st Block, Balaji Layout, HRBR Layout, Banaswadi, Bengaluru, Karnataka 560043' },
+  { name: 'Hebbal - Bengaluru', address: '2rd Floor, No - 4/1, 5th A Main Rd, adjacent to Bangalore Baptist Hospital, Vinayakanagar, Hebbal, Bengaluru, Karnataka 560032' },
+  { name: 'RT Nagar - Bengaluru', address: '3rd Floor, Skanda Arcade, 19/4, Dinnur Main Rd, Ex Servicemen Colony, Dinnur, RT Nagar, Bengaluru, Karnataka 560032' },
+  { name: 'Ganganagar - Bengaluru', address: '4th Floor, No.62/1, 1st Cross, 2nd Main Rd, Ganganagar, Bengaluru, Karnataka 560032' },
+  { name: 'Indiranagar - Bengaluru', address: '463, 9th main road, hal 2nd stage, indiranagar, bengaluru, karnataka 560038' },
 ]
 
 export const CARRIERS = [
@@ -26,21 +35,12 @@ export const CARRIERS = [
   { name:'Blue Dart & Delhivery', desc:'Delivery across India by pincode', transit:'1 to 3 days', tracking:'SMS updates', coverage:'Pan-India', badge:'Inside India', img:'/images/team.webp', color:'#1257d6' },
 ]
 
-export const REVIEWS = [
-  ['Puspraj Yadav','Excellent service from start to finish. The delivery arrived exactly on the promised date and the packaging was good. There were no dents, tears, or damage of any kind.'],
-  ['Ramesh rao','They make shipping easy and stress-free. My goods always arrive in perfect condition. Delivery is on time every time.'],
-  ['Pavani','I am impressed with the professionalism and speed of this logistics service. My parcel arrived earlier than expected, in perfect condition.'],
-  ['Chetan Chauhan','I appreciate their punctual deliveries. The goods are always intact. Tracking is easy to follow.'],
-  ['Sai Chandu','This logistics company is incredibly reliable and professional. My package was picked up on time and delivered even earlier than promised.'],
-  ['Kavitha','Their professionalism is unmatched. Every shipment is delivered on time. The goods are handled with great care.'],
-]
-
-export const FAQS = [
+export let FAQS = [
   ['Can I send homemade snacks, sweets, and pickles internationally?','Yes. We ship homemade food, sweets, snacks, spices and pickles abroad. We vacuum pack the food and prepare the export declaration. Tell us the destination first, because some countries restrict meat, dairy and seeds.'],
   ['How does volumetric weight work?','Carriers bill the higher of actual weight and dimensional weight. Dimensional weight is length times width times height in cm, divided by 5000. The minimum billed weight is 0.5 kg. A smaller box lowers the dimensional weight.'],
-  ['Is doorstep pickup free, and where is it available?','Pickup is free in Bengaluru, where we have 7 branches. Outside Bengaluru, send us your pincode on WhatsApp and we confirm the pickup slot and price. We re-weigh the parcel at pickup.'],
+  ['Is doorstep pickup free, and where is it available?','Pickup is free in Bengaluru, where we have branches. Outside Bengaluru, send us your pincode on WhatsApp and we confirm the pickup slot and price. We re-weigh the parcel at pickup.'],
   ['Can I ship prescription medicines abroad for family or students?','Yes, for many destinations. Keep the prescription and the purchase invoice ready. We check the medicine name against destination rules before pickup.'],
-  ['How do I track my shipment once it has departed?','Enter your AWB number on the track page. You can also message us on WhatsApp at +91 99457 86417.'],
+  ['How do I track my shipment once it has departed?','Enter your AWB number on the track page. You can also message us on WhatsApp on the number at the top of this site.'],
   ['Are there charges beyond the quote?','The quote shows the carrier price for your chargeable weight. Shopza adds no product commission. Customs duty at the destination is extra when the destination charges it.'],
 ]
 
@@ -59,19 +59,48 @@ export const BRANDS = [
   ['Fabindia','Clothes and home decor','Shop Fabindia'],['Everest Spices','Spices and masalas','Shop spices'],
 ]
 
-export const VIDEOS = [
-  'Welcome to FlyMyCart. A look at our new office',
-  'How checkout works on FlyMyCart',
-  'Track, book and manage your shipments with FlyMyCart',
-  'Customers talk about their shipments',
-  'Bulk artificial flowers shipped abroad',
-  'Shopping with FlyMyCart, delivered abroad',
-  'Bulk T-shirt printing, delivered abroad',
-  'From Maggi to medicines. We ship Indian products to you',
-  'Shop and ship to Dubai and other UAE cities',
-  'Gifting from India, one box or a bulk order',
-  'Gifting with FlyMyCart',
-  'Sweet gifts sent from India',
-  'Leather bags shipped in bulk',
-  'Bulk candy delivery from India',
-]
+
+/* ---------- content from the admin panel ---------- */
+const KEY = 'site_content'
+export let SITE = {
+  name: DEFAULT_NAME, logo: '', legal_name: '', instagram: '', facebook: '', strip: 'Demo site - features and rates are not live', strip_on: true,
+  topline: 'International and domestic courier from Bengaluru', hero_badge: 'International and domestic courier', hero_title: 'Courier at a', hero_accent: 'low rate',
+  hero_text: 'We send documents and parcels from India to addresses abroad.', hero_points: 'Doorstep pickup in Bengaluru\nRate quote online\nFour carriers to compare', hero_button: 'Get a shipping rate', hero_image: '/images/fedex-plane.webp',
+  about_title: 'A Bengaluru courier team for parcels going abroad', about_text: 'You can drop a parcel at a branch. Our team can also collect it from your door in Bengaluru.\n\nWe book your shipment with DHL, FedEx, UPS or Aramex. The rate page shows the price from each carrier for your weight. You pick the carrier. We pack the parcel, prepare the invoice and the airway bill, and share the tracking number with you.',
+  about_image: '/images/team.webp', shop_address: 'Basement, 28, RHB Pearl, 5th D Main Rd, HRBR Layout 2nd Block, Kalyan Nagar, Bengaluru, Karnataka 560043', footer_text: 'We book courier shipments from Bengaluru on DHL, FedEx, UPS and Aramex.',
+}
+export let CONTENT = { banner: [], slide: [], country_rate: [], video: [], review: [], testimonial: [], contact: [], stat: [], slider: { show: true, auto: true, dots: true, heading: '', seconds: 3 } }
+
+// Articles are written with the default name, so show them under the current one
+function renameIn(value, from, to) {
+  if (typeof value === 'string') return value.replaceAll(from, to)
+  if (Array.isArray(value)) value.forEach((v, i) => { value[i] = renameIn(v, from, to) })
+  else if (value && typeof value === 'object') for (const k in value) value[k] = renameIn(value[k], from, to)
+  return value
+}
+function applySite(c) {
+  if (!c?.site) return
+  SITE = { ...SITE, ...c.site }
+  if (SITE.name !== BRAND) { renameIn(BLOG_POSTS, BRAND, SITE.name); BRAND = SITE.name }
+  PHONE = SITE.phone; WA = SITE.whatsapp; EMAIL = SITE.email
+  const same = x => countryCode(x) || x.toLowerCase(), own = c.countries || [], known = new Set([...own, ...(c.countries_off || [])].map(same)) // USA = United States
+  COUNTRIES = [...own, ...BUILT_IN_COUNTRIES.filter(x => !known.has(same(x)))]
+  if (c.branch) BRANCHES = c.branch
+  if (c.faq) FAQS = c.faq.map(f => [f.question, f.answer])
+  CONTENT = Object.fromEntries(Object.keys(CONTENT).map(k => [k, c[k] || CONTENT[k]]))
+}
+/** The name used in the quote form, so a card saved as "USA" opens "United States" */
+export const listedCountry = name => COUNTRIES.find(x => x === name) || COUNTRIES.find(x => countryCode(x) && countryCode(x) === countryCode(name)) || name
+let last = ''
+try { last = localStorage.getItem(KEY) || ''; if (last) applySite(JSON.parse(last)) } catch { /* private mode, or an old copy */ }
+
+/** Loads the saved content. Resolves to true when something changed since the last load. */
+export async function loadSite() {
+  const c = await api('/api/site-content').catch(() => null)
+  const text = c ? JSON.stringify(c) : ''
+  if (!c || text === last) return false
+  last = text
+  applySite(c)
+  try { localStorage.setItem(KEY, text) } catch { /* too big or blocked: it loads again next time */ }
+  return true
+}

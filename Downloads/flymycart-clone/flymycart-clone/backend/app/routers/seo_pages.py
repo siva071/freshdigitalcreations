@@ -14,11 +14,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from .. import site
 from ..config import SITE_URL
 from ..database import get_db
 from ..indexnow import notify
 from ..models import SEO_CATEGORIES, SeoPage
-from ..seo_render import render_missing, render_page
+from ..seo_render import WHATSAPP, render_missing, render_page
 from .admin import require_admin_token
 
 router = APIRouter(tags=["seo-pages"])
@@ -265,13 +266,18 @@ def public_list(search: str = "", category: str = "", social: bool = False,
     if social:
         q = q.where(SeoPage.show_in_social.is_(True))
     rows = db.scalars(q.order_by(SeoPage.updated_at.desc(), SeoPage.id.desc()).limit(500)).all()
+    name = site.site(db)["name"]
     # List view does not need full content or big image data URLs in bulk.
     out = []
     for p in rows:
         d = page_out(p)
         d.pop("content", None); d.pop("custom_css", None); d.pop("custom_js", None)
-        out.append(d)
+        out.append(_named(d, name))
     return out
+
+
+def _named(d: dict, name: str) -> dict:
+    return {k: site.rename(v, name) if isinstance(v, str) else v for k, v in d.items()}
 
 
 def _published(db, slug):
@@ -296,9 +302,11 @@ def _related(db, p):
 def public_html(slug: str, db: Session = Depends(get_db)):
     """Finished HTML page. The frontend's vercel.json sends /seo/<slug> here."""
     p = _published(db, slug)
+    s = site.site(db)
     if p is None:
-        return HTMLResponse(render_missing(), status_code=404)
-    return HTMLResponse(render_page(p, _related(db, p), SITE))
+        return HTMLResponse(site.rename(render_missing(), s["name"]), status_code=404)
+    page = render_page(p, _related(db, p), SITE).replace(WHATSAPP, f"https://wa.me/{s['whatsapp']}")
+    return HTMLResponse(site.rename(page, s["name"]))
 
 
 @router.get("/api/seo-pages/{slug}")
@@ -306,9 +314,10 @@ def public_get(slug: str, db: Session = Depends(get_db)):
     p = _published(db, slug)
     if p is None:
         raise HTTPException(404, "Page not found.")
-    data = page_out(p)
+    name = site.site(db)["name"]
+    data = _named(page_out(p), name)
     data["related"] = [
-        {"title": r.title, "slug": r.slug, "category": r.category,
+        {"title": site.rename(r.title, name), "slug": r.slug, "category": r.category,
          "meta_description": r.meta_description} for r in _related(db, p)
     ]
     return data
