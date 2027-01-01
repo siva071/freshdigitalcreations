@@ -3,12 +3,12 @@ import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { isLoggedIn, setToken } from './lib/api.js'
 import { motion, useInView, useReducedMotion } from 'framer-motion'
 import { styled } from 'goober'
-import { Phone, MessageCircle, Menu, X, Globe, ChevronDown, MapPin, Mail, Star, Truck, ShieldCheck, Zap, Headset, PackageSearch, Plane, UserRound, UserPlus, LifeBuoy, Instagram, Facebook, ArrowRight } from 'lucide-react'
+import { Phone, MessageCircle, Menu, X, Globe, ChevronDown, MapPin, Mail, Star, Truck, PackageSearch, UserRound, UserPlus, LifeBuoy, Instagram, Facebook, ArrowRight } from 'lucide-react'
 import { BRAND, PHONE, EMAIL, BRANCHES, CONTENT, COUNTRIES, CATEGORIES, SITE, telLink, waLink } from './data.js'
 
 // goober (CSS-in-JS, as detected on the original site) used for small styled primitives
 const Badge = styled('span')`
-  display:inline-flex;align-items:center;gap:6px;background:#fdf100;color:#07122e;
+  display:inline-flex;align-items:center;gap:6px;background:rgb(var(--main) / .1);color:rgb(var(--main));
   font-weight:800;font-size:12px;padding:5px 12px;border-radius:999px;letter-spacing:.02em;`
 export { Badge }
 
@@ -40,6 +40,9 @@ export function Counter({ value, suffix = '', className }) {
   return <span ref={ref} className={className}>{n}{suffix}</span>
 }
 
+/** A link typed in the admin panel: pages on this site open in place, others are plain links */
+export const SmartLink = ({ to, ...p }) => to.startsWith('/') ? <Link to={to} {...p}/> : <a href={to} {...p}/>
+
 /** Company name with a globe, or the logo uploaded in the admin panel */
 export function Logo({ light }) {
   if (SITE.logo) return <img src={SITE.logo} alt={BRAND} className="h-10 sm:h-12 w-auto max-w-[220px] object-contain"/>
@@ -69,13 +72,14 @@ export function Header() {
   useEffect(() => { setLoggedIn(isLoggedIn()) }, [location.pathname])
   const logout = () => { setToken(null); setLoggedIn(false); setOpen(false); navigate('/') }
   const [servicesOpen, setServicesOpen] = useState(false)
-  const nav = [['Home','/'],['Shipping rate','/shipping_rate'],['Shopza','/shopza'],['Offers','/offers'],['Videos','/social'],['Blog','/blog']]
+  const at = place => CONTENT.menu.filter(m => m.place === place).map(m => [m.label, m.link])
+  const nav = at('top'), services = at('services')
   return (
     <header className="sticky top-0 z-50 shadow-md">
       {SITE.strip_on && SITE.strip && <div className="bg-amber-400 text-navy text-center text-xs sm:text-sm font-extrabold px-3 py-1.5">{SITE.strip}</div>}
       <div className="bg-navy text-white text-[13px]">
         <div className="max-w-7xl mx-auto px-4 py-2 flex flex-wrap gap-x-5 gap-y-1 items-center justify-between">
-          <span className="font-semibold">{SITE.topline}</span>
+          <span className="flex flex-wrap items-center gap-y-1 font-medium"><Truck size={15} className="mr-2"/>{SITE.topline.split('\n').filter(Boolean).map((t, i) => <span key={t} className={i ? 'border-l border-white/30 ml-3 pl-3' : ''}>{t}</span>)}</span>
           <div className="flex gap-4 items-center">
             <a className="flex items-center gap-1 font-bold" href={telLink()}><Phone size={14}/>{PHONE}</a>
             <a className="hidden md:flex items-center gap-1 hover:text-sun" href={waLink()} target="_blank" rel="noreferrer"><MessageCircle size={14}/>Chat on WhatsApp</a>
@@ -89,31 +93,28 @@ export function Header() {
             <Logo/>
           </Link>
           <nav className="hidden lg:flex gap-5 xl:gap-7 font-semibold text-navy">
-            {nav.map(([t, to]) => <NavLink key={t} to={to} className={({isActive}) => `pb-1 border-b-2 transition ${isActive ? 'text-brand border-brand' : 'border-transparent hover:text-brand'}`}>{t}</NavLink>)}
-            <div className="relative">
+            {nav.map(([t, to]) => to.startsWith('/') ? <NavLink key={t + to} to={to} className={({isActive}) => `py-2 border-b-[3px] transition ${isActive ? 'text-brand border-brand' : 'border-transparent hover:text-brand'}`}>{t}</NavLink> : <a key={t + to} href={to} className="py-2 hover:text-brand">{t}</a>)}
+            {services.length > 0 && <div className="relative py-2">
               <button type="button" className="flex items-center gap-1 hover:text-brand" aria-expanded={servicesOpen} onClick={() => setServicesOpen(v => !v)}>Services<ChevronDown size={14}/></button>
               {servicesOpen && <div className="absolute right-0 mt-3 w-64 rounded-2xl border bg-white p-2 shadow-xl">
-                <Link to="/shipping_rate" onClick={() => setServicesOpen(false)} className="block rounded-xl px-4 py-3 hover:bg-slate-50">International courier</Link>
-                <Link to="/domestic-quote" onClick={() => setServicesOpen(false)} className="block rounded-xl px-4 py-3 hover:bg-slate-50">Domestic courier</Link>
-                <Link to="/shopza" onClick={() => setServicesOpen(false)} className="block rounded-xl px-4 py-3 hover:bg-slate-50">Shopza shopping</Link>
+                {services.map(([t, to]) => <SmartLink key={t + to} to={to} onClick={() => setServicesOpen(false)} className="block rounded-xl px-4 py-3 hover:bg-slate-50">{t}</SmartLink>)}
               </div>}
-            </div>
+            </div>}
           </nav>
           <div className="hidden lg:flex gap-3">
             {loggedIn ? (<>
               <Link to="/profile" className="btn border-2 border-navy text-navy !py-2">My account</Link>
               <button type="button" onClick={logout} className="btn bg-sun text-navy !py-2">Logout</button>
             </>) : (<>
-              <Link to="/signin" className="btn border-2 border-navy text-navy !py-2"><UserRound size={18}/>Sign in</Link>
+              <Link to="/signin" className="btn border-2 border-brand text-brand !py-2"><UserRound size={18}/>Sign in</Link>
               <Link to="/signup" className="btn bg-brand text-white !py-2"><UserPlus size={18}/>Sign up</Link>
             </>)}
           </div>
           <button className="lg:hidden" aria-label="Open menu" onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
         </div>
         {open && <nav className="lg:hidden px-4 pb-4 flex flex-col gap-3 font-semibold text-navy">
-          {nav.map(([t,to]) => <Link key={t} to={to} onClick={() => setOpen(false)}>{t}</Link>)}
-          <Link to="/shipping_rate" onClick={() => setOpen(false)}>International courier</Link>
-          <Link to="/domestic-quote" onClick={() => setOpen(false)}>Domestic courier</Link>
+          {nav.map(([t, to]) => <SmartLink key={t + to} to={to} onClick={() => setOpen(false)}>{t}</SmartLink>)}
+          {services.filter(x => !nav.some(n => n[1] === x[1])).map(([t, to]) => <SmartLink key={t + to} to={to} onClick={() => setOpen(false)}>{t}</SmartLink>)}
           {loggedIn ? (<>
             <Link to="/profile" onClick={() => setOpen(false)}>My account</Link>
             <button type="button" onClick={logout} className="text-left">Logout</button>
@@ -137,20 +138,11 @@ export function Footer() {
         <div>
           <div className="mb-4"><Logo light/></div>
           <p className="text-sm leading-relaxed">{SITE.footer_text} Call {PHONE} for a price.</p>
-          <div className="flex gap-2 mt-4 text-xs font-bold"><span className="bg-white/10 rounded-full px-3 py-1">DHL</span><span className="bg-white/10 rounded-full px-3 py-1">FedEx</span><span className="bg-white/10 rounded-full px-3 py-1">UPS</span><span className="bg-white/10 rounded-full px-3 py-1">Aramex</span></div>
+          <div className="flex flex-wrap gap-2 mt-4 text-xs font-bold">{CONTENT.carrier_info.map(c => <span key={c.name} className="bg-white/10 rounded-full px-3 py-1">{c.name}</span>)}</div>
           <div className="flex gap-2 mt-4">{[[SITE.instagram, 'Instagram', Instagram], [SITE.facebook, 'Facebook', Facebook]].filter(x => x[0]).map(([to, t, Icon]) => <a key={t} href={to} target="_blank" rel="noreferrer" aria-label={t} className="bg-white/10 rounded-full p-2.5"><Icon size={18}/></a>)}</div>
         </div>
-        <div><h4 className="text-white font-extrabold mb-4">Quick links</h4>
-          <ul className="space-y-2 text-sm">
-            <li><Link to="/shipping_rate">Get a quote</Link></li><li><Link to="/track">Track a shipment</Link></li>
-            <li><Link to="/profile">My account</Link></li><li><Link to="/blog">Courier guides</Link></li><li><Link to="/courier-from-bangalore-to-usa">Courier Bangalore to USA</Link></li><li><Link to="/courier-from-bangalore-to-uae">Courier Bangalore to UAE</Link></li><li><Link to="/terms">Terms and conditions</Link></li><li><Link to="/privacy">Privacy policy</Link></li>
-          </ul></div>
-        <div><h4 className="text-white font-extrabold mb-4">Services</h4>
-          <ul className="space-y-2 text-sm">
-            <li><Link to="/shipping_rate">International courier</Link></li><li><Link to="/domestic-quote">Domestic courier</Link></li>
-            <li><Link to="/shopza">Shopza shopping</Link></li><li><Link to="/offers">Offers</Link></li>
-            <li><Link to="/track">Package tracking</Link></li>
-          </ul></div>
+        {[['Quick links', 'links'], ['Services', 'services']].map(([t, place]) => <div key={t}><h4 className="text-white font-extrabold mb-4">{t}</h4>
+          <ul className="space-y-2 text-sm">{CONTENT.menu.filter(m => m.place === place).map(m => <li key={m.label + m.link}><SmartLink to={m.link}>{m.label}</SmartLink></li>)}</ul></div>)}
         <div><h4 className="text-white font-extrabold mb-4">Contact us</h4>
           <p className="text-sm flex gap-2"><Mail size={16}/><a href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
           {[['India', PHONE], ...CONTENT.contact.map(c => [c.label, c.value])].map(([t, n]) => <div key={t + n} className="text-sm mt-3">{t}<a className="flex gap-2 mt-1" href={telLink(n)}><Phone size={16}/>{n}</a></div>)}
@@ -208,8 +200,8 @@ export function QuoteWidget() {
   const pin = (k, label) => <label className="block"><span className="text-sm font-bold">{label}</span><input className="input mt-1" required inputMode="numeric" pattern="[0-9]{6}" title="6-digit pincode" maxLength={6} placeholder={k === 'from' ? '560043' : '110001'} value={pins[k]} onChange={e => setPins({ ...pins, [k]: e.target.value.replace(/\D/g, '') })}/></label>
   return (
     <form className="bg-white rounded-3xl shadow-2xl shadow-slate-300/60 border border-slate-100 p-5 sm:p-8 text-navy" onSubmit={go}>
-      <div role="tablist" aria-label="What do you need?" className="grid grid-cols-3 sm:flex gap-2 sm:gap-3 border-b pb-5">{[['International', 'International courier', Plane], ['Domestic', 'Inside India', Truck], ['Track', 'Track package', PackageSearch]].map(([k, t, Icon]) => (
-        <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-2xl px-2 sm:px-5 py-3 text-xs sm:text-base font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${tab === k ? 'bg-brand text-white shadow-lg shadow-blue-200' : 'bg-slate-50 hover:bg-blue-50'}`}><Icon size={20}/>{t}</button>))}</div>
+      <div role="tablist" aria-label="What do you need?" className="grid grid-cols-3 sm:flex gap-2 sm:gap-3 border-b pb-5">{[['International', 'International courier', Globe, `${COUNTRIES.length} countries`], ['Domestic', 'Inside India', Truck, 'By pincode'], ['Track', 'Track package', PackageSearch, 'By AWB']].map(([k, t, Icon, note]) => (
+        <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-2xl px-2 sm:px-5 py-3 text-xs sm:text-base font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${tab === k ? 'bg-navy text-white shadow-lg' : 'bg-slate-50 hover:bg-blue-50'}`}><Icon size={20} className={tab === k ? 'text-sun' : 'text-brand'}/>{t}{note && <span className={`hidden lg:inline rounded-full px-2.5 py-0.5 text-xs ${tab === k ? 'bg-white/15' : 'bg-sun/20'}`}>{note}</span>}</button>))}</div>
       {tab === 'Track' ? <label className="block mt-6"><span className="text-sm font-bold">AWB number</span><input className="input mt-1" required minLength={6} placeholder="Enter your AWB number" value={awb} onChange={e => setAwb(e.target.value)}/></label> : <>
         <div className={`grid gap-5 mt-6 sm:grid-cols-2 ${tab === 'International' ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
           {tab === 'International' ? <>
@@ -228,13 +220,6 @@ export function QuoteWidget() {
     </form>
   )
 }
-
-export const TrustRow = () => (
-  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-    {[[Zap,'Express options','2 to 5 working days on many routes'],[ShieldCheck,'Packed and weighed','We re-weigh at pickup'],[Truck,'Prices by weight','Each carrier price on one page'],[Headset,'Help on WhatsApp','Message us for a price']].map(([Icon,t,s]) => (
-      <div key={t} className="card p-5 flex gap-3 items-center hover:-translate-y-1 hover:shadow-xl transition"><span className="bg-blue-50 text-brand rounded-2xl p-3"><Icon/></span><span><b className="block text-navy">{t}</b><span className="text-sm text-slate-500">{s}</span></span></div>))}
-  </div>
-)
 
 export const Stars = ({ n = 5 }) => <span className="flex text-amber-400">{Array.from({length:n}).map((_,i) => <Star key={i} size={16} fill="currentColor"/>)}</span>
 export { PackageSearch }

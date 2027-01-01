@@ -116,8 +116,10 @@ def move_row(kind: str, row_id: int, body: MoveIn, db: Session = Depends(get_db)
     _row(db, _kind(kind), row_id)
     items = db.scalars(select(AdminRow).where(AdminRow.kind == kind).order_by(AdminRow.position, AdminRow.id)).all()
     at = next(i for i, r in enumerate(items) if r.id == row_id)
-    to = at - 1 if body.up else at + 1
-    if 0 <= to < len(items):
+    # Menu links move inside their own menu
+    near = [i for i, r in enumerate(items) if (i < at if body.up else i > at) and (kind != "menu" or r.k1 == items[at].k1)]
+    if near:
+        to = near[-1] if body.up else near[0]
         items[at], items[to] = items[to], items[at]
     for i, r in enumerate(items):
         r.position = i + 1
@@ -236,6 +238,9 @@ class SiteIn(BaseModel):
     phone: str | None = Field(default=None, pattern=r"^\+?[0-9 ()-]{6,25}$")
     email: str | None = Field(default=None, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=255)
     strip_on: bool | None = None
+    color_dark: rows.Colour | None = None
+    color_main: rows.Colour | None = None
+    color_accent: rows.Colour | None = None
     legal_name: str | None = Field(default=None, max_length=160)
     strip: str | None = Field(default=None, max_length=200)
     topline: str | None = Field(default=None, max_length=200)
@@ -270,6 +275,39 @@ def put_site(body: SiteIn, db: Session = Depends(get_db)):
     return site.site(db)
 
 
+class SectionIn(BaseModel):
+    key: str = Field(pattern=r"^[a-z]{2,20}$")
+    on: bool = True
+    badge: str = Field(default="", max_length=120)
+    title: str = Field(default="", max_length=200)
+    accent: str = Field(default="", max_length=120)
+    text: str = Field(default="", max_length=2000)
+    image: rows.Image = ""
+
+
+class HomeIn(BaseModel):
+    sections: list[SectionIn] = Field(min_length=1, max_length=40)
+
+
+@router.put("/home")
+def put_home(body: HomeIn, db: Session = Depends(get_db)):
+    if len({s.key for s in body.sections}) != len(body.sections):
+        raise HTTPException(422, "A section is in the list twice.")
+    _set(db, "home", json.dumps([s.model_dump() for s in body.sections])); db.commit()
+    return {"message": "Saved."}
+
+
+class PageIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    text: str = Field(default="", max_length=60_000)
+
+
+@router.put("/pages/{key}")
+def put_page(key: Literal["rate", "shopza", "offers", "videos", "track", "blog", "terms", "privacy"], body: PageIn, db: Session = Depends(get_db)):
+    _set(db, "pages", json.dumps({**(site.saved(db, "pages") or {}), key: body.model_dump()})); db.commit()
+    return {"message": "Saved."}
+
+
 @router.get("/slider")
 def get_slider(db: Session = Depends(get_db)):
     return site.slider(db)
@@ -295,7 +333,8 @@ def site_content(db: Session = Depends(get_db)):
         found = [json.loads(d) for d, a in zones if a == on]
         return [d["country"] for d in sorted(found, key=lambda d: (d["order"] or 100_001, d["country"]))]
 
-    return {**found, "countries": names(True), "countries_off": names(False), "site": site.site(db), "slider": site.slider(db)}
+    return {**found, "countries": names(True), "countries_off": names(False), "site": site.site(db), "slider": site.slider(db),
+            "home": site.saved(db, "home"), "pages": site.saved(db, "pages") or {}}
 
 
 # ---------- vendors ----------

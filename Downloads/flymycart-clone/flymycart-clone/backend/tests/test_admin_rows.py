@@ -134,3 +134,17 @@ def test_site_name_content_and_unsafe_links(client, admin):
     client.post(f"/api/admin/rows/review/{b['id']}/move", headers=admin, json={"up": True})
     client.put(f"/api/admin/rows/review/{a['id']}", headers=admin, json={**a, "active": False})
     assert [r["name"] for r in client.get("/api/site-content").json()["review"]] == ["B"]
+
+
+def test_home_sections_pages_and_colours(client, admin):
+    url = "/api/admin"
+    assert client.get("/api/site-content").json()["home"] is None
+    ok = [{"key": "faq", "on": False}, {"key": "services", "title": "Hello"}]
+    assert client.put(f"{url}/home", headers=admin, json={"sections": ok}).status_code == 200
+    assert client.put(f"{url}/home", headers=admin, json={"sections": [ok[0], ok[0]]}).status_code == 422
+    assert client.put(f"{url}/pages/terms", headers=admin, json={"title": "Terms", "text": "Our rules"}).status_code == 200
+    assert client.put(f"{url}/pages/nope", headers=admin, json={"title": "x"}).status_code == 422
+    assert client.put(f"{url}/site", headers=admin, json={"color_main": "red"}).status_code == 422
+    c = client.get("/api/site-content").json()
+    assert [s["key"] for s in c["home"]] == ["faq", "services"] and c["pages"]["terms"]["text"] == "Our rules"
+    assert client.put(f"{url}/home", json={"sections": ok}).status_code == 401

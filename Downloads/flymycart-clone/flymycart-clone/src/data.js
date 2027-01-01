@@ -27,13 +27,70 @@ export let BRANCHES = [
   { name: 'Indiranagar - Bengaluru', address: '463, 9th main road, hal 2nd stage, indiranagar, bengaluru, karnataka 560038' },
 ]
 
-export const CARRIERS = [
-  { name:'DHL Express', desc:'For urgent documents and freight with a fixed date', transit:'2 to 4 days', tracking:'Scan updates', coverage:'220+ countries', badge:'Fastest transit', img:'/images/dhl.webp', color:'#d40511' },
-  { name:'FedEx Priority', desc:'Air network with customs clearance in most countries', transit:'3 to 5 days', tracking:'Scan updates', coverage:'220+ countries', badge:'Most booked', img:'/images/fedex-plane.webp', color:'#4d148c' },
-  { name:'UPS Worldwide', desc:'For heavy parcels and student luggage', transit:'3 to 5 days', tracking:'Scan updates', coverage:'200+ countries', badge:'Good for luggage', img:'/images/warehouse.webp', color:'#7a4a12' },
-  { name:'Aramex Priority', desc:'Rates for the UAE and other Gulf countries', transit:'2 to 4 days', tracking:'Signature on delivery', coverage:'UAE, Gulf & Global', badge:'Gulf routes', img:'/images/courier-portrait.webp', color:'#e31837' },
-  { name:'Blue Dart & Delhivery', desc:'Delivery across India by pincode', transit:'1 to 3 days', tracking:'SMS updates', coverage:'Pan-India', badge:'Inside India', img:'/images/team.webp', color:'#1257d6' },
+// Lists the admin can replace. Each one is used until the same list is saved in the admin panel.
+const BUILT_IN = {
+  service: [
+    { title: 'International Courier', text: 'Send parcels and documents abroad, with every carrier price on one page.', tags: 'FedEx, DHL, UPS, Aramex', link: '/shipping_rate', icon: 'globe', color: '#1257d6' },
+    { title: 'Shopza', text: 'Buy from Indian brands and stores. We pack the order and ship it to you.', tags: 'Amazon, Flipkart, eBay, and more', link: '/shopza', icon: 'bag', color: '#ea6a12' },
+    { title: 'Domestic Courier', text: 'Send a parcel anywhere in India. Enter both pincodes to see the price.', tags: 'Blue Dart, Delhivery', link: '/domestic-quote', icon: 'truck', color: '#15934f' },
+  ],
+  trust: [
+    { title: 'Express options', text: '2 to 5 days on many routes', icon: 'zap', color: '#f59e0b' }, { title: 'Packed with care', text: 'Weighed in front of you', icon: 'shield', color: '#1e3a8a' },
+    { title: 'Clear prices', text: 'Each carrier, by weight', icon: 'rupee', color: '#ea6a12' }, { title: 'Real people', text: 'Help by phone and WhatsApp', icon: 'headset', color: '#059669' },
+  ],
+  feature: [
+    { title: 'Seller price', text: 'You pay what the seller charges', icon: 'rupee', color: '#15934f' }, { title: 'No product commission', text: 'We add nothing to the product price', icon: 'percent', color: '#15934f' },
+    { title: 'Rates by weight', text: 'See each carrier for your parcel', icon: 'truck', color: '#15934f' }, { title: 'Invoice and AWB', text: 'We prepare the shipping papers', icon: 'file', color: '#15934f' },
+  ],
+  step: [
+    { title: 'Pick products or book a courier', icon: 'cart', color: '#1257d6' }, { title: 'Agree the cost', icon: 'clipboard', color: '#d97706' }, { title: 'We buy or collect', icon: 'box', color: '#15934f' },
+    { title: 'Packing and papers', icon: 'file', color: '#6d4bd8' }, { title: 'Dispatch and tracking', icon: 'plane', color: '#1257d6' }, { title: 'Delivered to the door', icon: 'home', color: '#15934f' },
+  ],
+  carrier_info: [
+    { name: 'DHL Express', desc: 'For urgent documents and freight with a fixed date', transit: '2 to 4 days', pickup: 'Free in Bengaluru', tracking: 'Scan updates', coverage: '220+ countries', badge: 'Fastest transit', color: '#d40511' },
+    { name: 'FedEx Priority', desc: 'Air network with customs clearance in most countries', transit: '3 to 5 days', pickup: 'Free in Bengaluru', tracking: 'Scan updates', coverage: '220+ countries', badge: 'Most countries', color: '#4d148c' },
+    { name: 'UPS Worldwide', desc: 'For heavy parcels and student luggage', transit: '3 to 5 days', pickup: 'Free in Bengaluru', tracking: 'Scan updates', coverage: '200+ countries', badge: 'Good for luggage', color: '#7a4a12' },
+    { name: 'Aramex Priority', desc: 'Rates for the UAE and other Gulf countries', transit: '2 to 4 days', pickup: 'Free in Bengaluru', tracking: 'Signature on delivery', coverage: 'UAE, Gulf and more', badge: 'Gulf routes', color: '#c2271d' },
+    { name: 'Blue Dart and Delhivery', desc: 'Delivery across India by pincode', transit: '1 to 3 days', pickup: 'Free in Bengaluru', tracking: 'SMS updates', coverage: 'All India', badge: 'Inside India', color: '#1257d6' },
+  ],
+  menu: [
+    ...[['Home', '/'], ['Shipping rate', '/shipping_rate'], ['Shopza', '/shopza'], ['Offers', '/offers'], ['Videos', '/social'], ['Blog', '/blog']].map(([label, link]) => ({ label, link, place: 'top' })),
+    ...[['Get a quote', '/shipping_rate'], ['Track a shipment', '/track'], ['My account', '/profile'], ['Courier guides', '/blog'], ['Courier Bangalore to USA', '/courier-from-bangalore-to-usa'], ['Courier Bangalore to UAE', '/courier-from-bangalore-to-uae'], ['Terms and conditions', '/terms'], ['Privacy policy', '/privacy']].map(([label, link]) => ({ label, link, place: 'links' })),
+    ...[['International courier', '/shipping_rate'], ['Domestic courier', '/domestic-quote'], ['Shopza shopping', '/shopza'], ['Offers', '/offers'], ['Package tracking', '/track']].map(([label, link]) => ({ label, link, place: 'services' })),
+  ],
+}
+// Home page sections, in order: [key, name in the admin panel, starting texts]
+export const HOME_SECTIONS = [
+  ['services', 'Service cards', {}], ['trust', 'Icon row', {}], ['quote', 'Quote form', {}],
+  ['rates', 'Country rate cards', { badge: 'Country rates', title: 'Exclusive', accent: 'country rates', text: 'Pick a card to see every carrier for that country and weight.' }],
+  ['banners', 'Banners', { title: 'Offers', accent: 'for you' }],
+  ['account', 'Shop and ship steps', { title: 'Shopping and shipping in', accent: 'one account', text: 'Your bookings, Shopza orders, invoices and AWB numbers stay together in one place.' }],
+  ['numbers', 'Numbers', {}],
+  ['carriers', 'Carrier table', { badge: 'Carriers', title: 'Compare the big courier networks', accent: 'on one page', text: 'Each carrier sets its own transit time and price.' }],
+  ['reviews', 'Reviews', { badge: 'Reviews', title: 'What customers', accent: 'say' }],
+  ['testimonials', 'Testimonials', { badge: 'Testimonials', title: 'Businesses and families', accent: 'we ship for' }],
+  ['partners', 'Carrier names and location', { title: 'We ship with', text: 'Branches in Bengaluru, parcels sent across India and abroad.' }],
+  ['about', 'About', {}],
+  ['shopza', 'Shopza', { badge: 'Shopza', title: 'Indian sweets, clothes', accent: 'and pooja items', text: 'Shop Indian sweets, ethnic wear and brass pooja items. We pack your order in India and ship it to your address.', image: '/images/shop-ship.webp' }],
+  ['faq', 'Questions', { badge: 'Questions', title: 'Questions people ask', accent: 'before they ship', text: 'Food, weight, pickup, medicines, tracking and charges.' }],
+  ['cta', 'Last call to action', { badge: 'Book a pickup', title: 'Ready to send', accent: 'your parcel?', text: 'Enter the destination and weight to see carrier prices. We re-weigh the parcel in front of you at pickup.' }],
 ]
+const EMPTY = { on: true, badge: '', title: '', accent: '', text: '', image: '' }
+const homeFrom = saved => {
+  const start = HOME_SECTIONS.map(([key, , texts]) => ({ key, ...EMPTY, ...texts }))
+  if (!saved) return start
+  const have = new Set(saved.map(s => s.key))
+  return [...saved.filter(s => start.some(x => x.key === s.key)).map(s => ({ ...EMPTY, ...s })), ...start.filter(s => !have.has(s.key))]
+}
+export let HOME = homeFrom(null)
+// Title and text at the top of each page. For terms and privacy the text is the whole page.
+export const PAGE_LIST = [
+  ['rate', 'Shipping rate page', 'Shipping rate calculator', 'Enter the destination, category and weight to see each carrier price.'], ['shopza', 'Shopza page', 'Indian products, shipped to you', 'Buy Indian sweets, ethnic wear and brass pooja items here. We pack your order in India and ship it to your address.'],
+  ['offers', 'Offers page', 'Courier offers', 'Copy a code and use it when you book. Each card shows the discount and the last date.'], ['videos', 'Videos page', 'Videos', 'Short videos about packing, gifting and sending parcels from India.'],
+  ['track', 'Track page', 'Track your shipment', 'Enter the AWB number from your booking. We show each scan we have for it.'], ['terms', 'Terms page', 'Terms and conditions', ''], ['privacy', 'Privacy page', 'Privacy policy', ''],
+]
+let PAGES = {}
+export const page = key => { const [, , title, text] = PAGE_LIST.find(p => p[0] === key); return { title, text, ...PAGES[key] } }
 
 export let FAQS = [
   ['Can I send homemade snacks, sweets, and pickles internationally?','Yes. We ship homemade food, sweets, snacks, spices and pickles abroad. We vacuum pack the food and prepare the export declaration. Tell us the destination first, because some countries restrict meat, dairy and seeds.'],
@@ -63,13 +120,13 @@ export const BRANDS = [
 /* ---------- content from the admin panel ---------- */
 const KEY = 'site_content'
 export let SITE = {
-  name: DEFAULT_NAME, logo: '', legal_name: '', instagram: '', facebook: '', strip: 'Demo site - features and rates are not live', strip_on: true,
-  topline: 'International and domestic courier from Bengaluru', hero_badge: 'International and domestic courier', hero_title: 'Courier at a', hero_accent: 'low rate',
+  name: DEFAULT_NAME, logo: '', color_dark: '#07122e', color_main: '#1257d6', color_accent: '#ffbf1f', legal_name: '', instagram: '', facebook: '', strip: 'Demo site - features and rates are not live', strip_on: true,
+  topline: 'International and domestic courier\nBranches in Bengaluru', hero_badge: 'International and domestic courier', hero_title: 'Courier at a', hero_accent: 'low rate',
   hero_text: 'We send documents and parcels from India to addresses abroad.', hero_points: 'Doorstep pickup in Bengaluru\nRate quote online\nFour carriers to compare', hero_button: 'Get a shipping rate', hero_image: '/images/fedex-plane.webp',
   about_title: 'A Bengaluru courier team for parcels going abroad', about_text: 'You can drop a parcel at a branch. Our team can also collect it from your door in Bengaluru.\n\nWe book your shipment with DHL, FedEx, UPS or Aramex. The rate page shows the price from each carrier for your weight. You pick the carrier. We pack the parcel, prepare the invoice and the airway bill, and share the tracking number with you.',
   about_image: '/images/team.webp', shop_address: 'Basement, 28, RHB Pearl, 5th D Main Rd, HRBR Layout 2nd Block, Kalyan Nagar, Bengaluru, Karnataka 560043', footer_text: 'We book courier shipments from Bengaluru on DHL, FedEx, UPS and Aramex.',
 }
-export let CONTENT = { banner: [], slide: [], country_rate: [], video: [], review: [], testimonial: [], contact: [], stat: [], slider: { show: true, auto: true, dots: true, heading: '', seconds: 3 } }
+export let CONTENT = { banner: [], slide: [], country_rate: [], video: [], review: [], testimonial: [], contact: [], stat: [], ...BUILT_IN, slider: { show: true, auto: true, dots: true, heading: '', seconds: 3 } }
 
 // Articles are written with the default name, so show them under the current one
 function renameIn(value, from, to) {
@@ -77,6 +134,11 @@ function renameIn(value, from, to) {
   if (Array.isArray(value)) value.forEach((v, i) => { value[i] = renameIn(v, from, to) })
   else if (value && typeof value === 'object') for (const k in value) value[k] = renameIn(value[k], from, to)
   return value
+}
+const rgb = (hex, lift = 0) => [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - lift) + 255 * lift)).join(' ')
+function paint({ color_dark, color_main, color_accent }) {
+  const css = document.documentElement.style
+  css.setProperty('--dark', rgb(color_dark)); css.setProperty('--dark2', rgb(color_dark, 0.08)); css.setProperty('--main', rgb(color_main)); css.setProperty('--accent', rgb(color_accent))
 }
 function applySite(c) {
   if (!c?.site) return
@@ -87,6 +149,8 @@ function applySite(c) {
   COUNTRIES = [...own, ...BUILT_IN_COUNTRIES.filter(x => !known.has(same(x)))]
   if (c.branch) BRANCHES = c.branch
   if (c.faq) FAQS = c.faq.map(f => [f.question, f.answer])
+  HOME = homeFrom(c.home); PAGES = c.pages || {}
+  paint(SITE)
   CONTENT = Object.fromEntries(Object.keys(CONTENT).map(k => [k, c[k] || CONTENT[k]]))
 }
 /** The name used in the quote form, so a card saved as "USA" opens "United States" */

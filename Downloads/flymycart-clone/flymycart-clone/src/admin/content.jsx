@@ -7,12 +7,12 @@ import { ImageField } from './money.jsx'
 import { COUNTRY_NAMES } from '../flags.jsx'
 import { Stars } from '../components.jsx'
 import { Slider } from '../homeParts.jsx'
-import { BRANCHES, FAQS, PHONE, EMAIL } from '../data.js'
+import { BRANCHES, PHONE, EMAIL } from '../data.js'
 
-const Edit = ({ list, r, name, onEdit }) => <><IconButton icon={Pencil} label={`Edit ${name}`} onClick={() => onEdit(r)} /><IconButton icon={Trash2} tone="text-red-600" label={`Delete ${name}`} onClick={() => list.remove([r.id], name)} /></>
-const Moves = ({ list, r, i, name }) => <><IconButton icon={ArrowUp} tone="text-slate-600 disabled:text-slate-300" disabled={!i || list.busy} label={`Move ${name} up`} onClick={() => list.move(r, true)} /><IconButton icon={ArrowDown} tone="text-slate-600 disabled:text-slate-300" disabled={i === list.items.length - 1 || list.busy} label={`Move ${name} down`} onClick={() => list.move(r, false)} /></>
-const Shown = ({ list, r, name }) => <IconButton icon={r.active ? Eye : EyeOff} tone="text-slate-600" label={`${r.active ? 'Hide' : 'Show'} ${name}`} onClick={() => list.toggle(r, 'Shown on the website', 'Hidden from the website')} />
-const Centre = p => <div className="mx-auto max-w-6xl space-y-7 pt-4" {...p} />
+export const Edit = ({ list, r, name, onEdit }) => <><IconButton icon={Pencil} label={`Edit ${name}`} onClick={() => onEdit(r)} /><IconButton icon={Trash2} tone="text-red-600" label={`Delete ${name}`} onClick={() => list.remove([r.id], name)} /></>
+export const Moves = ({ list, r, i, name }) => <><IconButton icon={ArrowUp} tone="text-slate-600 disabled:text-slate-300" disabled={!i || list.busy} label={`Move ${name} up`} onClick={() => list.move(r, true)} /><IconButton icon={ArrowDown} tone="text-slate-600 disabled:text-slate-300" disabled={i === list.items.length - 1 || list.busy} label={`Move ${name} down`} onClick={() => list.move(r, false)} /></>
+export const Shown = ({ list, r, name }) => <IconButton icon={r.active ? Eye : EyeOff} tone="text-slate-600" label={`${r.active ? 'Hide' : 'Show'} ${name}`} onClick={() => list.toggle(r, 'Shown on the website', 'Hidden from the website')} />
+export const Centre = p => <div className="mx-auto max-w-6xl space-y-7 pt-4" {...p} />
 const Empty = ({ children }) => <p className="py-10 text-center text-lg text-slate-600">{children}</p>
 const Counted = ({ list, word }) => <p className="text-lg text-slate-600">{list.total} {word}, {list.active} shown. Use the arrows to change the order.</p>
 
@@ -62,7 +62,7 @@ export function BannersAdmin() {
 }
 
 /* ---------- hero slider ---------- */
-const Switch = ({ label, hint, on, onChange }) => <div className="flex min-h-24 items-start justify-between gap-4 rounded-lg border border-slate-200 p-4"><div><div className="text-lg font-medium text-slate-900">{label}</div>{hint && <div className="text-slate-500">{hint}</div>}</div><button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={`relative h-8 w-14 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${on ? 'bg-blue-600' : 'bg-slate-300'}`}><span className={`absolute top-1 h-6 w-6 rounded-full bg-white transition-all ${on ? 'left-7' : 'left-1'}`} /></button></div>
+export const Switch = ({ label, hint, on, onChange }) => <div className="flex min-h-24 items-start justify-between gap-4 rounded-lg border border-slate-200 p-4"><div><div className="text-lg font-medium text-slate-900">{label}</div>{hint && <div className="text-slate-500">{hint}</div>}</div><button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={`relative h-8 w-14 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${on ? 'bg-blue-600' : 'bg-slate-300'}`}><span className={`absolute top-1 h-6 w-6 rounded-full bg-white transition-all ${on ? 'left-7' : 'left-1'}`} /></button></div>
 export function HeroSlider() {
   const list = useRows('slide', {}, 100)
   const set0 = useLoad('/api/admin/slider')
@@ -131,34 +131,3 @@ export function ReservedTracking() {
     {bar && <Modal title={bar} onClose={() => setBar(null)}><div id="label" className="grid place-items-center"><Barcode text={bar} /></div><div className="mt-6 flex gap-3"><Button icon={Printer} onClick={print}>Print</Button><Button tone="plain" onClick={() => setBar(null)}>Close</Button></div></Modal>}</Centre>
 }
 
-/* ---------- website name, texts, questions, numbers ---------- */
-const PARTS = [
-  ['Company', [['name', 'Company name', { required: true, maxLength: 60, hint: 'Changes the name everywhere: header, pages, articles, WhatsApp messages and page titles.' }], ['legal_name', 'Registered company name', { hint: 'Shown in the footer and terms. Empty uses the company name.' }], ['logo', 'Logo', 'image']]],
-  ['Contact', [['phone', 'India phone number', { required: true }], ['whatsapp', 'WhatsApp number', { required: true, pattern: '[0-9]{10,15}', hint: 'Digits only, with 91 first.' }], ['email', 'Email', { type: 'email', required: true }], ['shop_address', 'Shopza delivery address', 'area'], ['instagram', 'Instagram link', {}], ['facebook', 'Facebook link', {}]]],
-  ['Top of the website', [['strip_on', 'Show the yellow strip', 'check'], ['strip', 'Yellow strip text', { wide: true }], ['topline', 'Blue line text', { wide: true }]]],
-  ['Home page heading', [['hero_title', 'Heading', { required: true }], ['hero_accent', 'Yellow part of the heading', {}], ['hero_badge', 'Small label', {}], ['hero_button', 'Button text', { required: true }], ['hero_text', 'Text under the heading', { wide: true }], ['hero_points', 'Points with a green tick', 'area', 'One point on each line.'], ['hero_image', 'Picture, used when the Hero Slider has no slides', 'image']]],
-  ['About section and footer', [['about_title', 'About heading', { wide: true }], ['about_text', 'About text', 'area', 'Leave an empty line between paragraphs.'], ['about_image', 'About picture', 'image'], ['footer_text', 'Footer text', { wide: true }]]],
-]
-export function Website() {
-  const { toast } = usePanel()
-  const { data, err, reload } = useLoad('/api/admin/site')
-  const [f, setF] = useState(null)
-  const [act, busy] = useAct(reload)
-  useEffect(() => { if (data) setF(data) }, [data])
-  if (!f) return <State err={err} reload={reload} />
-  const set = (k, v) => setF(o => ({ ...o, [k]: v }))
-  return <Centre><PageTitle title="Website" sub="The name, contact details and texts customers see. Changes go live when you save."><Button tone="outline" icon={Eye} onClick={() => window.open('/', '_blank')}>Open website</Button></PageTitle>
-    {PARTS.map(([t, fields]) => <Panel key={t}><h2 className="mb-5 text-2xl font-semibold text-slate-900">{t}</h2><form className="grid gap-5 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); act(() => adminApi('/api/admin/site', { method: 'PUT', body: Object.fromEntries(fields.map(x => [x[0], f[x[0]]])) }), `${t} saved`) }}>
-      {fields.map(([k, label, p, hint]) => p === 'image' ? <div key={k} className="sm:col-span-2"><div className="mb-1.5 font-medium text-slate-900">{label}</div><ImageField logo={k === 'logo'} value={f[k]} onChange={v => set(k, v)} toast={toast} /></div> : p === 'check' ? <div key={k} className="sm:col-span-2"><Check label={label} checked={f[k]} onChange={v => set(k, v)} /></div> : p === 'area' ? <Field key={k} wide label={label} hint={hint}><textarea rows={4} className={input} value={f[k]} onChange={e => set(k, e.target.value)} /></Field> : <Field key={k} label={label} value={f[k]} onChange={e => set(k, e.target.value)} {...p} />)}
-      <div className="sm:col-span-2"><Button type="submit" icon={Save} busy={busy}>Save</Button></div></form></Panel>)}
-    <List kind="stat" title="Numbers on the home page" sub="For example 7 branches. Use only numbers you can prove." blank={{ value: '', label: '', note: '' }} show={r => [r.value, r.label]} fields={[{ k: 'value', label: 'Number', required: true, placeholder: '7' }, { k: 'label', label: 'Label', required: true, placeholder: 'Branches' }, { k: 'note', label: 'Small text', wide: true }]} empty="The website shows your branches, carriers and countries now." />
-    <List kind="faq" title="Questions and answers" sub="Shown on the home page." blank={{ question: '', answer: '' }} show={r => [r.question, r.answer]} fields={[{ k: 'question', label: 'Question', required: true, wide: true }, { k: 'answer', label: 'Answer', type: 'area', required: true }]} empty={`The website shows ${FAQS.length} built-in questions now.`} start={FAQS.map(([question, answer]) => ({ question, answer }))} /></Centre>
-}
-function List({ kind, title, sub, blank, show, fields, empty, start }) {
-  const list = useRows(kind, {}, 200)
-  const [form, setForm] = useState(null)
-  return <Panel className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-2xl font-semibold text-slate-900">{title}</h2><p className="text-slate-600">{sub}</p></div><Button icon={Plus} onClick={() => setForm({ ...blank, active: true })}>Add</Button></div>
-    {list.items.map((r, i) => { const [a, b] = show(r); return <div key={r.id} className={`flex flex-wrap items-center gap-4 rounded-lg border border-slate-200 p-4 ${r.active ? '' : 'opacity-60'}`}><div className="min-w-0 flex-1 basis-64"><b className="text-slate-900">{a}</b><p className="line-clamp-2">{b}</p></div><div className="flex"><Moves list={list} r={r} i={i} name={a} /><Shown list={list} r={r} name={a} /><Edit list={list} r={r} name={a} onEdit={setForm} /></div></div> })}
-    {list.ready && !list.total && <div className="space-y-4 py-4 text-center text-lg"><p>{empty}</p>{start && <Button tone="outline" busy={list.busy} onClick={() => list.load(start, 'Added. You can edit them now.')}>Add these {start.length} to edit them</Button>}</div>}
-    {form && <RowForm title={form.id ? 'Edit' : 'Add'} activeLabel="Show on the website" row={form} busy={list.busy} onClose={() => setForm(null)} onSave={r => list.save(r)} fields={fields} />}</Panel>
-}
