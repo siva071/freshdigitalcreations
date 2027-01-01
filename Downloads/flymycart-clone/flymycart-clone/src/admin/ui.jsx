@@ -6,7 +6,7 @@ const KEY = 'fmc_admin_token'
 /* Lists already seen in this visit, so a tab you come back to opens at once while it checks for news. Any save empties it. */
 const memory = new Map()
 /* Settings that fill a form always come fresh from the server, so an old value can never be saved over a new one */
-const FORMS = /\/(site|slider|rates|domestic-settings|payments)$/
+const FORMS = /\/(site|slider|rates|domestic-settings|payments|store-settings)$/
 /* How many requests are running, for the bar at the top of the page */
 let running = 0
 const count = n => { running += n; window.dispatchEvent(new CustomEvent('fmc-busy', { detail: running })) }

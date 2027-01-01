@@ -5,6 +5,7 @@ ADMIN_PASSWORD env var. Returns a 12-hour admin JWT. Every other /api/admin/*
 endpoint requires that token (Authorization: Bearer <token>).
 """
 import hmac
+import json
 from datetime import datetime, timezone
 from typing import Literal
 
@@ -13,6 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from .. import store
 from ..config import ADMIN_PASSWORD, ADMIN_PASSWORD_RESET
 from ..database import get_db
 from ..models import (
@@ -87,7 +89,7 @@ def product_out(p: Product):
     return {"id": p.id, "name": p.name, "brand": p.brand, "tag": p.tag,
             "description": p.description, "price": p.price, "mrp": p.mrp,
             "image": p.image, "rating": p.rating, "is_active": p.is_active,
-            "stock": p.stock or 0, "category": p.category, "unit": p.unit, "sample": p.sample}
+            "stock": p.stock or 0, "category": p.category, "unit": p.unit, "sample": p.sample, "weight_kg": p.weight_kg}
 
 
 def offer_out(o: Offer):
@@ -102,7 +104,9 @@ def order_out(o: ShopzaOrder):
             "user_name": o.user.name if o.user else "", "user_email": o.user.email if o.user else "",
             "total": o.total, "status": o.status, "payment_status": o.payment_status,
             "payment_method": o.payment_method, "delivery_country": o.delivery_country,
-            "note": o.note, "created_at": _dt(o.created_at),
+            "note": o.note, "created_at": _dt(o.created_at), "goods": o.goods, "discount": o.discount, "coupon_code": o.coupon_code, "shipping": o.shipping,
+            "shipping_method": o.shipping_method, "handling": o.handling, "address": json.loads(o.address) if o.address else None,
+            "events": json.loads(o.events or "[]"), "payment_ref": o.payment_ref,
             "items": [{"product_id": i.product_id, "product_name": i.product_name,
                        "unit_price": i.unit_price, "quantity": i.quantity} for i in o.items]}
 
@@ -267,6 +271,7 @@ class ProductIn(BaseModel):
     stock: int = Field(default=0, ge=0, le=100_000_000)
     category: str = Field(default="", max_length=120)
     unit: str = Field(default="", max_length=40)
+    weight_kg: float = Field(default=0, ge=0, le=1000)
 
 
 @router.get("/products", dependencies=[Depends(require_admin_token)])
@@ -322,7 +327,7 @@ def delete_product(product_id: int, db: Session = Depends(get_db)):
 
 
 # ---------- orders ----------
-ORDER_STATUSES = ["placed", "confirmed", "packed", "shipped", "delivered", "cancelled"]
+ORDER_STATUSES = ["awaiting_payment", "placed", "confirmed", "packed", "shipped", "delivered", "cancelled"]
 
 
 @router.get("/orders", dependencies=[Depends(require_admin_token)])
@@ -344,6 +349,7 @@ def update_order(order_id: int, body: OrderUpdateIn, db: Session = Depends(get_d
         if body.status not in ORDER_STATUSES:
             raise HTTPException(422, f"Status must be one of {ORDER_STATUSES}")
         o.status = body.status
+        store.add_event(o, body.status)
     if body.payment_status is not None:
         o.payment_status = body.payment_status
     db.commit(); db.refresh(o)
@@ -357,6 +363,34 @@ def delete_order(order_id: int, db: Session = Depends(get_db)):
         raise HTTPException(404, "Order not found.")
     db.delete(o); db.commit()
     return {"message": "Order deleted.", "id": order_id}
+
+
+class StoreIn(BaseModel):
+    fee: int = Field(ge=0, le=100_000)
+    free_above: int = Field(ge=0, le=10_000_000)  # 0 = never free
+    eta: str = Field(min_length=1, max_length=60)
+    handling: int = Field(ge=0, le=100_000)
+    min_order: int = Field(ge=0, le=10_000_000)
+    cod: bool
+    cod_limit: int = Field(ge=0, le=10_000_000)  # 0 = no limit
+    packing_weight: float = Field(ge=0, le=50)
+    default_weight: float = Field(gt=0, le=50)
+
+
+@router.get("/store-settings", dependencies=[Depends(require_admin_token)])
+def get_store(db: Session = Depends(get_db)):
+    return store.settings(db)
+
+
+@router.put("/store-settings", dependencies=[Depends(require_admin_token)])
+def save_store(body: StoreIn, db: Session = Depends(get_db)):
+    row = db.get(Setting, "store")
+    if row:
+        row.value = json.dumps(body.model_dump())
+    else:
+        db.add(Setting(key="store", value=json.dumps(body.model_dump())))
+    db.commit()
+    return body
 
 
 # ---------- offers ----------

@@ -126,6 +126,7 @@ class Product(Base):
     stock: Mapped[int] = mapped_column(Integer, default=0)
     category: Mapped[str] = mapped_column(String(120), default="")  # name of a "shop_category" row
     unit: Mapped[str] = mapped_column(String(40), default="")  # "500 g", "Set of 2"
+    weight_kg: Mapped[float] = mapped_column(Float, default=0)  # 0 = read it from the pack size
     sample: Mapped[bool] = mapped_column(Boolean, default=False)  # added by catalogue.py, with an example price
 
 
@@ -136,11 +137,20 @@ class ShopzaOrder(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     total: Mapped[int] = mapped_column(Integer)  # rupees, computed server-side
     status: Mapped[str] = mapped_column(String(30), default="placed")
-    # TODO: Razorpay integration. For now payment is confirmed manually on WhatsApp / COD.
     payment_status: Mapped[str] = mapped_column(String(30), default="pending")
     payment_method: Mapped[str] = mapped_column(String(30), default="whatsapp")
     delivery_country: Mapped[str] = mapped_column(String(80), default="")
     note: Mapped[str] = mapped_column(Text, default="")
+    goods: Mapped[int] = mapped_column(Integer, default=0)  # price of the products; 0 on orders from before the full checkout
+    discount: Mapped[int] = mapped_column(Integer, default=0)
+    coupon_code: Mapped[str] = mapped_column(String(40), default="")
+    shipping: Mapped[int] = mapped_column(Integer, default=0)
+    shipping_method: Mapped[str] = mapped_column(String(160), default="")
+    handling: Mapped[int] = mapped_column(Integer, default=0)
+    address: Mapped[str] = mapped_column(Text, default="")  # JSON copy, so later changes to the address book do not change the order
+    events: Mapped[str] = mapped_column(Text, default="[]")  # JSON: [{status, at}]
+    gateway_order: Mapped[str] = mapped_column(String(60), default="", index=True)
+    payment_ref: Mapped[str] = mapped_column(String(80), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     user: Mapped[User] = relationship(back_populates="orders")
