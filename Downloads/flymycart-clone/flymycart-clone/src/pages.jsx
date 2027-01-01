@@ -3,9 +3,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, getToken, setToken, isLoggedIn } from './lib/api.js'
 import { motion } from 'framer-motion'
 import { Plane, ShoppingBag, Truck, PackageSearch, Globe2, MapPin, CheckCircle2, ChevronDown, Gift, Play, Search, ShoppingCart, Star, Copy, ArrowRight, BadgeCheck, MessageCircle, FileText, Boxes, Home } from 'lucide-react'
-import { Badge, Fade } from './components.jsx'
+import { Badge, Fade, Logo } from './components.jsx'
 import { Go } from './homeParts.jsx'
-import { BRAND, CONTENT, COUNTRIES, RATE_CATEGORIES, PRODUCTS, BRANDS, SITE, PHONE, EMAIL, page, waLink } from './data.js'
+import { BRAND, SHOP, CONTENT, COUNTRIES, RATE_CATEGORIES, PRODUCTS, BRANDS, SITE, PHONE, EMAIL, page, waLink } from './data.js'
 
 const Section = ({ eyebrow, title, sub, children, dark }) => (
   <section className={dark ? 'bg-navy text-white py-16' : 'py-16'}>
@@ -167,17 +167,17 @@ export function ShopzaPage() {
           items: products.filter(p => cart[p.name]).map(p => ({ product_id: p.id, quantity: cart[p.name] })),
           payment_method: 'whatsapp' } })
         setOrderMsg(`Order #${order.id} is placed. The total is ₹${order.total.toLocaleString('en-IN')}. Payment is pending. Confirm it on WhatsApp.`)
-        window.open(waLink(`Hi Shopza, I placed order #${order.id}: ${lines}. Total ₹${order.total}. Please confirm price, shipping & payment.`), '_blank')
+        window.open(waLink(`Hi ${SHOP}, I placed order #${order.id}: ${lines}. Total ₹${order.total}. Please confirm price, shipping & payment.`), '_blank')
         return
       } catch (e) { setOrderMsg(e.message) }
     }
-    window.open(waLink(`Hi Shopza, I want to order: ${lines}. Total ₹${total}. Please confirm price & shipping.`), '_blank')
+    window.open(waLink(`Hi ${SHOP}, I want to order: ${lines}. Total ₹${total}. Please confirm price & shipping.`), '_blank')
   }
   const cats = [['Sweets & Snacks','Mithai, namkeen and festive treats','/images/snacks.webp'],['Ethnic Wear','Sarees, kurtas and festive outfits','/images/ethnic.webp'],['Gifts & Decor','Hampers, gift boxes and festive décor','/images/decor.webp'],['Pooja Essentials','Diyas, incense, kumkum and pooja kits','/images/pooja.webp'],['Handicrafts','Handmade crafts from Indian artisans','/images/golu.webp'],['Home & Kitchen','Brassware, cookware and home textiles','/images/kitchen.webp'],['Spices & Staples','Masalas, ready mixes, tea and staples','/images/spices.webp'],['Diwali gifting','Shop the edit','/images/diwali.webp']]
   const shown = products.filter(p => p.name.toLowerCase().includes(q.toLowerCase()))
   return (<>
     <div className="bg-amber-50 border-b"><div className="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center gap-4 justify-between">
-      <div className="leading-none"><b className="text-3xl font-black text-navy">Shopza</b><span className="block text-sm font-bold text-amber-700">by {BRAND}</span></div>
+      <div className="leading-none"><b className="text-3xl font-black text-navy">{SHOP}</b><span className="block text-sm font-bold text-amber-700">by {BRAND}</span></div>
       <div className="flex items-center gap-2 flex-1 max-w-md"><Search className="text-slate-400"/><input className="input" placeholder="Search sweets, brands…" value={q} onChange={e => setQ(e.target.value)}/></div>
       <div className="flex gap-3 items-center"><Link to="/signin" className="btn border border-navy text-navy !py-2">Sign in</Link>
       <span className="btn bg-navy text-white !py-2"><ShoppingCart size={18}/>Cart {count}</span></div>
@@ -192,8 +192,8 @@ export function ShopzaPage() {
       <h1 className="text-5xl font-black text-navy mt-1">{page('shopza').title}</h1>
       <p className="text-slate-600 mt-4 text-lg">{page('shopza').text}</p>
       <a href="#products" className="btn bg-navy text-white mt-6">Shop the collection</a>
-      <p className="text-sm text-slate-500 mt-3">{BRAND} ships every Shopza order from India.</p></div>
-      <img src="/images/shopza-hero.webp" alt="Welcome to Shopza" fetchPriority="high" className="rounded-3xl shadow-2xl w-full"/>
+      <p className="text-sm text-slate-500 mt-3">{BRAND} ships every {SHOP} order from India.</p></div>
+      <img src="/images/shopza-hero.webp" alt={`Welcome to ${SHOP}`} fetchPriority="high" className="rounded-3xl shadow-2xl w-full"/>
     </div></section>
 
     <Section eyebrow="Categories" title="Shop by category">
@@ -243,7 +243,7 @@ export function ShopzaPage() {
     <Section eyebrow="Brands" title="Brands you can order from" sub="Tell us the brand and the product. We buy it in India and ship it to you.">
       <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">{BRANDS.map(([t,d,cta]) => (
         <div key={t} className="card p-5 hover:-translate-y-1 hover:shadow-xl"><b className="text-navy">{t}</b><p className="text-sm text-slate-500 mt-1">{d}</p>
-        <a className="text-brand font-bold text-sm inline-block mt-3" target="_blank" rel="noreferrer" href={waLink(`Hi Shopza, I want to shop from ${t}.`)}>{cta}</a></div>))}</div>
+        <a className="text-brand font-bold text-sm inline-block mt-3" target="_blank" rel="noreferrer" href={waLink(`Hi ${SHOP}, I want to shop from ${t}.`)}>{cta}</a></div>))}</div>
     </Section>
 
     <section className="bg-amber-50 py-14"><div className="max-w-7xl mx-auto px-4">
@@ -253,7 +253,7 @@ export function ShopzaPage() {
         {[['Dussehra','Golu dolls, puja essentials, sweets and festive décor','/images/golu.webp'],['Diwali Collection','Diyas, sweets, rangoli, puja essentials and festive wear','/images/diwali.webp'],['Christmas','Cakes, decorations, gifts and festive outfits','/images/christmas.webp'],['New Year','Party props, treats, gifts and gadgets','/images/newyear.webp'],['Holi Specials','Holi colours and festive treats','/images/holi.webp']].map(([t,d,img]) => (
           <div key={t} className="card overflow-hidden hover:-translate-y-1 hover:shadow-xl group"><img src={img} alt={t} loading="lazy" className="h-32 w-full object-cover group-hover:scale-105 transition duration-500"/>
           <div className="p-4"><b className="text-navy">{t}</b><p className="text-sm text-slate-500">{d}</p>
-          <a className="text-brand font-bold text-sm" target="_blank" rel="noreferrer" href={waLink(`Hi Shopza, I want ${t} products shipped.`)}>Shop these products</a></div></div>))}
+          <a className="text-brand font-bold text-sm" target="_blank" rel="noreferrer" href={waLink(`Hi ${SHOP}, I want ${t} products shipped.`)}>Shop these products</a></div></div>))}
       </div>
       <div className="card p-7 mt-10">
         <h3 className="font-black text-navy text-2xl">Cannot find it? We buy it in India for you</h3>
@@ -261,10 +261,10 @@ export function ShopzaPage() {
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-5">
           {[['Spices & Staples','Masalas, ready mixes, tea and staples'],['Food Items','Pickles, flours, local snacks'],['Electronics','Mixer grinders, 110V appliances'],['Fashion & Sarees','Kanchipuram sarees, kurtas, sets'],['Kitchen & Brass','Brass idli pots, cast iron'],['Decoration Items','Torans, urli, brass diyas']].map(([t,d]) => (
             <div key={t} className="border rounded-2xl p-4"><b className="text-navy">{t}</b><p className="text-sm text-slate-500">{d}</p>
-            <a className="text-brand font-bold text-sm" target="_blank" rel="noreferrer" href={waLink(`Hi Shopza, please source ${t} for me.`)}>Send an enquiry</a></div>))}
+            <a className="text-brand font-bold text-sm" target="_blank" rel="noreferrer" href={waLink(`Hi ${SHOP}, please source ${t} for me.`)}>Send an enquiry</a></div>))}
         </div>
       </div>
-      <h3 className="font-black text-navy text-2xl mt-12 text-center">How Shopza works</h3>
+      <h3 className="font-black text-navy text-2xl mt-12 text-center">How {SHOP} works</h3>
       <div className="grid md:grid-cols-3 gap-5 mt-6">
         {[['Add to cart or enquire','Pick a priced item, or ask us about a product you cannot find.'],['We confirm the price and shipping','Our team in India checks stock and sends your quote on WhatsApp or email.'],[`${BRAND} ships it`,'We pack the order in India. The carrier delivers it to your address.']].map(([t,d],i) => (
           <div key={t} className="card p-6 text-center"><span className="bg-navy text-sun font-black rounded-full w-10 h-10 grid place-items-center mx-auto">{i+1}</span>
@@ -391,7 +391,7 @@ export function TrackPage() {
 /* ---------------- AUTH / VENDOR / PROFILE (FastAPI backend) ---------------- */
 function AuthShell({ title, sub, children }) {
   return (<section className="py-14 bg-slate-50 min-h-[65vh]"><div className="max-w-md mx-auto px-4">
-    <div className="card p-8"><div className="text-navy text-2xl font-black text-center">Fly<span className="text-brand">My</span>Cart</div>
+    <div className="card p-8"><div className="flex justify-center"><Logo/></div>
     <h1 className="text-3xl font-black text-navy text-center mt-4">{title}</h1><p className="text-slate-500 text-center mt-1">{sub}</p>
     <div className="mt-6">{children}</div>
     </div></div></section>)
@@ -431,7 +431,7 @@ export function SignUpPage() {
       setErr(error.message)
     }
   }
-  return <AuthShell title="Create an account" sub="You need an account to book a courier and save Shopza orders.">
+  return <AuthShell title="Create an account" sub={`You need an account to book a courier and save ${SHOP} orders.`}>
     <form onSubmit={submit} className="space-y-4">
       <input className="input" required placeholder="Full name" value={form.name} onChange={set('name')}/>
       <input className="input" type="email" required placeholder="Email address" value={form.email} onChange={set('email')}/>
@@ -450,7 +450,7 @@ export function VendorPage() {
   const submit = async e => { e.preventDefault(); setErr(''); setMsg('')
     try { const r = await api('/api/vendor/apply', { method:'POST', body: form }); setMsg(r.message) }
     catch (e2) { setErr(e2.message) } }
-  return <AuthShell title="Sell through Shopza" sub="Tell us what you sell. We reply with the next step.">
+  return <AuthShell title={`Sell through ${SHOP}`} sub="Tell us what you sell. We reply with the next step.">
     <form onSubmit={submit} className="space-y-4">
       <input className="input" required placeholder="Business name" value={form.business_name} onChange={set('business_name')}/>
       <input className="input" required placeholder="Your name" value={form.contact_name} onChange={set('contact_name')}/>
@@ -477,7 +477,7 @@ export function ProfilePage() {
   }, [])
   if (!isLoggedIn()) return (<section className="py-14 bg-slate-50 min-h-[65vh]"><div className="max-w-md mx-auto px-4 text-center">
     <div className="card p-8"><h1 className="text-3xl font-black text-navy">My account</h1>
-    <p className="text-slate-500 mt-2">Sign in to see your bookings, Shopza orders and AWB numbers.</p>
+    <p className="text-slate-500 mt-2">Sign in to see your bookings, {SHOP} orders and AWB numbers.</p>
     <div className="flex gap-3 justify-center mt-6"><Link to="/signin" className="btn bg-brand text-white">Sign in</Link>
     <Link to="/signup" className="btn bg-sun text-navy">Create an account</Link></div></div></div></section>)
   return (<section className="py-14 bg-slate-50 min-h-[65vh]"><div className="max-w-5xl mx-auto px-4">
@@ -496,8 +496,8 @@ export function ProfilePage() {
         <span className="flex items-center gap-3"><span className="bg-blue-50 text-brand font-bold text-sm rounded-full px-3 py-1">{b.status.replaceAll('_',' ')}</span>
         <Link className="text-brand font-bold text-sm" to="/track">Track it</Link></span>
       </div>))}</div>}
-    <h2 className="text-2xl font-black text-navy mt-10">My Shopza orders</h2>
-    {orders.length === 0 ? <p className="text-slate-500 mt-2">No Shopza orders yet. <Link className="text-brand font-bold" to="/shopza">Shop now</Link></p>
+    <h2 className="text-2xl font-black text-navy mt-10">My {SHOP} orders</h2>
+    {orders.length === 0 ? <p className="text-slate-500 mt-2">No {SHOP} orders yet. <Link className="text-brand font-bold" to="/shopza">Shop now</Link></p>
     : <div className="space-y-3 mt-4">{orders.map(o => (
       <div key={o.id} className="card p-5 flex flex-wrap justify-between gap-3">
         <span><b className="text-navy">Order #{o.id}</b><span className="block text-sm text-slate-500">

@@ -1,7 +1,31 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-:root{--dark:7 18 46;--dark2:14 32 78;--main:18 87 214;--accent:255 191 31}
+:root{--dark:7 18 46;--dark2:14 32 78;--main:18 87 214;--accent:255 191 31;--bg:255 255 255;--soft:248 250 252;--card:255 255 255;--line:226 232 240;--head:7 18 46;--body:71 85 105;--top:7 18 46;--topt:255 255 255;--header:255 255 255;--headert:7 18 46;--hero:7 18 46;--herot:255 255 255;--foot:7 18 46;--foott:226 232 240;--btnt:255 255 255;--acct:7 18 46;--wa:22 163 74;--strip:251 191 36;--stript:7 18 46}
+/* The website's plain colours follow the admin panel. The admin panel itself keeps its own look. */
+body.site{background:rgb(var(--bg));color:rgb(var(--body))}
+.site .text-navy{color:rgb(var(--head))}
+.site .text-slate-500,.site .text-slate-600,.site .text-slate-700{color:rgb(var(--body))}
+.site .bg-white{background-color:rgb(var(--card))}
+.site .bg-slate-50,.site .bg-slate-100{background-color:rgb(var(--soft))}
+.site .border-slate-100,.site .border-slate-200,.site .border-slate-300,.site .divide-slate-200>*+*{border-color:rgb(var(--line))}
+.site .bg-brand.text-white{color:rgb(var(--btnt))}
+.site .bg-sun.text-navy,.site .bg-sun .text-navy,.site .group:hover .group-hover\:bg-sun{color:rgb(var(--acct))}
+.site .input{background-color:rgb(var(--card));color:rgb(var(--head));border-color:rgb(var(--line))}
+.site .card{background-color:rgb(var(--card));border-color:rgb(var(--line))}
+.site .bg-blue-50{background-color:color-mix(in srgb,rgb(var(--main)) 10%,rgb(var(--card)))}
+.site .bg-amber-50{background-color:color-mix(in srgb,rgb(var(--accent)) 9%,rgb(var(--bg)))}
+.site .from-amber-100{background:linear-gradient(90deg,color-mix(in srgb,rgb(var(--accent)) 24%,rgb(var(--bg))),color-mix(in srgb,rgb(var(--accent)) 6%,rgb(var(--bg))))}
+.site .text-amber-700{color:rgb(var(--head))}
+.site .card,.site [class*=shadow-slate]{--tw-shadow-color:rgb(15 23 42 / .13);--tw-shadow:var(--tw-shadow-colored)}
+.site .area-strip{background:rgb(var(--strip));color:rgb(var(--stript))}
+.site .area-top{--dark:var(--top);color:rgb(var(--topt))}
+.site .area-header{--card:var(--header);--head:var(--headert)}
+.site .area-hero{--dark:var(--hero);color:rgb(var(--herot))}
+.site .area-foot{--dark:var(--foot);color:rgb(var(--foott))}
+.site .area-foot h4,.site .area-foot .foot-name{color:rgb(var(--foott))}
+/* A page or home section with its own background colour */
+.site .own-bg>section,.site .own-bg .bg-amber-50,.site .own-bg .from-amber-100{background:transparent}
 .site h1,.site h2,.site h3{font-family:Lexend,Inter,system-ui,sans-serif}
 /* The admin panel is drawn a little smaller on computers. Phones keep the normal size so typing does not zoom the page. */
 @media (min-width:768px){html.admin-small{font-size:13.5px}}

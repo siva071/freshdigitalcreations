@@ -241,6 +241,27 @@ class SiteIn(BaseModel):
     color_dark: rows.Colour | None = None
     color_main: rows.Colour | None = None
     color_accent: rows.Colour | None = None
+    color_bg: rows.Colour | None = None
+    color_soft: rows.Colour | None = None
+    color_card: rows.Colour | None = None
+    color_line: rows.Colour | None = None
+    color_text: rows.Colour | None = None
+    color_header: rows.Colour | None = None
+    color_top_text: rows.Colour | None = None
+    color_hero_text: rows.Colour | None = None
+    color_foot_text: rows.Colour | None = None
+    color_btn_text: rows.Colour | None = None
+    color_wa: rows.Colour | None = None
+    color_strip: rows.Colour | None = None
+    color_strip_text: rows.Colour | None = None
+    shop_name: str | None = Field(default=None, min_length=2, max_length=40)
+    # Empty: the same as the dark colour
+    color_head: rows.ColourOrEmpty | None = None
+    color_top: rows.ColourOrEmpty | None = None
+    color_header_text: rows.ColourOrEmpty | None = None
+    color_hero: rows.ColourOrEmpty | None = None
+    color_foot: rows.ColourOrEmpty | None = None
+    color_accent_text: rows.ColourOrEmpty | None = None
     legal_name: str | None = Field(default=None, max_length=160)
     strip: str | None = Field(default=None, max_length=200)
     topline: str | None = Field(default=None, max_length=200)
@@ -283,6 +304,9 @@ class SectionIn(BaseModel):
     accent: str = Field(default="", max_length=120)
     text: str = Field(default="", max_length=2000)
     image: rows.Image = ""
+    c_bg: rows.ColourOrEmpty = ""
+    c_head: rows.ColourOrEmpty = ""
+    c_text: rows.ColourOrEmpty = ""
 
 
 class HomeIn(BaseModel):
@@ -298,12 +322,13 @@ def put_home(body: HomeIn, db: Session = Depends(get_db)):
 
 
 class PageIn(BaseModel):
-    title: str = Field(min_length=1, max_length=200)
+    title: str = Field(default="", max_length=200)
     text: str = Field(default="", max_length=60_000)
+    colors: dict[Literal["bg", "card", "head", "text", "main", "accent"], rows.ColourOrEmpty] = {}
 
 
 @router.put("/pages/{key}")
-def put_page(key: Literal["rate", "shopza", "offers", "videos", "track", "blog", "terms", "privacy"], body: PageIn, db: Session = Depends(get_db)):
+def put_page(key: Literal["rate", "shopza", "offers", "videos", "track", "blog", "terms", "privacy", "account", "vendor"], body: PageIn, db: Session = Depends(get_db)):
     _set(db, "pages", json.dumps({**(site.saved(db, "pages") or {}), key: body.model_dump()})); db.commit()
     return {"message": "Saved."}
 

@@ -122,6 +122,21 @@ export function Modal({ title: t, onClose, children, wide }) {
     <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t} className={`w-full ${wide ? 'max-w-3xl' : 'max-w-xl'} rounded-2xl bg-white shadow-2xl outline-none`}>
       <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4"><h2 className="text-xl font-bold text-slate-900">{t}</h2><IconButton icon={X} label="Close" tone="text-slate-600" onClick={onClose} /></div><div className="p-6">{children}</div></div></div>
 }
+/* ---- "Are you sure?" box. ask(text, run) keeps the box open with a spinner until run() finishes. ---- */
+export const ask = (text, run, { yes = 'Delete', tone = 'danger' } = {}) => new Promise(done => window.dispatchEvent(new CustomEvent('fmc-ask', { detail: { text, run, yes, tone, done } })))
+export function AskHost() {
+  const [q, setQ] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const no = useRef(null)
+  useEffect(() => { const open = e => { setFailed(false); setBusy(false); setQ(e.detail) }; window.addEventListener('fmc-ask', open); return () => window.removeEventListener('fmc-ask', open) }, [])
+  useEffect(() => { if (!q) return; no.current?.focus(); const key = e => { if (e.key === 'Escape' && !busy) { e.stopImmediatePropagation(); end(false) } }; window.addEventListener('keydown', key, true); return () => window.removeEventListener('keydown', key, true) }, [q, busy])
+  const end = ok => { q?.done(ok); setQ(null) }
+  const go = async () => { setBusy(true); setFailed(false); const ok = (await q.run()) !== false; setBusy(false); if (ok) end(true); else setFailed(true) }
+  return q && <div className="fixed inset-0 z-[55] grid place-items-center bg-slate-900/60 p-4"><div role="alertdialog" aria-modal="true" aria-label={q.text} className="w-full max-w-md rounded-2xl bg-white p-7 shadow-2xl"><p className="text-xl font-semibold text-slate-900">{q.text}</p>
+    {busy && <p className="mt-3 text-slate-600">Working. This can take a few seconds.</p>}{failed && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-red-800">This did not work. The reason is shown at the bottom of the screen. You can try again.</p>}
+    <div className="mt-6 flex justify-end gap-3"><button ref={no} type="button" disabled={busy} onClick={() => end(false)} className="rounded-lg border border-slate-300 px-5 py-2.5 font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:opacity-50">Cancel</button><Button tone={q.tone} busy={busy} onClick={go}>{q.yes}</Button></div></div></div>
+}
 export const Field = ({ label, hint, wide, children, ...p }) => <label className={`block ${wide ? 'sm:col-span-2' : ''}`}><span className="mb-1.5 block font-medium text-slate-900">{label}</span>{children || <input className={input} {...p} />}{hint && <span className="mt-1 block text-sm text-slate-500">{hint}</span>}</label>
 export const Check = ({ label, checked, onChange }) => <label className="flex items-center gap-3 font-medium text-slate-900"><input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} className="h-5 w-5 accent-blue-600" />{label}</label>
 export const Facts = ({ rows }) => <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">{rows.filter(r => r[1]).map(([k, v]) => <div key={k}><dt className="text-sm text-slate-500">{k}</dt><dd className="whitespace-pre-wrap break-words text-slate-900">{v}</dd></div>)}</dl>

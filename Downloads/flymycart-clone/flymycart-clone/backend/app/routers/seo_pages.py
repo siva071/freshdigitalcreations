@@ -266,18 +266,18 @@ def public_list(search: str = "", category: str = "", social: bool = False,
     if social:
         q = q.where(SeoPage.show_in_social.is_(True))
     rows = db.scalars(q.order_by(SeoPage.updated_at.desc(), SeoPage.id.desc()).limit(500)).all()
-    name = site.site(db)["name"]
+    s = site.site(db)
     # List view does not need full content or big image data URLs in bulk.
     out = []
     for p in rows:
         d = page_out(p)
         d.pop("content", None); d.pop("custom_css", None); d.pop("custom_js", None)
-        out.append(_named(d, name))
+        out.append(_named(d, s))
     return out
 
 
-def _named(d: dict, name: str) -> dict:
-    return {k: site.rename(v, name) if isinstance(v, str) else v for k, v in d.items()}
+def _named(d: dict, s: dict) -> dict:
+    return {k: site.rename(v, s) if isinstance(v, str) else v for k, v in d.items()}
 
 
 def _published(db, slug):
@@ -304,11 +304,11 @@ def public_html(slug: str, db: Session = Depends(get_db)):
     p = _published(db, slug)
     s = site.site(db)
     if p is None:
-        return HTMLResponse(site.rename(render_missing(), s["name"]), status_code=404)
+        return HTMLResponse(site.rename(render_missing(), s), status_code=404)
     page = render_page(p, _related(db, p), SITE).replace(WHATSAPP, f"https://wa.me/{s['whatsapp']}")
     theme = _LAYOUT_CSS.replace("#07122e", s["color_dark"]).replace("#1257d6", s["color_main"]).replace("#fdf100", s["color_accent"])
     page = page.replace(_LAYOUT_CSS, theme)
-    return HTMLResponse(site.rename(page, s["name"]))
+    return HTMLResponse(site.rename(page, s))
 
 
 @router.get("/api/seo-pages/{slug}")
@@ -316,10 +316,10 @@ def public_get(slug: str, db: Session = Depends(get_db)):
     p = _published(db, slug)
     if p is None:
         raise HTTPException(404, "Page not found.")
-    name = site.site(db)["name"]
-    data = _named(page_out(p), name)
+    s = site.site(db)
+    data = _named(page_out(p), s)
     data["related"] = [
-        {"title": site.rename(r.title, name), "slug": r.slug, "category": r.category,
+        {"title": site.rename(r.title, s), "slug": r.slug, "category": r.category,
          "meta_description": r.meta_description} for r in _related(db, p)
     ]
     return data

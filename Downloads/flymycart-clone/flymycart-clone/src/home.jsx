@@ -6,17 +6,17 @@ import { ArrowRight, Check, ChevronDown, Gift, MapPin, MessageCircle, Phone, Pla
 import { Badge, Counter, Fade, QuoteWidget, SmartLink } from './components.jsx'
 import { Banners, CountryRates, Head, Reviews, Slider, Testimonials } from './homeParts.jsx'
 import { Icon, tint } from './icons.jsx'
-import { BRAND, BRANCHES, CONTENT, COUNTRIES, FAQS, HOME, PHONE, SITE, telLink, waLink } from './data.js'
+import { BRAND, BRANCHES, CONTENT, COUNTRIES, FAQS, HOME, PHONE, SHOP, SITE, telLink, tone, waLink } from './data.js'
 
 const Wrap = ({ className = '', ...p }) => <div className={`max-w-7xl mx-auto px-4 ${className}`} {...p}/>
 const lines = t => t.split('\n').map(x => x.trim()).filter(Boolean)
 
 function Hero() {
   const slides = CONTENT.slider.show && CONTENT.slide.length > 0
-  return <section className="relative overflow-hidden bg-navy text-white">
+  return <section className="area-hero relative overflow-hidden bg-navy">
     {SITE.hero_image && !slides && <img src={SITE.hero_image} alt="" fetchPriority="high" className="absolute inset-y-0 right-0 h-full w-full lg:w-[64%] object-cover lg:object-left"/>}
     <div className={`absolute inset-0 ${slides ? 'bg-gradient-to-r from-navy to-brand/60' : 'bg-navy/75 lg:bg-transparent lg:bg-gradient-to-r lg:from-navy lg:from-[37%] lg:via-navy/50 lg:via-[52%] lg:to-transparent lg:to-75%'}`}/>
-    <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-white to-transparent"/>
+    <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-page to-transparent"/>
     <Wrap className={`relative grid items-center gap-10 pt-8 pb-44 lg:pt-14 ${slides ? 'lg:grid-cols-[1.15fr_.85fr]' : ''}`}>
       <Slider className="lg:hidden"/>
       <motion.div initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: .5 }}>
@@ -59,7 +59,7 @@ const Partners = ({ s }) => <section className="bg-slate-50 py-12 text-center"><
 
 const Media = ({ image, alt, tone, children }) => <section className={`py-14 ${tone}`}><Wrap className={`grid items-center gap-10 ${image ? 'lg:grid-cols-2' : ''}`}>{image && <Fade><img src={image} alt={alt} loading="lazy" className="w-full rounded-3xl object-cover shadow-xl"/></Fade>}<Fade>{children}</Fade></Wrap></section>
 const About = () => <Media image={SITE.about_image} alt={`About ${BRAND}`} tone=""><Badge>About {BRAND}</Badge><h2 className="mt-3 text-3xl font-extrabold text-navy md:text-4xl">{SITE.about_title}</h2>{SITE.about_text.split(/\n\s*\n/).filter(Boolean).map(t => <p key={t} className="mt-4 whitespace-pre-line text-slate-600">{t}</p>)}<div className="mt-6 flex flex-wrap gap-3"><Link to="/shipping_rate" className="btn bg-brand text-white">Get a shipping rate</Link><a href={waLink()} target="_blank" rel="noreferrer" className="btn bg-wa text-white"><MessageCircle size={18}/>Ask on WhatsApp</a></div></Media>
-const Shopza = ({ s }) => <Media image={s.image} alt="Shopza" tone="bg-amber-50">{s.badge && <Badge>{s.badge}</Badge>}<h2 className="mt-3 text-3xl font-extrabold text-navy md:text-4xl">{s.title} <span className="text-brand">{s.accent}</span></h2><p className="mt-4 whitespace-pre-line text-slate-600">{s.text}</p><div className="mt-6 flex flex-wrap gap-3"><Link to="/shopza" className="btn bg-navy text-white">Shop the collection</Link><Link to="/offers" className="btn border bg-white text-navy"><Gift size={18}/>See offers</Link></div></Media>
+const Shop = ({ s }) => <Media image={s.image} alt={SHOP} tone="bg-amber-50">{s.badge && <Badge>{s.badge}</Badge>}<h2 className="mt-3 text-3xl font-extrabold text-navy md:text-4xl">{s.title} <span className="text-brand">{s.accent}</span></h2><p className="mt-4 whitespace-pre-line text-slate-600">{s.text}</p><div className="mt-6 flex flex-wrap gap-3"><Link to="/shopza" className="btn bg-navy text-white">Shop the collection</Link><Link to="/offers" className="btn border bg-white text-navy"><Gift size={18}/>See offers</Link></div></Media>
 
 function Faq({ s }) {
   const [open, setOpen] = useState(0)
@@ -71,8 +71,9 @@ const Cta = ({ s }) => <section className="bg-gradient-to-br from-navy via-navy2
   <div className="mt-8 flex flex-wrap justify-center gap-4"><Link to="/shipping_rate" className="btn bg-sun text-lg text-navy">Calculate your shipping rate<ArrowRight size={20}/></Link><a href={waLink()} target="_blank" rel="noreferrer" className="btn border border-white/25 bg-white/10 text-white"><MessageCircle size={20} className="text-green-400"/>Chat on WhatsApp</a><a href={telLink()} className="btn border border-white/25 text-white"><Phone size={18}/>Call {PHONE}</a></div>
   <ul className="mt-8 flex flex-wrap justify-center gap-x-8 gap-y-3 text-slate-200">{lines(SITE.hero_points).map(t => <li key={t} className="flex items-center gap-2"><Check size={18} className="text-green-400"/>{t}</li>)}</ul></Wrap></section>
 
-const VIEW = { services: Services, trust: Trust, quote: () => <section id="quote" className="pb-6 pt-4"><Wrap><QuoteWidget/></Wrap></section>, rates: CountryRates, banners: Banners, account: Account, numbers: Numbers, carriers: Carriers, reviews: Reviews, testimonials: Testimonials, partners: Partners, about: About, shopza: Shopza, faq: Faq, cta: Cta }
+const VIEW = { services: Services, trust: Trust, quote: () => <section id="quote" className="pb-6 pt-4"><Wrap><QuoteWidget/></Wrap></section>, rates: CountryRates, banners: Banners, account: Account, numbers: Numbers, carriers: Carriers, reviews: Reviews, testimonials: Testimonials, partners: Partners, about: About, shopza: Shop, faq: Faq, cta: Cta }
 export function HomePage() {
   const shown = HOME.filter(s => s.on)
-  return <><Hero/>{shown.map((s, i) => { const View = VIEW[s.key]; return <Fragment key={s.key}><View s={s} first={i === 0}/></Fragment> })}</>
+  return <><Hero/>{shown.map((s, i) => { const View = VIEW[s.key]; const own = s.c_bg || s.c_head || s.c_text
+    return own ? <div key={s.key} className={s.c_bg ? 'own-bg' : ''} style={tone({ bg: s.c_bg, head: s.c_head, text: s.c_text })}><View s={s} first={i === 0 && !s.c_bg}/></div> : <Fragment key={s.key}><View s={s} first={i === 0}/></Fragment> })}</>
 }

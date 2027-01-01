@@ -3,7 +3,7 @@ import { BRAND } from '../data.js'
 import { shrinkImage } from '../lib/image.js'
 import { SEO_CATEGORIES, renderContentHtml } from '../seoPublic.jsx'
 import { Download, ExternalLink, Eye, EyeOff, Pencil, Plus, Tag, Trash2, Upload } from 'lucide-react'
-import { Button, Filter, IconButton, Pill, SearchBox, State, Table, Td } from './ui.jsx'
+import { ask, Button, Filter, IconButton, Pill, SearchBox, State, Table, Td } from './ui.jsx'
 
 const inputCls = 'border border-slate-300 rounded-lg px-3 py-2 w-full text-sm bg-white text-slate-900'
 const btnCls = 'bg-brand text-white font-bold rounded-lg px-4 py-2 text-sm disabled:opacity-50'
@@ -634,7 +634,7 @@ export function SeoPagesAdmin({ adminApi }) {
               <Td><button type="button" title={live ? 'Click to unpublish' : 'Click to publish'} onClick={() => patch({ status: live ? 'draft' : 'published' })}><Pill tone={live ? 'green' : 'amber'} icon={live ? Eye : EyeOff}>{live ? 'Published' : 'Draft'}</Pill></button></Td>
               <Td><button type="button" aria-label={p.show_in_social ? 'Remove from the social feed' : 'Show in the social feed'} onClick={() => patch({ show_in_social: !p.show_in_social })} className={`rounded-lg p-3 ${p.show_in_social ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>{p.show_in_social ? <Eye size={18} /> : <EyeOff size={18} />}</button></Td>
               <Td className="whitespace-nowrap">{fmtDate(p.updated_at)}</Td>
-              <Td><div className="flex"><IconButton icon={Download} tone="text-green-600" label={`Download ${p.title}`} onClick={() => downloadJson(`${p.slug}.json`, [p])} /><IconButton icon={Pencil} label={`Edit ${p.title}`} onClick={() => openEdit(p)} /><IconButton icon={Trash2} tone="text-red-600" label={`Delete ${p.title}`} onClick={() => confirm(`Delete page "${p.title}"?`) && act(() => adminApi(`/api/admin/seo-pages/${p.id}`, { method: 'DELETE' }))} /></div></Td></tr>
+              <Td><div className="flex"><IconButton icon={Download} tone="text-green-600" label={`Download ${p.title}`} onClick={() => downloadJson(`${p.slug}.json`, [p])} /><IconButton icon={Pencil} label={`Edit ${p.title}`} onClick={() => openEdit(p)} /><IconButton icon={Trash2} tone="text-red-600" label={`Delete ${p.title}`} onClick={() => ask(`Delete page "${p.title}"?`, () => act(() => adminApi(`/api/admin/seo-pages/${p.id}`, { method: 'DELETE' })))} /></div></Td></tr>
           }} />
           <div className="flex items-center gap-3 text-sm font-semibold">
             <span>{list.total ? `${(list.page - 1) * list.per_page + 1} to ${Math.min(list.total, list.page * list.per_page)} of ${list.total} pages` : '0 pages'}</span>

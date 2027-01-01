@@ -1,2 +1,2 @@
 const v = name => `rgb(var(--${name}) / <alpha-value>)` // set from the admin panel, see applySite() in data.js
-export default { content: ['./index.html','./src/**/*.{js,jsx}'], theme: { extend: { colors: { navy: v('dark'), navy2: v('dark2'), brand: v('main'), sun: v('accent'), wa:'#16a34a' }, fontFamily:{ sans:['Inter','system-ui','sans-serif'], head:['Lexend','Inter','system-ui','sans-serif'] } } }, plugins: [] }
+export default { content: ['./index.html','./src/**/*.{js,jsx}'], theme: { extend: { colors: { navy: v('dark'), navy2: v('dark2'), brand: v('main'), sun: v('accent'), wa: v('wa'), page: v('bg') }, fontFamily:{ sans:['Inter','system-ui','sans-serif'], head:['Lexend','Inter','system-ui','sans-serif'] } } }, plugins: [] }
