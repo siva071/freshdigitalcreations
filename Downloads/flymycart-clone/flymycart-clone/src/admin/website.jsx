@@ -127,7 +127,7 @@ function ListEditor({ kind, title, blank, fields, empty, groups }) {
   const list = useRows(kind, {}, 200)
   const [form, setForm] = useState(null)
   const start = kind === 'faq' ? FAQS.map(([question, answer]) => ({ question, answer })) : kind === 'stat' ? [] : CONTENT[kind].map(({ id, position, active, ...r }) => r)
-  if (!list.ready) return <State err={list.err} reload={list.reload} />
+  if (!list.ready) return <State small flat err={list.err} reload={list.reload} />
   const rows = groups ? groups.flatMap(([k, t]) => [t, ...list.items.filter(r => r.place === k)]) : list.items
   return <div className="space-y-3"><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-xl font-semibold text-slate-900">{title}</h3>{(list.total > 0 || !start.length) && <Button small icon={Plus} onClick={() => setForm({ ...blank, active: true })}>Add</Button>}</div>
     {!list.total ? <div className="space-y-4 rounded-lg bg-slate-50 p-5"><p className="text-lg">{empty || `The website shows its ${start.length} starting items.`}</p>{start.length > 0 && <Button tone="outline" busy={list.busy} onClick={() => list.load(start, 'You can edit these now')}>Edit these {start.length} items</Button>}</div>

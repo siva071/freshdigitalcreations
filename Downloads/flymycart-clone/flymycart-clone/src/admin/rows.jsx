@@ -19,14 +19,14 @@ export function useRows(kind, filters = {}, limit = 50) {
   const [picked, setPicked] = useState([])
   const text = useDelay(q)
   const params = new URLSearchParams({ q: text, limit: show, ...Object.fromEntries(Object.entries(filters).filter(f => f[1] !== '')) })
-  const { data, err, reload } = useLoad(`/api/admin/rows/${kind}?${params}`)
+  const { data, err, loading, reload } = useLoad(`/api/admin/rows/${kind}?${params}`)
   const base = useLoad(`/api/admin/rows/${kind}?limit=1`)
   const again = async () => { await Promise.all([reload(), base.reload()]) }
   const [act, busy] = useAct(again)
   const url = `/api/admin/rows/${kind}`
   const clean = ({ id, position, ...r }) => r
   return {
-    kind, q, setQ, err, reload: again, act, busy, picked, setPicked, items: data?.items || [], ready: Boolean(data && base.data),
+    kind, q, setQ, err, loading: loading || q !== text, reload: again, act, busy, picked, setPicked, items: data?.items || [], ready: Boolean(data && base.data),
     found: data?.total || 0, amount: data?.amount || 0, total: base.data?.total || 0, active: base.data?.active || 0,
     more: () => setShow(show + 200),
     save: (r, done = 'Saved') => act(() => adminApi(r.id ? `${url}/${r.id}` : url, { method: r.id ? 'PUT' : 'POST', body: clean(r) }), done),
@@ -83,12 +83,12 @@ export function UploadButton({ list, columns, children, what = 'rows', ...p }) {
 /* ---------- table ---------- */
 /** columns: [heading, row => content, extra class] */
 export function RowTable({ list, columns, empty, name, onEdit, flat, actions, select = true }) {
-  if (!list.ready) return <State err={list.err} reload={list.reload} />
+  if (!list.ready) return <State small flat={flat} err={list.err} reload={list.reload} />
   const ids = list.items.map(r => r.id), all = ids.length > 0 && ids.every(i => list.picked.includes(i))
   const th = 'px-5 py-4 text-sm font-semibold uppercase tracking-wider text-slate-600 lg:px-7'
-  return <div className={`overflow-hidden bg-white ${flat ? '' : 'rounded-2xl shadow-md'}`}><div className="overflow-x-auto"><table className="min-w-full text-left">
+  return <div aria-busy={list.loading} className={`fade-in overflow-hidden bg-white ${flat ? '' : 'rounded-2xl shadow-md'}`}><div className="overflow-x-auto"><table className="min-w-full text-left">
     <thead className="bg-slate-50"><tr>{select && <th className={`${th} w-14`}><input type="checkbox" aria-label="Select all shown" className="h-4 w-4 accent-blue-600" checked={all} onChange={() => list.setPicked(all ? [] : ids)} /></th>}{columns.map(c => <th key={c[0]} scope="col" className={`${th} ${c[2] || ''}`}>{c[0]}</th>)}{onEdit && <th scope="col" className={th}>Actions</th>}</tr></thead>
-    <tbody className="divide-y divide-slate-200">{list.items.map(r => <tr key={r.id} className="hover:bg-slate-50">
+    <tbody className={`divide-y divide-slate-200 transition-opacity duration-200 ${list.busy || list.loading ? 'opacity-60' : ''}`}>{list.items.map(r => <tr key={r.id} className="hover:bg-slate-50">
       {select && <Td><input type="checkbox" aria-label={`Select ${name(r)}`} className="h-4 w-4 accent-blue-600" checked={list.picked.includes(r.id)} onChange={() => list.setPicked(list.picked.includes(r.id) ? list.picked.filter(i => i !== r.id) : [...list.picked, r.id])} /></Td>}
       {columns.map(c => <Td key={c[0]} className={c[2] || ''}>{c[1](r)}</Td>)}
       {onEdit && <Td><div className="flex">{actions?.(r)}<IconButton icon={Pencil} label={`Edit ${name(r)}`} onClick={() => onEdit(r)} /><IconButton icon={Trash2} tone="text-red-600" label={`Delete ${name(r)}`} onClick={() => list.remove([r.id], name(r))} /></div></Td>}</tr>)}</tbody></table></div>

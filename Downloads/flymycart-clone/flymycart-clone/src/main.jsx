@@ -9,6 +9,8 @@ import { HomePage } from './home.jsx'
 import { RatePage, ShopzaPage, OffersPage, SocialPage, TrackPage, SignInPage, SignUpPage, VendorPage, ProfilePage, LegalPage, NotFound } from './pages.jsx'
 import { CourierRoutePage, BlogIndexPage, BlogPostPage } from './seoPages.jsx'
 const AdminPage = React.lazy(() => import('./admin/index.jsx'))
+// The frame of the admin panel, shown while its code downloads
+const AdminStarting = () => <div role="status" aria-label="Loading" className="min-h-screen bg-slate-50"><div className="flex items-center gap-4 border-b border-slate-200 bg-white px-4 py-4 lg:px-9"><div className="skeleton h-12 w-12 rounded-xl"/><div className="skeleton h-6 w-40 rounded-lg"/></div><div className="flex gap-3 overflow-hidden border-b border-slate-200 bg-white px-9 py-4">{[0, 1, 2, 3, 4, 5].map(i => <div key={i} className="skeleton h-8 w-32 shrink-0 rounded-lg"/>)}</div></div>
 import { SeoIndexPage, SeoPageView } from './seoPublic.jsx'
 import { cityBySlug, countryBySlug } from './seoData.js'
 import { BLOG_POSTS } from './blogData.js'
@@ -132,7 +134,7 @@ function App() {
       <Route path="/blog/:slug" element={<BlogPostPage/>}/>
       <Route path="/seo" element={<SeoIndexPage/>}/>
       <Route path="/seo/:slug" element={<SeoPageView/>}/>
-      <Route path="/admin/:section?" element={<React.Suspense fallback={<p className="p-8">Loading…</p>}><AdminPage/></React.Suspense>}/>
+      <Route path="/admin/:section?" element={<React.Suspense fallback={<AdminStarting/>}><AdminPage/></React.Suspense>}/>
       <Route path="*" element={<NotFound/>}/>
     </Routes></PageColours>
   <SiteOnly><Footer/><WhatsAppFloat/><MobileActionBar/></SiteOnly></>
