@@ -4,64 +4,27 @@ Run locally:  uvicorn app.main:app --reload --port 8000   (from backend/)
 API docs:     http://localhost:8000/docs
 """
 import logging
+import os
+import re
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import InterfaceError, OperationalError, TimeoutError as PoolTimeout
 
 from .config import CORS_ORIGINS
-from .database import Base, SessionLocal, engine
+from . import database, setup_db
 from .routers import admin, admin_extra, admin_rows, auth, bookings, misc, seo_pages, shopza
-from .seed import seed_all
-
-
-# Columns that started as short VARCHARs and are now TEXT
-TEXT_COLUMNS = {
-    "products": {"image"},
-    "seo_pages": {"seo_title", "meta_keywords", "canonical_url", "image_alt", "og_title", "twitter_title"},
-}
-
-
-def _migrate():
-    """Add columns introduced after first deploy (create_all won't alter tables)."""
-    from sqlalchemy import text
-    stmts = [
-        "ALTER TABLE products ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0",
-        "ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS handled BOOLEAN DEFAULT FALSE",
-        "ALTER TABLE offers ADD COLUMN IF NOT EXISTS image_url TEXT DEFAULT ''",
-        "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE",
-        "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS insurance BOOLEAN NOT NULL DEFAULT FALSE",
-        "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS payment_status VARCHAR(20) NOT NULL DEFAULT 'unpaid'",
-        "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS payment_method VARCHAR(20) NOT NULL DEFAULT 'cod'",
-        "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS coupon_code VARCHAR(40) NOT NULL DEFAULT ''",
-        "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS discount INTEGER NOT NULL DEFAULT 0",
-        "ALTER TABLE seo_pages ADD COLUMN IF NOT EXISTS custom_css TEXT DEFAULT ''",
-        "ALTER TABLE seo_pages ADD COLUMN IF NOT EXISTS custom_js TEXT DEFAULT ''",
-    ]
-    try:
-        with engine.begin() as conn:
-            for s in stmts:
-                conn.execute(text(s))
-            # Columns that were too short for real content. Only changed once.
-            short = conn.execute(text(
-                "SELECT table_name, column_name FROM information_schema.columns "
-                "WHERE table_schema = current_schema() AND data_type = 'character varying'")).all()
-            for table, column in short:
-                if column in TEXT_COLUMNS.get(table, ()):
-                    conn.execute(text(f"ALTER TABLE {table} ALTER COLUMN {column} TYPE TEXT"))
-    except Exception:
-        pass  # SQLite (tests/local): fresh tables already have the columns
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Create tables (SQLite locally / Neon Postgres in production) + seed data.
-    # For bigger schema changes later, switch to Alembic migrations.
-    Base.metadata.create_all(bind=engine)
-    _migrate()
-    with SessionLocal() as db:
-        seed_all(db)
+    # On Vercel the tables are checked at the first database use instead, so the server itself always starts.
+    if not os.getenv("VERCEL"):
+        setup_db.ready()
     yield
 
 
@@ -73,6 +36,9 @@ async def server_errors_as_json(request: Request, call_next):
     without CORS headers and looks like a CORS problem."""
     try:
         return await call_next(request)
+    except (OperationalError, InterfaceError, PoolTimeout):
+        logging.getLogger("uvicorn.error").exception("Database not answering on %s %s", request.method, request.url.path)
+        return JSONResponse({"detail": "The database is not answering. Please try again in a moment."}, status_code=503)
     except Exception:
         logging.getLogger("uvicorn.error").exception("Unhandled error on %s %s", request.method, request.url.path)
         return JSONResponse({"detail": "Server error. Please try again."}, status_code=500)
@@ -84,6 +50,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    max_age=7200,
 )
 
 app.include_router(admin.router)
@@ -103,5 +70,22 @@ def root():
 
 
 @app.get("/api/health")
-def health():
-    return {"status": "ok"}
+def health(db: bool = False):
+    """?db=1 also measures the database, without showing any address or password."""
+    out = {"status": "ok", "region": os.getenv("VERCEL_REGION", "local")}
+    if db:
+        place = re.search(r"\.([a-z]+-[a-z]+-\d+)\.", database.engine.url.host or "")
+        out["database_region"] = place[1] if place else "unknown"
+        try:
+            start = time.perf_counter()
+            with database.engine.connect() as conn:
+                out["connect_ms"] = round((time.perf_counter() - start) * 1000)
+                start = time.perf_counter()
+                conn.execute(text("SELECT 1"))
+                out["query_ms"] = round((time.perf_counter() - start) * 1000)
+        except Exception as e:
+            reason = str(e).lower()
+            known = {"quota": "The database plan's limit is used up", "password": "The database password was refused", "timeout": "The database did not answer in time",
+                     "too many": "Too many connections", "resolve": "The database address was not found", "refused": "The database refused the connection"}
+            out |= {"status": "database problem", "reason": next((v for k, v in known.items() if k in reason), type(e).__name__)}
+    return out

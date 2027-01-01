@@ -1,4 +1,4 @@
-"""Idempotent seed data: shop products + offers from the frontend/saves,
+"""First data for a new database: example products, offer and pages,
 plus an optional admin user from ADMIN_EMAIL / ADMIN_PASSWORD env vars."""
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -112,26 +112,17 @@ Customs can charge duty and tax on the declared value. Write a realistic value f
 ]
 
 
-def seed_all(db: Session) -> None:
-    for data in PRODUCTS:
-        if not db.scalar(select(Product).where(Product.name == data["name"])):
-            db.add(Product(brand="Kanti Sweets", **data))
-    for data in OFFERS:
-        existing = db.scalar(select(Offer).where(Offer.code == data["code"]))
-        if existing is None:
-            db.add(Offer(**data))
-        elif not (existing.image_url or "").strip():
-            # Backfill default banner only when admin has not set an image.
-            existing.image_url = data.get("image_url", "")
+def seed_samples(db: Session) -> None:
+    """Example products, offer and pages for a new, empty database."""
+    db.add_all([Product(brand="Kanti Sweets", **d) for d in PRODUCTS] + [Offer(**d) for d in OFFERS] + [SeoPage(**d) for d in SEO_PAGES])
+
+
+def seed_admin(db: Session) -> None:
     # Admin only if both env vars are set — never hardcode a password.
-    if ADMIN_EMAIL and ADMIN_PASSWORD:
-        admin = db.scalar(select(User).where(User.email == ADMIN_EMAIL))
-        if admin is None:
-            db.add(User(name="Admin", email=ADMIN_EMAIL,
-                        password_hash=hash_password(ADMIN_PASSWORD), is_admin=True))
-        elif not admin.is_admin:
-            admin.is_admin = True
-    if not db.scalar(select(SeoPage.id).limit(1)):
-        for data in SEO_PAGES:
-            db.add(SeoPage(**data))
-    db.commit()
+    if not (ADMIN_EMAIL and ADMIN_PASSWORD):
+        return
+    admin = db.scalar(select(User).where(User.email == ADMIN_EMAIL))
+    if admin is None:
+        db.add(User(name="Admin", email=ADMIN_EMAIL, password_hash=hash_password(ADMIN_PASSWORD), is_admin=True))
+    elif not admin.is_admin:
+        admin.is_admin = True

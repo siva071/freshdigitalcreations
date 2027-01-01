@@ -1,6 +1,6 @@
 // Tiny API client for the FastAPI backend (backend/ folder).
 // Set VITE_API_URL in .env to your deployed backend URL in production.
-const API_URL = (import.meta.env.VITE_API_URL || 'https://flymycart-api.vercel.app').replace(/\/$/, '')
+import { API_URL } from './server.js'
 const TOKEN_KEY = 'fmc_token'
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
