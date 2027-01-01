@@ -3,15 +3,24 @@
 Run locally:  uvicorn app.main:app --reload --port 8000   (from backend/)
 API docs:     http://localhost:8000/docs
 """
+import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from .config import CORS_ORIGINS
 from .database import Base, SessionLocal, engine
 from .routers import admin, auth, bookings, misc, seo_pages, shopza
 from .seed import seed_all
+
+
+# Columns that started as short VARCHARs and are now TEXT
+TEXT_COLUMNS = {
+    "products": {"image"},
+    "seo_pages": {"seo_title", "meta_keywords", "canonical_url", "image_alt", "og_title", "twitter_title"},
+}
 
 
 def _migrate():
@@ -28,6 +37,13 @@ def _migrate():
         with engine.begin() as conn:
             for s in stmts:
                 conn.execute(text(s))
+            # Columns that were too short for real content. Only changed once.
+            short = conn.execute(text(
+                "SELECT table_name, column_name FROM information_schema.columns "
+                "WHERE table_schema = current_schema() AND data_type = 'character varying'")).all()
+            for table, column in short:
+                if column in TEXT_COLUMNS.get(table, ()):
+                    conn.execute(text(f"ALTER TABLE {table} ALTER COLUMN {column} TYPE TEXT"))
     except Exception:
         pass  # SQLite (tests/local): fresh tables already have the columns
 
@@ -44,6 +60,17 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="FlyMyCart Clone API", version="1.0.0", lifespan=lifespan)
+
+@app.middleware("http")
+async def server_errors_as_json(request: Request, call_next):
+    """Keep this above CORSMiddleware: otherwise a crash reaches the browser
+    without CORS headers and looks like a CORS problem."""
+    try:
+        return await call_next(request)
+    except Exception:
+        logging.getLogger("uvicorn.error").exception("Unhandled error on %s %s", request.method, request.url.path)
+        return JSONResponse({"detail": "Server error. Please try again."}, status_code=500)
+
 
 app.add_middleware(
     CORSMiddleware,
