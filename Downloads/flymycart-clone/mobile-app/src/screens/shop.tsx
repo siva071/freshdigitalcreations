@@ -21,21 +21,24 @@ export function Shop() {
   const { cart, setQty, cartCount, cartTotal, syncCart } = useStore()
   const { data, error, refreshing, reload } = useLoad<Product[]>('/api/shopza/products')
   const [q, setQ] = useState('')
+  const [cat, setCat] = useState('')
   const [copied, setCopied] = useState(false)
+  const cats = [...new Set((data ?? []).map(p => p.category || '').filter(Boolean))]
   useEffect(() => { if (data) syncCart(data) }, [data])
-  const shown = (data ?? []).filter(p => `${p.name} ${p.brand} ${p.tag}`.toLowerCase().includes(q.trim().toLowerCase()))
+  const shown = (data ?? []).filter(p => !cat || p.category === cat).filter(p => `${p.name} ${p.brand} ${p.tag} ${p.category ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()))
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Screen bottom flush refreshing={refreshing} onRefresh={reload}>
         <Image source={photo.taste} accessibilityLabel="Indian sweets and snacks" style={{ width: '100%', height: 210 }} />
         <View style={{ padding: 16, gap: 28 }}>
-          <View style={{ gap: 12 }}><T k="h1">A taste of India, packed for your door</T><Field label="Search the shop" value={q} onChangeText={setQ} placeholder="Kaju katli, laddu..." /></View>
+          <View style={{ gap: 12 }}><T k="h1">A taste of India, packed for your door</T><Field label="Search the shop" value={q} onChangeText={setQ} placeholder="Laddu, rice, saree..." />
+            {cats.length > 1 ? <Shelf>{['', ...cats].map(n => <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected: cat === n }} onPress={() => setCat(n)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 99, borderWidth: 1, borderColor: cat === n ? c.blue : c.line, backgroundColor: cat === n ? c.blue : c.card }}><T b color={cat === n ? c.onBlue : c.head}>{n || 'All'}</T></Pressable>)}</Shelf> : null}</View>
           {error && !data ? <><Note tone="error">{error}</Note><Btn title="Try again" onPress={reload} /></> : !data ? <Loading /> : !shown.length ? <Empty icon={Search} title="Not in the shop yet" text="Ask us to buy it in India for you." action="Ask us" onPress={() => contact(nav, 'Buy for me', `Hi ${brand.shopName}, please buy this for me: ${q}`)} /> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 14 }}>{shown.map(p => {
             const qty = cart.find(l => l.product.id === p.id)?.qty ?? 0
             const off = p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0
             return <Label key={p.id} style={{ width: '48%' }}><Thumb product={p} />{off ? <View style={{ position: 'absolute', top: 8, left: 8 }}><Chip label={`${off}% off`} bg={c.yellow} /></View> : null}
-              <View style={{ padding: 12, gap: 8, flex: 1, justifyContent: 'space-between' }}><View style={{ gap: 2 }}><T k="h3" numberOfLines={2}>{p.name}</T>{p.description ? <T k="small" numberOfLines={2}>{p.description}</T> : null}
+              <View style={{ padding: 12, gap: 8, flex: 1, justifyContent: 'space-between' }}><View style={{ gap: 2 }}><T k="h3" numberOfLines={2}>{p.name}</T>{p.unit || p.description ? <T k="small" numberOfLines={2}>{p.unit || p.description}</T> : null}{p.left ? <T k="small" b color={c.red}>Only {p.left} left</T> : null}
                 <Row style={{ gap: 6, flexWrap: 'wrap' }}><T k="h2">{rupees(p.price)}</T>{off ? <T k="small" style={{ textDecorationLine: 'line-through' }}>{rupees(p.mrp)}</T> : null}</Row></View>
                 {qty ? <Stepper name={p.name} value={qty} onChange={n => setQty(p, n)} /> : <Btn title="Add" icon={Plus} onPress={() => setQty(p, 1)} />}</View></Label>
           })}</View>

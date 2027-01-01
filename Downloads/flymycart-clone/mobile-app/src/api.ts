@@ -17,7 +17,7 @@ export type Booking = {
   chargeable_weight_kg: number; estimated_price: number; status: string; created_at: string; events: TrackEvent[]
 }
 export type Tracking = { awb: string; status: string; carrier: string; destination_country: string; events: TrackEvent[] }
-export type Product = { id: number; name: string; brand: string; tag: string; description: string; price: number; mrp: number; image: string; rating: string }
+export type Product = { id: number; name: string; brand: string; tag: string; description: string; price: number; mrp: number; image: string; rating: string; category?: string; unit?: string; left?: number | null }
 export type Order = { id: number; total: number; status: string; payment_status: string; delivery_country: string; created_at: string; items: { product_id: number; product_name: string; unit_price: number; quantity: number }[] }
 export type Offer = { id: number; code: string; title: string; description: string; discount_percent: number; valid_from: string; valid_to: string; image_url?: string }
 export type Guide = { id: number; title: string; slug: string; category: string; content_type: string; meta_description: string; featured_image_url: string; url: string; content?: string }
