@@ -203,3 +203,20 @@ def test_index_key_file_matches():
     from pathlib import Path
     from app.indexnow import KEY
     assert (Path(__file__).parents[2] / "public" / f"{KEY}.txt").read_text() == KEY
+
+
+def test_long_keywords_and_titles_are_saved(client):
+    token = client.post("/api/admin/login", json={"password": "admin-pass-123"}).json()["access_token"]
+    h = {"Authorization": f"Bearer {token}"}
+    body = {"title": "Long keywords page", "meta_keywords": "courier bangalore, " * 100,
+            "og_title": "x" * 400, "twitter_title": "y" * 400, "seo_title": "z" * 400, "image_alt": "a" * 400}
+    r = client.post("/api/admin/seo-pages", headers=h, json=body)
+    assert r.status_code == 201, r.text
+    assert r.json()["meta_keywords"] == body["meta_keywords"]
+    assert client.delete(f"/api/admin/seo-pages/{r.json()['id']}", headers=h).status_code == 200
+
+
+def test_blank_title_has_a_clear_message(client):
+    token = client.post("/api/admin/login", json={"password": "admin-pass-123"}).json()["access_token"]
+    r = client.post("/api/admin/seo-pages", headers={"Authorization": f"Bearer {token}"}, json={"title": "   "})
+    assert r.status_code == 400 and "title" in r.json()["detail"].lower()

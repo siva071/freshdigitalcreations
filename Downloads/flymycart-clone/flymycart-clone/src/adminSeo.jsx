@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { shrinkImage } from './lib/image.js'
 import { SEO_CATEGORIES, renderContentHtml } from './seoPublic.jsx'
 
 const inputCls = 'border border-slate-300 rounded-lg px-3 py-2 w-full text-sm bg-white text-slate-900'
@@ -390,9 +391,13 @@ export function SeoPagesAdmin({ adminApi }) {
     if ((form.json_ld || '').trim()) {
       try { JSON.parse(form.json_ld) } catch { alert('JSON-LD is not valid JSON. Fix it or clear the field.'); setTab('ai'); return }
     }
+    // The title box is only on the first tab, so check it here whichever tab is open.
+    const heading = ((form.content || '').match(/^#{1,3}\s+(.+)$/m) || (form.content || '').match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || ''
+    const title = (form.title || form.seo_title || heading.replace(/<[^>]+>/g, '')).trim().slice(0, 255)
+    if (!title) { setTab('content'); alert('Add a page title, then save again.'); return }
     try {
       const saved = await adminApi(editId ? `/api/admin/seo-pages/${editId}` : '/api/admin/seo-pages',
-        { method: editId ? 'PUT' : 'POST', body: { ...form, priority: Number(form.priority) } })
+        { method: editId ? 'PUT' : 'POST', body: { ...form, title, priority: Math.min(1, Math.max(0, Number(form.priority) || 0)) } })
       setForm({ ...emptyPage, ...saved }); setEditId(saved.id)
       setMsg(`Saved. Page URL: ${saved.url}${saved.status === 'draft' ? ' (draft, not public yet)' : ''}${searchNotice(saved)}`)
       load()
@@ -448,10 +453,7 @@ export function SeoPagesAdmin({ adminApi }) {
     const file = e.target.files?.[0]
     if (!file) return
     if (!file.type.startsWith('image/')) { alert('Please choose an image file.'); return }
-    if (file.size > 1.5 * 1024 * 1024) { alert('Image is too large. Please choose an image under 1.5 MB.'); return }
-    const reader = new FileReader()
-    reader.onload = () => set('featured_image_url', reader.result)
-    reader.readAsDataURL(file)
+    shrinkImage(file, 1000).then(src => set('featured_image_url', src)).catch(ex => alert(ex.message))
   }
 
   if (form) {
@@ -544,7 +546,7 @@ export function SeoPagesAdmin({ adminApi }) {
             <div className="grid sm:grid-cols-[1fr_auto] gap-4 items-start">
               <div className="space-y-3">
                 {field('Featured image URL', 'featured_image_url', { placeholder: 'Paste image link, or upload below', value: form.featured_image_url?.startsWith('data:') ? '' : (form.featured_image_url || '') })}
-                <div><label className={labelCls}>Upload featured image (max 1.5 MB)</label>
+                <div><label className={labelCls}>Upload featured image </label>
                   <input className={inputCls} type="file" accept="image/*" onChange={onImageFile} /></div>
                 {form.featured_image_url && <button type="button" className={ghostCls} onClick={() => set('featured_image_url', '')}>Remove image</button>}
               </div>

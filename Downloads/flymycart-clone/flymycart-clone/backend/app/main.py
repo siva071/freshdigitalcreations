@@ -16,12 +16,18 @@ from .routers import admin, auth, bookings, misc, seo_pages, shopza
 from .seed import seed_all
 
 
+# Columns that started as short VARCHARs and are now TEXT
+TEXT_COLUMNS = {
+    "products": {"image"},
+    "seo_pages": {"seo_title", "meta_keywords", "canonical_url", "image_alt", "og_title", "twitter_title"},
+}
+
+
 def _migrate():
     """Add columns introduced after first deploy (create_all won't alter tables)."""
     from sqlalchemy import text
     stmts = [
         "ALTER TABLE products ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0",
-        "ALTER TABLE products ALTER COLUMN image TYPE TEXT",  # uploaded pictures are longer than 255
         "ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS handled BOOLEAN DEFAULT FALSE",
         "ALTER TABLE offers ADD COLUMN IF NOT EXISTS image_url TEXT DEFAULT ''",
         "ALTER TABLE seo_pages ADD COLUMN IF NOT EXISTS custom_css TEXT DEFAULT ''",
@@ -31,6 +37,13 @@ def _migrate():
         with engine.begin() as conn:
             for s in stmts:
                 conn.execute(text(s))
+            # Columns that were too short for real content. Only changed once.
+            short = conn.execute(text(
+                "SELECT table_name, column_name FROM information_schema.columns "
+                "WHERE table_schema = current_schema() AND data_type = 'character varying'")).all()
+            for table, column in short:
+                if column in TEXT_COLUMNS.get(table, ()):
+                    conn.execute(text(f"ALTER TABLE {table} ALTER COLUMN {column} TYPE TEXT"))
     except Exception:
         pass  # SQLite (tests/local): fresh tables already have the columns
 

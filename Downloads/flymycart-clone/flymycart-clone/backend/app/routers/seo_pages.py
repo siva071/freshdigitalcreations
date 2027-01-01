@@ -65,19 +65,19 @@ class SeoPageIn(BaseModel):
     category: str = "Services"
     content_type: str = "markdown"
     content: str = Field(default="", max_length=2_000_000)
-    seo_title: str = Field(default="", max_length=255)
+    seo_title: str = Field(default="", max_length=1000)
     meta_description: str = ""
-    meta_keywords: str = Field(default="", max_length=500)
-    canonical_url: str = Field(default="", max_length=500)
-    robots: str = "index, follow"
+    meta_keywords: str = Field(default="", max_length=10_000)
+    canonical_url: str = Field(default="", max_length=2000)
+    robots: str = Field(default="index, follow", max_length=60)
     priority: float = Field(default=0.8, ge=0, le=1)
     change_frequency: str = "weekly"
     featured_image_url: str = Field(default="", max_length=3_000_000)
-    image_alt: str = ""
-    og_title: str = ""
+    image_alt: str = Field(default="", max_length=1000)
+    og_title: str = Field(default="", max_length=1000)
     og_description: str = ""
     og_image: str = Field(default="", max_length=3_000_000)
-    twitter_title: str = ""
+    twitter_title: str = Field(default="", max_length=1000)
     twitter_description: str = ""
     twitter_image: str = Field(default="", max_length=3_000_000)
     ai_summary: str = ""
@@ -91,6 +91,8 @@ class SeoPageIn(BaseModel):
 def clean(body: SeoPageIn) -> dict:
     data = body.model_dump()
     data["title"] = data["title"].strip()
+    if not data["title"]:
+        raise HTTPException(400, "Add a page title.")
     data["slug"] = slugify(data["slug"] or data["title"])
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", data["slug"]):
         raise HTTPException(400, "Slug can use small letters, numbers and hyphens only.")

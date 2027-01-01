@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { SeoPagesAdmin } from './adminSeo.jsx'
+import { shrinkImage } from './lib/image.js'
 
 const API_URL = (import.meta.env.VITE_API_URL || 'https://flymycart-api.vercel.app').replace(/\/$/, '')
 const KEY = 'fmc_admin_token'
@@ -20,22 +21,6 @@ async function adminApi(path, { method = 'GET', body } = {}) {
     throw e
   }
   return data
-}
-
-// Shrinks a photo before saving. Pictures are stored in the database and sent with every
-// product list, and Vercel refuses replies over 4.5 MB, so full-size photos would break the page.
-async function shrinkImage(file, max = 700) {
-  const url = URL.createObjectURL(file)
-  try {
-    const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('This image could not be read. Use a JPG, PNG or WebP file.')); i.src = url })
-    const k = Math.min(1, max / Math.max(img.width, img.height))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.max(1, Math.round(img.width * k)); canvas.height = Math.max(1, Math.round(img.height * k))
-    const ctx = canvas.getContext('2d')
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height)
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-    return canvas.toDataURL('image/jpeg', 0.75)
-  } finally { URL.revokeObjectURL(url) }
 }
 
 const BOOKING_STATUSES = ['booked', 'pickup_scheduled', 'picked_up', 'in_transit', 'out_for_delivery', 'delivered']
