@@ -1,0 +1,79 @@
+import React, { useEffect, useState } from 'react'
+import { Check as Tick, CheckCircle2, Clock, Gift, KeyRound, Package, Pencil, Plus, ShoppingBag, Store, Trash2, User, Users as UsersIcon, X, Eye, EyeOff, IndianRupee, Tag, MessageCircle } from 'lucide-react'
+import { adminApi, Banner, Button, Check, dateOf, DateCell, Field, Filter, IconButton, input, matches, Modal, PageTitle, Panel, Pill, rupees, SearchBox, setToken, State, Stats, Table, Td, title, useAct, useLoad, usePanel } from './ui.jsx'
+import { ImageField } from './money.jsx'
+
+export function Dashboard({ go }) {
+  const { data: d, err, reload } = useLoad('/api/admin/stats', true)
+  if (!d) return <State err={err} reload={reload} />
+  const cards = [['Bookings', d.bookings, `${d.bookings_pending} pending`, 'bookings', Package], ['Quote and care messages', d.enquiries, `${d.enquiries_unhandled} waiting for a reply`, 'quotes', MessageCircle], ['Shopza orders', d.orders, `${rupees(d.revenue_orders_total)} in total`, 'shopza', ShoppingBag], ['Products', d.products, `${d.products_active} on sale`, 'shopza', Gift], ['Offers', d.offers, `${d.offers_active} shown`, 'offers', Tag], ['Users', d.users, 'Website and app accounts', 'users', UsersIcon], ['Vendors', d.vendor_applications, `${d.vendor_pending} to review`, 'vendors', Store], ['SEO pages', d.seo_pages, `${d.seo_pages_published} published`, 'seo', Eye]]
+  return <><Banner title="Dashboard" sub="Your website and app at a glance" /><div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">{cards.map(([t, n, s, tab, Icon]) => <button key={t} type="button" onClick={() => go(tab)} className="flex items-start justify-between rounded-2xl bg-white p-6 text-left shadow-md hover:ring-2 hover:ring-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"><span><span className="block text-slate-600">{t}</span><span className="block text-3xl font-bold text-slate-900">{n}</span><span className="text-blue-700">{s}</span></span><Icon size={30} className="text-blue-600" /></button>)}</div></>
+}
+
+const NEW_PRODUCT = { name: '', brand: 'Kanti Sweets', tag: '', description: '', price: '', mrp: 0, image: '', rating: '', is_active: true, stock: 0 }
+const ORDER = ['placed', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled']
+export function Shopza() {
+  const { query, toast } = usePanel()
+  const p = useLoad('/api/admin/products'), o = useLoad('/api/admin/orders', true)
+  const [tab, setTab] = useState('products')
+  const [q, setQ] = useState(query)
+  const [form, setForm] = useState(null)
+  const [act, busy] = useAct(() => Promise.all([p.reload(), o.reload()]))
+  useEffect(() => setQ(query), [query])
+  if (!p.data || !o.data) return <State err={p.err || o.err} reload={() => { p.reload(); o.reload() }} />
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
+  const save = async e => { e.preventDefault(); if (await act(() => adminApi(`/api/admin/products${form.id ? `/${form.id}` : ''}`, { method: form.id ? 'PUT' : 'POST', body: { ...form, price: Number(form.price), mrp: Number(form.mrp), stock: Number(form.stock) } }), 'Product saved')) setForm(null) }
+  const tabCls = on => `border-b-2 px-2 pb-4 text-lg ${on ? 'border-blue-600 font-medium text-blue-700' : 'border-transparent text-slate-600'}`
+  const patch = (x, body) => act(() => adminApi(`/api/admin/orders/${x.id}`, { method: 'PATCH', body }), `Order #${x.id} updated`)
+  return <>
+    <Banner title="Shopza Store" sub="Manage products and customer orders" number={p.data.length} label="Total Products"><Button tone="white" icon={Plus} onClick={() => setForm(NEW_PRODUCT)}>Add Product</Button></Banner>
+    <Stats items={[['On Sale', p.data.filter(x => x.is_active).length, 'text-green-600', Gift], ['Orders', o.data.length, 'text-blue-600', ShoppingBag], ['New Orders', o.data.filter(x => x.status === 'placed').length, 'text-amber-600', Clock], ['Order Value', rupees(o.data.filter(x => x.status !== 'cancelled').reduce((s, x) => s + x.total, 0)), 'text-purple-600', IndianRupee]]} />
+    <Panel className="space-y-6"><div role="tablist" className="flex gap-8 border-b border-slate-200"><button role="tab" aria-selected={tab === 'products'} className={tabCls(tab === 'products')} onClick={() => setTab('products')}>Products</button><button role="tab" aria-selected={tab === 'orders'} className={tabCls(tab === 'orders')} onClick={() => setTab('orders')}>Orders</button></div><SearchBox value={q} onChange={setQ} placeholder={tab === 'products' ? 'Search products by name, brand, or tag...' : 'Search orders by number, name, or email...'} /></Panel>
+    {tab === 'products' ? <Table head={['Product', 'Price', 'Stock', 'Status', 'Actions']} rows={p.data.filter(x => matches(q, x.name, x.brand, x.tag))} empty="No products match." render={x => <tr key={x.id} className="hover:bg-slate-50"><Td><div className="flex items-center gap-4"><span className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100 text-slate-400"><Gift size={22} />{x.image && <img src={x.image} alt="" onError={e => { e.currentTarget.style.display = 'none' }} className="absolute inset-0 h-full w-full object-cover" />}</span><div><div className="text-lg text-slate-900">{x.name}</div><div className="text-slate-500">{[x.brand, x.tag].filter(Boolean).join(', ')}</div></div></div></Td><Td><b className="text-slate-900">{rupees(x.price)}</b> {x.mrp > x.price && <s className="text-slate-500">{rupees(x.mrp)}</s>}</Td><Td>{x.stock}</Td><Td><Pill tone={x.is_active ? 'green' : 'slate'}>{x.is_active ? 'On sale' : 'Hidden'}</Pill></Td><Td><div className="flex"><IconButton icon={Pencil} tone="text-amber-600" label={`Edit ${x.name}`} onClick={() => setForm(x)} /><IconButton icon={Trash2} tone="text-red-600" label={`Delete ${x.name}`} onClick={() => confirm(`Delete ${x.name}?`) && act(() => adminApi(`/api/admin/products/${x.id}`, { method: 'DELETE' }), 'Product deleted')} /></div></Td></tr>} />
+      : <Table head={['Order', 'Items', 'Total', 'Status', 'Payment', 'Date', 'Actions']} rows={o.data.filter(x => matches(q, `#${x.id}`, x.user_name, x.user_email))} empty="No orders match." render={x => <tr key={x.id}><Td className="max-w-sm"><div className="text-lg text-slate-900">#{x.id} {x.user_name}</div><div className="break-all text-slate-500">{x.user_email}</div><div>{x.delivery_country}</div>{x.note && <div className="text-sm">{x.note}</div>}</Td><Td>{x.items.map((i, n) => <div key={n}>{i.product_name} × {i.quantity}</div>)}</Td><Td className="font-semibold text-slate-900">{rupees(x.total)}</Td><Td><select aria-label={`Status of order ${x.id}`} disabled={busy} className={input} value={x.status} onChange={e => patch(x, { status: e.target.value })}>{ORDER.map(s => <option key={s} value={s}>{title(s)}</option>)}</select></Td><Td><select aria-label={`Payment of order ${x.id}`} disabled={busy} className={input} value={x.payment_status} onChange={e => patch(x, { payment_status: e.target.value })}>{['pending', 'paid', 'failed', 'refunded'].map(s => <option key={s} value={s}>{title(s)}</option>)}</select></Td><DateCell value={x.created_at} /><Td><IconButton icon={Trash2} tone="text-red-600" label={`Delete order ${x.id}`} onClick={() => confirm(`Delete order #${x.id}? This cannot be undone.`) && act(() => adminApi(`/api/admin/orders/${x.id}`, { method: 'DELETE' }), 'Order deleted')} /></Td></tr>} />}
+    {form && <Modal wide title={form.id ? 'Edit product' : 'Add product'} onClose={() => setForm(null)}><form onSubmit={save} className="grid gap-5 sm:grid-cols-2"><Field label="Name" required maxLength={160} value={form.name} onChange={e => set('name', e.target.value)} /><Field label="Brand" maxLength={80} value={form.brand} onChange={e => set('brand', e.target.value)} /><Field label="Price (₹)" type="number" min="0" required value={form.price} onChange={e => set('price', e.target.value)} /><Field label="MRP (₹)" type="number" min="0" value={form.mrp} onChange={e => set('mrp', e.target.value)} /><Field label="Stock" type="number" min="0" value={form.stock} onChange={e => set('stock', e.target.value)} /><Field label="Tag" maxLength={60} value={form.tag} onChange={e => set('tag', e.target.value)} /><Field wide label="Description" value={form.description} onChange={e => set('description', e.target.value)} /><Field label="Rating" maxLength={30} value={form.rating} onChange={e => set('rating', e.target.value)} /><div className="self-center"><Check label="On sale" checked={form.is_active} onChange={v => set('is_active', v)} /></div><ImageField value={form.image} onChange={v => set('image', v)} toast={toast} /><div className="flex gap-3 sm:col-span-2"><Button type="submit" busy={busy}>Save product</Button><Button tone="plain" onClick={() => setForm(null)}>Cancel</Button></div></form></Modal>}
+  </>
+}
+
+export function Users() {
+  const { query } = usePanel()
+  const { data, err, reload } = useLoad('/api/admin/users')
+  const [q, setQ] = useState(query)
+  const [act] = useAct(reload)
+  useEffect(() => setQ(query), [query])
+  if (!data) return <State err={err} reload={reload} />
+  return <><Banner title="Users" sub="Customers from the website and the app" number={data.length} label="Total Users" /><Panel className="flex"><SearchBox value={q} onChange={setQ} placeholder="Search by name, email, or phone..." /></Panel>
+    <Table head={['User', 'Phone', 'Bookings', 'Orders', 'Joined', 'Actions']} rows={data.filter(u => matches(q, u.name, u.email, u.phone))} empty="No users match." render={u => <tr key={u.id}><Td><div className="text-lg text-slate-900">{u.name}</div><div className="break-all text-slate-500">{u.email}</div>{u.is_admin && <Pill tone="blue">Admin</Pill>}</Td><Td>{u.phone}</Td><Td>{u.bookings}</Td><Td>{u.orders}</Td><DateCell value={u.created_at} /><Td><IconButton icon={Trash2} tone="text-red-600" label={`Delete ${u.name}`} onClick={() => confirm(`Delete ${u.email}? This cannot be undone.`) && act(() => adminApi(`/api/admin/users/${u.id}`, { method: 'DELETE' }), 'User deleted')} /></Td></tr>} /></>
+}
+
+export function Vendors() {
+  const { query } = usePanel()
+  const { data, err, reload } = useLoad('/api/admin/vendor-applications', true)
+  const [q, setQ] = useState(query)
+  const [status, setStatus] = useState('')
+  const [act, busy] = useAct(reload)
+  useEffect(() => setQ(query), [query])
+  if (!data) return <State err={err} reload={reload} />
+  const n = s => data.filter(v => v.status === s).length
+  const mark = (v, s) => act(() => adminApi(`/api/admin/vendor-applications/${v.id}`, { method: 'PATCH', body: { status: s } }), `${v.business_name}: ${s}`)
+  return <><Banner title="Vendors" sub="Review sellers who want to join Shopza" number={data.length} label="Total Applications" /><Stats items={[['Pending', n('pending'), 'text-amber-600', Clock], ['Approved', n('approved'), 'text-green-600', CheckCircle2], ['Rejected', n('rejected'), 'text-red-600', X], ['Total', data.length, 'text-blue-600', Store]]} />
+    <Panel className="flex flex-col gap-4 sm:flex-row"><SearchBox value={q} onChange={setQ} placeholder="Search by business, contact, or city..." /><Filter label="Status" value={status} onChange={setStatus} options={[['', 'All Status'], ['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected']]} /></Panel>
+    <Table head={['Business', 'Contact', 'Message', 'Status', 'Date', 'Actions']} rows={data.filter(v => (!status || v.status === status) && matches(q, v.business_name, v.contact_name, v.city, v.email))} empty="No vendor applications match." render={v => <tr key={v.id}><Td><div className="text-lg text-slate-900">{v.business_name}</div><div>{v.city}</div></Td><Td><div>{v.contact_name}</div><div className="break-all text-slate-500">{v.email}</div><div className="text-slate-500">{v.phone}</div></Td><Td className="max-w-sm">{v.message}</Td><Td><Pill tone={{ pending: 'amber', approved: 'green', rejected: 'red' }[v.status]}>{title(v.status)}</Pill></Td><DateCell value={v.created_at} /><Td><div className="flex gap-1">{v.status !== 'approved' && <Button small tone="softGreen" icon={Tick} busy={busy} onClick={() => mark(v, 'approved')}>Approve</Button>}{v.status !== 'rejected' && <Button small tone="softRed" icon={X} busy={busy} onClick={() => mark(v, 'rejected')}>Reject</Button>}<IconButton icon={Trash2} tone="text-red-600" label={`Delete ${v.business_name}`} onClick={() => confirm('Delete this application?') && act(() => adminApi(`/api/admin/vendor-applications/${v.id}`, { method: 'DELETE' }), 'Application deleted')} /></div></Td></tr>} /></>
+}
+
+function Password({ label, value, onChange, auto }) {
+  const [show, setShow] = useState(false)
+  return <Field label={label}><div className="relative"><input className={`${input} pr-12`} type={show ? 'text' : 'password'} autoComplete={auto} required value={value} onChange={e => onChange(e.target.value)} /><button type="button" aria-label={`${show ? 'Hide' : 'Show'} ${label.toLowerCase()}`} onClick={() => setShow(!show)} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-500">{show ? <EyeOff size={20} /> : <Eye size={20} />}</button></div></Field>
+}
+export function Settings({ email }) {
+  const [f, setF] = useState({ a: '', b: '', c: '', out: true })
+  const [help, setHelp] = useState(false)
+  const [act, busy] = useAct()
+  const rules = [['At least 8 characters', f.b.length >= 8], ['Contains a letter', /\p{L}/u.test(f.b)], ['Contains a number', /\d/.test(f.b)], ['Both passwords match', Boolean(f.b) && f.b === f.c]]
+  const save = async e => { e.preventDefault(); if (await act(async () => { const r = await adminApi('/api/admin/password', { method: 'POST', body: { current_password: f.a, new_password: f.b, sign_out_others: f.out } }); setToken(r.access_token) }, 'Password changed')) setF({ a: '', b: '', c: '', out: true }) }
+  return <div className="max-w-4xl space-y-7"><PageTitle title="Settings" sub="Your admin account and security" /><Panel className="flex items-center gap-5"><span className="grid h-12 w-12 place-items-center rounded-lg bg-blue-600 text-white"><User size={24} /></span><div><div className="text-slate-600">Signed in as</div><div className="text-lg font-medium text-slate-900">{email || 'Admin'}</div></div></Panel>
+    <Panel><div className="-mx-5 mb-6 flex items-center gap-4 border-b border-slate-200 px-5 pb-5 sm:-mx-7 sm:px-7"><KeyRound className="text-blue-600" /><div><h2 className="text-xl font-semibold text-slate-900">Change password</h2><p className="text-slate-500">Use a password you don't use on any other site.</p></div></div>
+      <form onSubmit={save} className="space-y-6"><div><Password label="Current password" auto="current-password" value={f.a} onChange={a => setF({ ...f, a })} /><button type="button" className="mt-2 text-blue-700 hover:underline" aria-expanded={help} onClick={() => setHelp(!help)}>Forgot your current password?</button>{help && <p className="mt-2 rounded-lg bg-blue-50 p-4 text-slate-800">In Vercel, open the flymycart-api project, then Settings, then Environment Variables. Set ADMIN_PASSWORD to a new password and add ADMIN_PASSWORD_RESET with the value 1. Redeploy, and sign in with the new password.</p>}</div>
+        <div className="grid gap-5 sm:grid-cols-2"><Password label="New password" auto="new-password" value={f.b} onChange={b => setF({ ...f, b })} /><Password label="Confirm new password" auto="new-password" value={f.c} onChange={c => setF({ ...f, c })} /></div>
+        <ul className="grid gap-2 sm:grid-cols-2">{rules.map(([t, ok]) => <li key={t} className={`flex items-center gap-2 ${ok ? 'text-green-700' : 'text-slate-600'}`}>{ok ? <Tick size={18} /> : <X size={18} />}{t}</li>)}</ul><Check label="Sign out of all other devices" checked={f.out} onChange={out => setF({ ...f, out })} /><Button type="submit" busy={busy} disabled={busy || !f.a || rules.some(r => !r[1])}>Change password</Button></form></Panel></div>
+}

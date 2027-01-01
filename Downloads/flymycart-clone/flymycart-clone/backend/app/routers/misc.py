@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import require_admin
-from ..models import Enquiry, Offer, User, VendorApplication
+from ..coupons import coupon_discount
+from ..models import Coupon, Enquiry, Offer, User, VendorApplication
 from ..schemas import (
     EnquiryIn, MessageOut, OfferOut, OfferValidateIn, OfferValidateOut,
     VendorApplicationOut, VendorApplyIn,
@@ -26,6 +27,12 @@ def validate_offer(body: OfferValidateIn, db: Session = Depends(get_db)):
     code = body.code.strip().upper()
     offer = db.scalar(select(Offer).where(Offer.code == code, Offer.is_active))
     if offer is None:
+        coupon = db.scalar(select(Coupon).where(Coupon.code == code))
+        if coupon is not None:
+            discount, problem = coupon_discount(coupon, body.amount)
+            return OfferValidateOut(valid=not problem, code=code, discount_amount=discount, final_amount=body.amount - discount,
+                                    discount_percent=coupon.discount_value if coupon.discount_type == "percent" and not problem else 0,
+                                    message=problem or f"₹{discount} off applied.")
         return OfferValidateOut(valid=False, code=code, message="This offer code is not valid.")
     today = date.today().isoformat()
     if (offer.valid_from and today < offer.valid_from) or (offer.valid_to and today > offer.valid_to):

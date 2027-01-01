@@ -33,3 +33,5 @@ SITE_URL = os.getenv("SITE_URL", "https://flymycart-clone.vercel.app").rstrip("/
 PORT = int(os.getenv("PORT", "8000"))
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "").strip().lower()
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
+# Set to 1 to sign in with ADMIN_PASSWORD again if the password changed in the panel is lost
+ADMIN_PASSWORD_RESET = os.getenv("ADMIN_PASSWORD_RESET", "") == "1"

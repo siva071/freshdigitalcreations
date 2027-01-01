@@ -77,6 +77,7 @@ class QuoteIn(BaseModel):
     pickup_pincode: str = ""
     delivery_pincode: str = ""
     category: str = ""
+    phone: str = ""  # lets the team follow up on the quote
     weight_kg: float = Field(gt=0)
     length_cm: float | None = Field(default=None, ge=0)
     width_cm: float | None = Field(default=None, ge=0)

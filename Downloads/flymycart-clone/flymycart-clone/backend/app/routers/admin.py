@@ -5,26 +5,41 @@ ADMIN_PASSWORD env var. Returns a 12-hour admin JWT. Every other /api/admin/*
 endpoint requires that token (Authorization: Bearer <token>).
 """
 import hmac
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..config import ADMIN_PASSWORD
+from ..config import ADMIN_PASSWORD, ADMIN_PASSWORD_RESET
 from ..database import get_db
 from ..models import (
-    BOOKING_STATUSES, Booking, Enquiry, Offer, Product, ShopzaOrder,
-    SeoPage, TrackingEvent, User, VendorApplication,
+    BOOKING_SIDE_STATUSES, BOOKING_STATUSES, Booking, Coupon, Enquiry, Offer, Product, ShopzaOrder,
+    Payment, SeoPage, Setting, ShopzaOrderItem, TrackingEvent, User, VendorApplication, WalletTransaction,
 )
-from ..security import create_admin_token, is_admin_token
+from ..coupons import coupon_discount
+from ..security import create_admin_token, is_admin_token, verify_password
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 
-def require_admin_token(authorization: str | None = Header(default=None)):
+def token_version(db: Session) -> int:
+    """Goes up when the admin signs out all devices, which cancels older tokens."""
+    row = db.get(Setting, "admin_token_version")
+    return int(row.value) if row else 0
+
+
+def admin_password_ok(db: Session, password: str) -> bool:
+    row = None if ADMIN_PASSWORD_RESET else db.get(Setting, "admin_password_hash")
+    if row:
+        return verify_password(password, row.value)
+    return bool(ADMIN_PASSWORD) and hmac.compare_digest(password.encode(), ADMIN_PASSWORD.encode())
+
+
+def require_admin_token(authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
     token = authorization[7:] if authorization and authorization.startswith("Bearer ") else None
-    if not is_admin_token(token):
+    if not token or not is_admin_token(token, token_version(db)):
         raise HTTPException(status_code=401, detail="Admin login required.")
     return True
 
@@ -34,12 +49,12 @@ class AdminLoginIn(BaseModel):
 
 
 @router.post("/login")
-def admin_login(body: AdminLoginIn):
+def admin_login(body: AdminLoginIn, db: Session = Depends(get_db)):
     if not ADMIN_PASSWORD:
         raise HTTPException(status_code=503, detail="Admin password is not configured on the server (ADMIN_PASSWORD).")
-    if not hmac.compare_digest(body.password, ADMIN_PASSWORD):
+    if not admin_password_ok(db, body.password):
         raise HTTPException(status_code=401, detail="Wrong admin password.")
-    return {"access_token": create_admin_token(), "token_type": "bearer"}
+    return {"access_token": create_admin_token(token_version(db)), "token_type": "bearer"}
 
 
 # ---------- helpers ----------
@@ -58,6 +73,8 @@ def booking_out(b: Booking):
         "estimated_price": b.estimated_price, "phone": b.phone,
         "pickup_address": b.pickup_address, "receiver_name": b.receiver_name,
         "receiver_address": b.receiver_address, "status": b.status,
+        "insurance": b.insurance, "payment_status": b.payment_status, "payment_method": b.payment_method,
+        "coupon_code": b.coupon_code, "discount": b.discount,
         "created_at": _dt(b.created_at),
         "events": [{"id": e.id, "status": e.status, "description": e.description,
                     "location": e.location, "created_at": _dt(e.created_at)} for e in b.events],
@@ -94,8 +111,8 @@ def stats(db: Session = Depends(get_db)):
     def count(model, *where):
         return db.scalar(select(func.count()).select_from(model).where(*where)) or 0
     return {
-        "users": count(User), "bookings": count(Booking),
-        "bookings_active": count(Booking, Booking.status != "delivered"),
+        "users": count(User), "bookings": count(Booking), "bookings_pending": count(Booking, Booking.status == "booked"),
+        "bookings_active": count(Booking, Booking.status.not_in(["delivered", "cancelled"])),
         "products": count(Product), "products_active": count(Product, Product.is_active),
         "orders": count(ShopzaOrder), "offers": count(Offer), "offers_active": count(Offer, Offer.is_active),
         "enquiries": count(Enquiry), "enquiries_unhandled": count(Enquiry, Enquiry.handled.is_(False)),
@@ -103,7 +120,7 @@ def stats(db: Session = Depends(get_db)):
         "vendor_pending": count(VendorApplication, VendorApplication.status == "pending"),
         "revenue_orders_total": db.scalar(select(func.coalesce(func.sum(ShopzaOrder.total), 0))) or 0,
         "seo_pages": count(SeoPage), "seo_pages_published": count(SeoPage, SeoPage.status == "published"),
-        "booking_statuses": BOOKING_STATUSES,
+        "booking_statuses": BOOKING_STATUSES + BOOKING_SIDE_STATUSES,
     }
 
 
@@ -116,9 +133,14 @@ def list_bookings(db: Session = Depends(get_db)):
 class BookingUpdateIn(BaseModel):
     status: str | None = None
     carrier: str | None = None
-    estimated_price: int | None = None
-    location: str = ""
-    description: str = ""
+    estimated_price: int | None = Field(default=None, ge=0, le=100_000_000)
+    insurance: bool | None = None
+    payment_status: Literal["unpaid", "paid", "refunded"] | None = None
+    payment_method: Literal["cod", "cash", "upi", "card", "bank", "razorpay"] | None = None
+    payment_reference: str = Field(default="", max_length=80)
+    coupon_code: str | None = Field(default=None, max_length=40)
+    location: str = Field(default="", max_length=120)
+    description: str = Field(default="", max_length=255)
 
 
 @router.patch("/bookings/{booking_id}", dependencies=[Depends(require_admin_token)])
@@ -128,11 +150,51 @@ def update_booking(booking_id: int, body: BookingUpdateIn, db: Session = Depends
         raise HTTPException(404, "Booking not found.")
     if body.carrier is not None:
         b.carrier = body.carrier
-    if body.estimated_price is not None:
+    changes_price = (body.estimated_price is not None and body.estimated_price != b.estimated_price) or (
+        body.coupon_code is not None and body.coupon_code.strip().upper() != b.coupon_code)
+    if changes_price and b.payment_status != "unpaid":
+        raise HTTPException(409, "This booking is already paid, so the price and coupon cannot change.")
+    if body.insurance is not None:
+        b.insurance = body.insurance
+    if body.payment_method is not None:
+        b.payment_method = body.payment_method
+    if body.estimated_price is not None and body.estimated_price != b.estimated_price:
         b.estimated_price = body.estimated_price
+    code = (body.coupon_code or "").strip().upper()
+    if body.coupon_code is not None and code != b.coupon_code:
+        if b.coupon_code:  # take the old coupon off first
+            old = db.scalar(select(Coupon).where(Coupon.code == b.coupon_code))
+            if old and old.used_count:
+                old.used_count -= 1
+            b.estimated_price += b.discount
+            b.coupon_code, b.discount = "", 0
+        if code:
+            coupon = db.scalar(select(Coupon).where(Coupon.code == code).with_for_update())
+            if coupon is None:
+                raise HTTPException(404, f"Coupon {code} was not found.")
+            off, problem = coupon_discount(coupon, b.estimated_price)
+            if problem:
+                raise HTTPException(409, problem)
+            coupon.used_count += 1
+            b.coupon_code, b.discount = code, off
+            b.estimated_price -= off
+    if body.payment_status is not None and body.payment_status != b.payment_status:
+        if body.payment_status == "refunded" and b.payment_status != "paid":
+            raise HTTPException(409, "Only a paid booking can be refunded.")
+        if body.payment_status == "unpaid":  # correcting a mistake: remove the record it created
+            last = db.scalar(select(Payment).where(Payment.awb == b.awb).order_by(Payment.id.desc()).limit(1))
+            if b.payment_status == "refunded":
+                raise HTTPException(409, "This booking is already refunded.")
+            if last:
+                db.delete(last)
+        else:
+            db.add(Payment(awb=b.awb, type="refund" if body.payment_status == "refunded" else "payment",
+                           amount=b.estimated_price, method=b.payment_method, reference=body.payment_reference,
+                           status="refunded" if body.payment_status == "refunded" else "captured"))
+        b.payment_status = body.payment_status
     if body.status is not None and body.status != b.status:
-        if body.status not in BOOKING_STATUSES:
-            raise HTTPException(422, f"Status must be one of {BOOKING_STATUSES}")
+        if body.status not in BOOKING_STATUSES + BOOKING_SIDE_STATUSES:
+            raise HTTPException(422, f"Status must be one of {BOOKING_STATUSES + BOOKING_SIDE_STATUSES}")
         b.status = body.status
         db.add(TrackingEvent(
             booking_id=b.id, status=body.status,
@@ -165,6 +227,11 @@ def delete_user(user_id: int, db: Session = Depends(get_db)):
     u = db.get(User, user_id)
     if u is None:
         raise HTTPException(404, "User not found.")
+    if u.bookings or u.orders:
+        raise HTTPException(409, "This user has bookings or orders, so the account cannot be deleted.")
+    if db.scalar(select(func.coalesce(func.sum(WalletTransaction.amount), 0)).where(WalletTransaction.user_id == user_id)):
+        raise HTTPException(409, "This user has money in the wallet. Deduct it first.")
+    db.query(WalletTransaction).filter(WalletTransaction.user_id == user_id).delete()
     db.delete(u); db.commit()
     return {"message": "User deleted.", "id": user_id}
 
@@ -216,6 +283,8 @@ def delete_product(product_id: int, db: Session = Depends(get_db)):
     p = db.get(Product, product_id)
     if p is None:
         raise HTTPException(404, "Product not found.")
+    if db.scalar(select(ShopzaOrderItem.id).where(ShopzaOrderItem.product_id == product_id).limit(1)):
+        raise HTTPException(409, "Customers have ordered this product. Edit it and turn off Active instead.")
     db.delete(p); db.commit()
     return {"message": "Product deleted.", "id": product_id}
 

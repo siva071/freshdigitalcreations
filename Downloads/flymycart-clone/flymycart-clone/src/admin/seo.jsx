@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { shrinkImage } from './lib/image.js'
-import { SEO_CATEGORIES, renderContentHtml } from './seoPublic.jsx'
+import { shrinkImage } from '../lib/image.js'
+import { SEO_CATEGORIES, renderContentHtml } from '../seoPublic.jsx'
 
 const inputCls = 'border border-slate-300 rounded-lg px-3 py-2 w-full text-sm bg-white text-slate-900'
 const btnCls = 'bg-brand text-white font-bold rounded-lg px-4 py-2 text-sm disabled:opacity-50'
