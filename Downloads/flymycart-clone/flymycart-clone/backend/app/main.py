@@ -3,10 +3,12 @@
 Run locally:  uvicorn app.main:app --reload --port 8000   (from backend/)
 API docs:     http://localhost:8000/docs
 """
+import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from .config import CORS_ORIGINS
 from .database import Base, SessionLocal, engine
@@ -19,6 +21,7 @@ def _migrate():
     from sqlalchemy import text
     stmts = [
         "ALTER TABLE products ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0",
+        "ALTER TABLE products ALTER COLUMN image TYPE TEXT",  # uploaded pictures are longer than 255
         "ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS handled BOOLEAN DEFAULT FALSE",
         "ALTER TABLE offers ADD COLUMN IF NOT EXISTS image_url TEXT DEFAULT ''",
         "ALTER TABLE seo_pages ADD COLUMN IF NOT EXISTS custom_css TEXT DEFAULT ''",
@@ -44,6 +47,17 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="FlyMyCart Clone API", version="1.0.0", lifespan=lifespan)
+
+@app.middleware("http")
+async def server_errors_as_json(request: Request, call_next):
+    """Keep this above CORSMiddleware: otherwise a crash reaches the browser
+    without CORS headers and looks like a CORS problem."""
+    try:
+        return await call_next(request)
+    except Exception:
+        logging.getLogger("uvicorn.error").exception("Unhandled error on %s %s", request.method, request.url.path)
+        return JSONResponse({"detail": "Server error. Please try again."}, status_code=500)
+
 
 app.add_middleware(
     CORSMiddleware,

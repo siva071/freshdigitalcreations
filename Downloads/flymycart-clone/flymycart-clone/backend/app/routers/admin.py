@@ -172,15 +172,15 @@ def delete_user(user_id: int, db: Session = Depends(get_db)):
 # ---------- products ----------
 class ProductIn(BaseModel):
     name: str = Field(min_length=1, max_length=160)
-    brand: str = "Kanti Sweets"
-    tag: str = ""
+    brand: str = Field(default="Kanti Sweets", max_length=80)
+    tag: str = Field(default="", max_length=60)
     description: str = ""
-    price: int = Field(ge=0)
-    mrp: int = 0
-    image: str = ""
-    rating: str = ""
+    price: int = Field(ge=0, le=100_000_000)
+    mrp: int = Field(default=0, ge=0, le=100_000_000)
+    image: str = Field(default="", max_length=3_000_000)
+    rating: str = Field(default="", max_length=30)
     is_active: bool = True
-    stock: int = 0
+    stock: int = Field(default=0, ge=0, le=100_000_000)
 
 
 @router.get("/products", dependencies=[Depends(require_admin_token)])

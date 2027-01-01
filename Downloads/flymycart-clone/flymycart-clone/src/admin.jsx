@@ -13,11 +13,29 @@ async function adminApi(path, { method = 'GET', body } = {}) {
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
-    const e = new Error(typeof data.detail === 'string' ? data.detail : `Request failed (${res.status})`)
+    const e = new Error(typeof data.detail === 'string' ? data.detail
+      : Array.isArray(data.detail) ? data.detail.map(d => `${(d.loc || []).at(-1)}: ${d.msg}`).join('\n')
+      : `Request failed (${res.status})`)
     e.status = res.status
     throw e
   }
   return data
+}
+
+// Shrinks a photo before saving. Pictures are stored in the database and sent with every
+// product list, and Vercel refuses replies over 4.5 MB, so full-size photos would break the page.
+async function shrinkImage(file, max = 700) {
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('This image could not be read. Use a JPG, PNG or WebP file.')); i.src = url })
+    const k = Math.min(1, max / Math.max(img.width, img.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(img.width * k)); canvas.height = Math.max(1, Math.round(img.height * k))
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/jpeg', 0.75)
+  } finally { URL.revokeObjectURL(url) }
 }
 
 const BOOKING_STATUSES = ['booked', 'pickup_scheduled', 'picked_up', 'in_transit', 'out_for_delivery', 'delivered']
@@ -48,6 +66,11 @@ function useLoad(path, deps = []) {
     adminApi(path).then(setData).catch(e => setErr(e.message))
   }, [path, ...deps])
   useEffect(load, [load])
+  useEffect(() => { // show new bookings, orders and enquiries without a page reload
+    if (/products|offers/.test(path)) return // these lists carry pictures, so load them only when opened
+    const t = setInterval(() => { if (!document.hidden) adminApi(path).then(setData).catch(() => {}) }, 20000)
+    return () => clearInterval(t)
+  }, [path])
   return { data, err, reload: load }
 }
 
@@ -93,7 +116,10 @@ function Bookings() {
       {data.map(b => (
         <tr key={b.id}>
           <Td><b>{b.awb}</b><br />{b.user_name}<br /><span className="text-slate-500">{b.user_email}<br />{b.phone}<br />{fmtDate(b.created_at)}</span></Td>
-          <Td>{b.origin} → {b.destination_country || '-'}<br /><span className="text-slate-500">{label(b.shipment_type)} · {b.carrier || 'carrier not set'} · {b.category}<br />Receiver: {b.receiver_name}<br />{b.receiver_address}</span></Td>
+          <Td>{b.origin} → {b.destination_country || '-'}<br /><span className="text-slate-500">{label(b.shipment_type)} · {b.carrier || 'carrier not set'} · {b.category}
+            {b.pickup_address && <><br /><b>Pickup:</b> {b.pickup_address}</>}
+            {(b.pickup_pincode || b.delivery_pincode) && <><br /><b>Pincodes:</b> {b.pickup_pincode} → {b.delivery_pincode}</>}
+            <br /><b>Receiver:</b> {b.receiver_name}<br />{b.receiver_address}</span></Td>
           <Td>{b.chargeable_weight_kg} kg<br />₹{b.estimated_price}</Td>
           <Td>
             <select className={inputCls} value={b.status}
@@ -137,10 +163,7 @@ function Products() {
     const file = e.target.files?.[0]
     if (!file) return
     if (!file.type.startsWith('image/')) { alert('Please choose an image file.'); return }
-    if (file.size > 1.5 * 1024 * 1024) { alert('Image is too large. Please choose an image under 1.5 MB.'); return }
-    const reader = new FileReader()
-    reader.onload = () => setForm(f => ({ ...f, image: reader.result }))
-    reader.readAsDataURL(file)
+    shrinkImage(file).then(src => setForm(f => ({ ...f, image: src }))).catch(ex => alert(ex.message))
   }
   const save = async e => {
     e.preventDefault()
@@ -157,9 +180,18 @@ function Products() {
         <h3 className="sm:col-span-3 font-extrabold text-navy">{editId ? 'Edit product' : 'Add product'}</h3>
         {[['name', 'Name *'], ['brand', 'Brand'], ['tag', 'Tag'], ['price', 'Price ₹ *'], ['mrp', 'MRP ₹'], ['stock', 'Stock'], ['image', 'Image path/URL'], ['rating', 'Rating']].map(([k, ph]) => (
           <input key={k} className={inputCls} placeholder={ph} type={['price', 'mrp', 'stock'].includes(k) ? 'number' : 'text'}
-            value={form[k]} onChange={e => setForm({ ...form, [k]: e.target.value })} required={k === 'name'} />
+            value={String(form[k]).startsWith('data:') ? '' : form[k]} onChange={e => setForm({ ...form, [k]: e.target.value })} required={k === 'name'} />
         ))}
         <input className={inputCls} placeholder="Description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
+        <div className="space-y-2">
+          <label className="block text-sm font-semibold">Upload product image
+            <input className={inputCls} type="file" accept="image/*" onChange={onImageFile} />
+          </label>
+          {form.image && <div className="flex items-center gap-3">
+            <img src={form.image} alt="Product preview" className="h-14 w-14 rounded-lg object-cover border" />
+            <button type="button" className={ghostCls} onClick={() => setForm({ ...form, image: '' })}>Remove image</button>
+          </div>}
+        </div>
         <label className="flex items-center gap-2 font-semibold text-sm">
           <input type="checkbox" checked={form.is_active} onChange={e => setForm({ ...form, is_active: e.target.checked })} /> Active (visible in Shopza)
         </label>
@@ -221,10 +253,7 @@ function Offers() {
     const file = e.target.files?.[0]
     if (!file) return
     if (!file.type.startsWith('image/')) { alert('Please choose an image file.'); return }
-    if (file.size > 1.5 * 1024 * 1024) { alert('Image is too large. Please choose an image under 1.5 MB.'); return }
-    const reader = new FileReader()
-    reader.onload = () => setForm(f => ({ ...f, image_url: reader.result }))
-    reader.readAsDataURL(file)
+    shrinkImage(file).then(src => setForm(f => ({ ...f, image_url: src }))).catch(ex => alert(ex.message))
   }
   const save = async e => {
     e.preventDefault()
@@ -251,7 +280,7 @@ function Offers() {
         <div className="sm:col-span-3 grid sm:grid-cols-[1fr_auto] gap-3 items-start">
           <div className="space-y-2">
             <input className={inputCls} placeholder="Offer image URL (paste link, or upload below)" value={form.image_url?.startsWith('data:') ? '' : (form.image_url || '')} onChange={e => setForm({ ...form, image_url: e.target.value })} />
-            <label className="block text-sm font-semibold">Upload offer image (max 1.5 MB)
+            <label className="block text-sm font-semibold">Upload offer image
               <input className={inputCls} type="file" accept="image/*" onChange={onImageFile} />
             </label>
             {form.image_url && <button type="button" className={ghostCls} onClick={() => setForm({ ...form, image_url: '' })}>Remove image</button>}

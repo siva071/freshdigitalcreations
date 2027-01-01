@@ -112,7 +112,7 @@ class Product(Base):
     description: Mapped[str] = mapped_column(Text, default="")
     price: Mapped[int] = mapped_column(Integer)  # rupees
     mrp: Mapped[int] = mapped_column(Integer, default=0)
-    image: Mapped[str] = mapped_column(String(255), default="")
+    image: Mapped[str] = mapped_column(Text, default="")  # link, or uploaded picture as a data URL
     rating: Mapped[str] = mapped_column(String(30), default="")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     stock: Mapped[int] = mapped_column(Integer, default=0)
