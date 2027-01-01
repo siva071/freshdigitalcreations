@@ -71,7 +71,8 @@ def test_admin_product_accepts_uploaded_picture(client):
     image = "data:image/jpeg;base64," + "A" * 60_000
     r = client.post("/api/admin/products", headers=h, json={"name": "Picture Sweet", "price": 10, "image": image})
     assert r.status_code == 201, r.text
-    assert any(p["image"] == image for p in client.get("/api/shopza/products").json())
+    listed = next(p for p in client.get("/api/shopza/products").json() if p["name"] == "Picture Sweet")
+    assert len(listed["image"]) < 100 and client.get(listed["image"]).headers["content-type"] == "image/jpeg"
     assert client.delete(f"/api/admin/products/{r.json()['id']}", headers=h).status_code == 200
 
 

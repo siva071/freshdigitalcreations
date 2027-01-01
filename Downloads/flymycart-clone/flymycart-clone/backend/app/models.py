@@ -124,6 +124,9 @@ class Product(Base):
     rating: Mapped[str] = mapped_column(String(30), default="")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     stock: Mapped[int] = mapped_column(Integer, default=0)
+    category: Mapped[str] = mapped_column(String(120), default="")  # name of a "shop_category" row
+    unit: Mapped[str] = mapped_column(String(40), default="")  # "500 g", "Set of 2"
+    sample: Mapped[bool] = mapped_column(Boolean, default=False)  # added by catalogue.py, with an example price
 
 
 class ShopzaOrder(Base):

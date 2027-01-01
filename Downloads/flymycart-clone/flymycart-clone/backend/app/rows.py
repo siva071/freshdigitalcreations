@@ -188,6 +188,21 @@ class CarrierInfo(Row):
     color: Colour = "#1257d6"
 
 
+class ShopCategory(Row):
+    name: Name
+    image: Image = ""
+    color: Colour = "#fff1d6"
+
+
+class ShopBanner(Row):
+    title: Name
+    text: Annotated[str, Field(max_length=300)] = ""
+    button: Short = "Shop now"
+    link: Link = "/shopza"
+    image: Image = ""
+    color: Colour = "#07122e"
+
+
 class MenuLink(Row):
     label: Name
     link: Annotated[str, Field(min_length=1, max_length=2000), AfterValidator(_link)]
@@ -244,11 +259,13 @@ KINDS = {
     "feature": (Point, lambda d: {}, None),
     "step": (Point, lambda d: {}, None),
     "carrier_info": (CarrierInfo, lambda d: {}, None),
+    "shop_category": (ShopCategory, lambda d: {"k1": low(d["name"])}, None),
+    "shop_banner": (ShopBanner, lambda d: {}, None),
     "menu": (MenuLink, lambda d: {"k1": d["place"]}, None),
 }
 # Shown on the public website
 SITE_KINDS = ["country_rate", "video", "review", "testimonial", "banner", "slide", "branch", "contact", "faq", "stat",
-              "service", "trust", "feature", "step", "carrier_info", "menu"]
+              "service", "trust", "feature", "step", "carrier_info", "menu", "shop_category", "shop_banner"]
 
 
 def columns(kind: str, raw: dict) -> dict:

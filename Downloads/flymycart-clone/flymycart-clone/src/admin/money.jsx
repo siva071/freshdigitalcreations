@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Calendar, CreditCard, Eye, EyeOff, Minus, Pencil, Plus, RotateCw, Save, ShieldCheck, Tag, Trash2, TrendingDown, TrendingUp, Users, Wallet, BadgePercent, IndianRupee, User } from 'lucide-react'
 import { ask, adminApi, Banner, Button, Check, dateOf, DateCell, Field, Filter, IconButton, input, matches, Modal, PageTitle, Panel, Pill, rupees, SearchBox, State, Stats, Table, Td, title, today, useAct, useLoad, usePanel } from './ui.jsx'
 import { shrinkImage } from '../lib/image.js'
+import { pic } from '../lib/server.js'
 
 const expired = c => Boolean(c.valid_to && c.valid_to < today())
 const range = c => c.valid_from || c.valid_to ? [c.valid_from && `from ${dateOf(c.valid_from)}`, c.valid_to && `until ${dateOf(c.valid_to)}`].filter(Boolean).join(' ') : 'No end date'
@@ -77,8 +78,8 @@ export function Offers() {
 }
 export const ImageField = ({ value, onChange, toast, logo }) => <div className="grid gap-4 rounded-lg border border-slate-200 p-4 sm:col-span-2 sm:grid-cols-[1fr_auto]"><div className="space-y-3">
   <Field label="Upload a picture"><input type="file" accept="image/*" className={input} onChange={e => { const f = e.target.files?.[0]; if (f) shrinkImage(f, logo ? { logo, max: 400 } : {}).then(onChange).catch(x => toast(x.message, true)) }} /></Field>
-  <Field label="Or paste a picture link" value={String(value || '').startsWith('data:') ? '' : value || ''} onChange={e => onChange(e.target.value)} /></div>
-  {value && <div className="space-y-2 text-center"><img src={value} alt="Preview" className="h-28 w-40 rounded-lg object-cover" /><Button small tone="plain" onClick={() => onChange('')}>Remove</Button></div>}</div>
+  <Field label="Or paste a picture link" value={/^(data:|\/api\/)/.test(value || '') ? '' : value || ''} onChange={e => onChange(e.target.value)} /></div>
+  {value && <div className="space-y-2 text-center"><img src={pic(value)} alt="Preview" className="h-28 w-40 rounded-lg object-cover" /><Button small tone="plain" onClick={() => onChange('')}>Remove</Button></div>}</div>
 
 export function Payments() {
   const { query, toast } = usePanel()

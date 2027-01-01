@@ -1,10 +1,11 @@
 """First data for a new database: example products, offer and pages,
 plus an optional admin user from ADMIN_EMAIL / ADMIN_PASSWORD env vars."""
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from .catalogue import CATEGORIES, SAMPLES
 from .config import ADMIN_EMAIL, ADMIN_PASSWORD
-from .models import Offer, Product, SeoPage, User
+from .models import Offer, Product, SeoPage, Setting, User
 from .security import hash_password
 
 # Real products/prices from the uploaded Shopza save (same as src/data.js)
@@ -126,3 +127,14 @@ def seed_admin(db: Session) -> None:
         db.add(User(name="Admin", email=ADMIN_EMAIL, password_hash=hash_password(ADMIN_PASSWORD), is_admin=True))
     elif not admin.is_admin:
         admin.is_admin = True
+
+
+def seed_shop(db: Session) -> None:
+    """Sample products, once. Deleting them later is final."""
+    if db.get(Setting, "shop_samples"):
+        return
+    db.flush()
+    have = {n.lower() for n in db.scalars(select(Product.name))}
+    db.execute(update(Product).where(Product.brand == "Kanti Sweets", Product.category == "").values(category=CATEGORIES[0][0]))
+    db.add_all(Product(**p) for p in SAMPLES if p["name"].lower() not in have)
+    db.add(Setting(key="shop_samples", value="added"))

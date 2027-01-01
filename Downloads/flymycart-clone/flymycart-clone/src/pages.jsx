@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import { Plane, ShoppingBag, Truck, PackageSearch, Globe2, MapPin, CheckCircle2, ChevronDown, Gift, Play, Search, ShoppingCart, Star, Copy, ArrowRight, BadgeCheck, MessageCircle, FileText, Boxes, Home } from 'lucide-react'
 import { Badge, Fade, Logo } from './components.jsx'
 import { Go } from './homeParts.jsx'
-import { BRAND, SHOP, CONTENT, COUNTRIES, RATE_CATEGORIES, PRODUCTS, BRANDS, SITE, PHONE, EMAIL, page, waLink } from './data.js'
+import { BRAND, SHOP, CONTENT, COUNTRIES, RATE_CATEGORIES, SITE, PHONE, EMAIL, page, waLink } from './data.js'
 
 const Section = ({ eyebrow, title, sub, children, dark }) => (
   <section className={dark ? 'bg-navy text-white py-16' : 'py-16'}>
@@ -144,136 +144,6 @@ export function RatePage({ domestic = false }) {
   </>)
 }
 
-/* ---------------- SHOPZA ---------------- */
-export function ShopzaPage() {
-  const [cart, setCart] = useState({})
-  const [q, setQ] = useState('')
-  const [products, setProducts] = useState(PRODUCTS) // fallback if backend offline
-  const [orderMsg, setOrderMsg] = useState('')
-  useEffect(() => { // load real products (with ids) from backend when available
-    api('/api/shopza/products').then(list => {
-      if (list.length) setProducts(list.map(p => ({ ...p, desc: p.description, img: p.image,
-        off: p.mrp > p.price ? `${Math.round((1 - p.price/p.mrp) * 100)}% off` : '',
-        per: '', sizes: [] })))
-    }).catch(() => {})
-  }, [])
-  const count = Object.values(cart).reduce((a,b) => a+b, 0)
-  const total = products.reduce((s,p) => s + (cart[p.name]||0)*p.price, 0)
-  const checkout = async () => {
-    const lines = Object.entries(cart).map(([n,c]) => `${n} x${c}`).join(', ')
-    if (isLoggedIn() && products.every(p => p.id)) {
-      try {
-        const order = await api('/api/shopza/orders', { method:'POST', auth:true, body: {
-          items: products.filter(p => cart[p.name]).map(p => ({ product_id: p.id, quantity: cart[p.name] })),
-          payment_method: 'whatsapp' } })
-        setOrderMsg(`Order #${order.id} is placed. The total is ₹${order.total.toLocaleString('en-IN')}. Payment is pending. Confirm it on WhatsApp.`)
-        window.open(waLink(`Hi ${SHOP}, I placed order #${order.id}: ${lines}. Total ₹${order.total}. Please confirm price, shipping & payment.`), '_blank')
-        return
-      } catch (e) { setOrderMsg(e.message) }
-    }
-    window.open(waLink(`Hi ${SHOP}, I want to order: ${lines}. Total ₹${total}. Please confirm price & shipping.`), '_blank')
-  }
-  const cats = [['Sweets & Snacks','Mithai, namkeen and festive treats','/images/snacks.webp'],['Ethnic Wear','Sarees, kurtas and festive outfits','/images/ethnic.webp'],['Gifts & Decor','Hampers, gift boxes and festive décor','/images/decor.webp'],['Pooja Essentials','Diyas, incense, kumkum and pooja kits','/images/pooja.webp'],['Handicrafts','Handmade crafts from Indian artisans','/images/golu.webp'],['Home & Kitchen','Brassware, cookware and home textiles','/images/kitchen.webp'],['Spices & Staples','Masalas, ready mixes, tea and staples','/images/spices.webp'],['Diwali gifting','Shop the edit','/images/diwali.webp']]
-  const shown = products.filter(p => p.name.toLowerCase().includes(q.toLowerCase()))
-  return (<>
-    <div className="bg-amber-50 border-b"><div className="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center gap-4 justify-between">
-      <div className="leading-none"><b className="text-3xl font-black text-navy">{SHOP}</b><span className="block text-sm font-bold text-amber-700">by {BRAND}</span></div>
-      <div className="flex items-center gap-2 flex-1 max-w-md"><Search className="text-slate-400"/><input className="input" placeholder="Search sweets, brands…" value={q} onChange={e => setQ(e.target.value)}/></div>
-      <div className="flex gap-3 items-center"><Link to="/signin" className="btn border border-navy text-navy !py-2">Sign in</Link>
-      <span className="btn bg-navy text-white !py-2"><ShoppingCart size={18}/>Cart {count}</span></div>
-    </div>
-    <div className="max-w-7xl mx-auto px-4 py-2 flex gap-5 overflow-x-auto no-scrollbar text-sm font-bold text-navy whitespace-nowrap">
-      {['All categories','Sweets & Snacks','Ethnic Wear','Gifts & Decor','Pooja Essentials','Spices & Staples','Famous brands','Diwali gifting'].map(c => <span key={c}>{c}</span>)}
-    </div></div>
-
-    <section className="bg-gradient-to-r from-amber-100 to-rose-50"><div className="max-w-7xl mx-auto px-4 py-12 grid lg:grid-cols-2 gap-10 items-center">
-      <div><div className="flex flex-wrap gap-2 text-xs font-extrabold">{['Packed in India','Named brands','Delivery abroad',`Shipped by ${BRAND}`].map(t => <span key={t} className="bg-white rounded-full px-3 py-1">{t}</span>)}</div>
-      <p className="font-bold text-amber-700 mt-5">Festive season</p>
-      <h1 className="text-5xl font-black text-navy mt-1">{page('shopza').title}</h1>
-      <p className="text-slate-600 mt-4 text-lg">{page('shopza').text}</p>
-      <a href="#products" className="btn bg-navy text-white mt-6">Shop the collection</a>
-      <p className="text-sm text-slate-500 mt-3">{BRAND} ships every {SHOP} order from India.</p></div>
-      <img src="/images/shopza-hero.webp" alt={`Welcome to ${SHOP}`} fetchPriority="high" className="rounded-3xl shadow-2xl w-full"/>
-    </div></section>
-
-    <Section eyebrow="Categories" title="Shop by category">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">{cats.map(([t,d,img]) => (
-        <Fade key={t}><div className="card overflow-hidden h-full hover:-translate-y-1 hover:shadow-xl group"><img src={img} alt={t} loading="lazy" className="h-36 w-full object-cover group-hover:scale-105 transition duration-500"/>
-        <div className="p-4"><b className="text-navy">{t}</b><p className="text-sm text-slate-500">{d}</p></div></div></Fade>))}</div>
-    </Section>
-
-    <section className="bg-navy text-white py-14"><div className="max-w-7xl mx-auto px-4 grid lg:grid-cols-2 gap-10">
-      <div><Badge>Shop and ship</Badge><h2 className="text-3xl font-black mt-3">Shop from any brand. We ship it to you.</h2>
-      <p className="text-slate-300 mt-3">Buy from an Indian brand yourself. Send the order to our address in India. We pack it and ship it to you.</p>
-      <ol className="mt-6 space-y-4">{[['Shop from a brand','Order on the brand website or app, or buy it in a store.'],['Send it to our address in India','Use the address on this page as the delivery address.'],['We pack and ship it','We pack the items and ship them to your address.']].map(([t,d],i) => (
-        <li key={t} className="flex gap-3"><span className="bg-sun text-navy font-black rounded-full w-8 h-8 grid place-items-center shrink-0">{i+1}</span><span><b>{t}</b><span className="block text-slate-300 text-sm">{d}</span></span></li>))}</ol></div>
-      <div className="bg-white text-navy rounded-3xl p-6 self-start"><b>Send your orders to</b>
-        <p className="mt-2 font-extrabold">{BRAND}</p>
-        <p className="text-slate-600">{SITE.shop_address}</p>
-        <p className="font-bold mt-2">{PHONE}</p>
-        <button className="btn bg-navy text-white mt-4 !py-2" onClick={() => navigator.clipboard?.writeText(`${BRAND}, ${SITE.shop_address}, ${PHONE}`)}><Copy size={16}/>Copy address</button>
-        <img src="/images/taste-india.webp" alt="Taste of India delivered worldwide" loading="lazy" className="rounded-2xl mt-5 w-full"/></div>
-    </div></section>
-
-    <section id="products" className="py-14"><div className="max-w-7xl mx-auto px-4">
-      <h2 className="text-3xl font-black text-navy">Kanti Sweets</h2>
-      <p className="text-slate-500">Kanti Sweets makes these sweets with ghee and nuts. Prices are in rupees.</p>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mt-7">
-        {shown.map(p => (
-          <div key={p.name} className="card overflow-hidden flex flex-col hover:-translate-y-1 hover:shadow-xl group">
-            <div className="relative"><img src={p.img} alt={p.name} loading="lazy" className="h-52 w-full object-cover group-hover:scale-105 transition duration-500"/>
-            <span className="absolute top-3 left-3 bg-sun text-navy text-xs font-black rounded-full px-3 py-1">{p.tag}</span></div>
-            <div className="p-5 flex flex-col grow"><b className="text-navy text-lg">{p.name}</b>
-            <p className="text-sm text-slate-500 mt-1">{p.desc}</p>
-            {p.rating && <p className="flex items-center gap-1 text-sm font-bold mt-2"><Star size={15} className="text-amber-400" fill="currentColor"/>{p.rating}</p>}
-            <div className="flex flex-wrap gap-1.5 mt-3">{p.sizes.map(s => <span key={s} className="text-xs bg-slate-100 rounded-full px-2 py-1 font-semibold">{s}</span>)}</div>
-            <p className="mt-3"><b className="text-xl text-navy">₹{p.price.toLocaleString('en-IN')}</b> <s className="text-slate-400">₹{p.mrp.toLocaleString('en-IN')}</s> <span className="text-wa font-bold text-sm">{p.off}</span></p>
-            <p className="text-xs text-slate-500">{p.per}</p>
-            <button className="btn bg-brand text-white w-full mt-4 !py-2.5" onClick={() => setCart({...cart,[p.name]:(cart[p.name]||0)+1})}>
-              Add to cart{cart[p.name] ? ` (${cart[p.name]})` : ''}</button></div>
-          </div>))}
-      </div>
-      {count>0 && <div className="card p-5 mt-6 flex flex-wrap justify-between items-center gap-4">
-        <b className="text-navy">Cart total: ₹{total.toLocaleString('en-IN')} <span className="text-slate-500 font-semibold text-sm">(prices in Indian rupees; international shipping quoted separately{isLoggedIn() ? '; order is saved to your account' : '; sign in to save the order'})</span></b>
-        <button className="btn bg-wa text-white" onClick={checkout}>Checkout on WhatsApp</button></div>}
-      {orderMsg && <p className="text-sm font-semibold text-navy bg-blue-50 rounded-xl p-3 mt-4">{orderMsg}</p>}
-      <p className="text-center text-slate-500 mt-8">Gift boxes, sweet hampers and celebration packs are in the list above.</p>
-    </div></section>
-
-    <Section eyebrow="Brands" title="Brands you can order from" sub="Tell us the brand and the product. We buy it in India and ship it to you.">
-      <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">{BRANDS.map(([t,d,cta]) => (
-        <div key={t} className="card p-5 hover:-translate-y-1 hover:shadow-xl"><b className="text-navy">{t}</b><p className="text-sm text-slate-500 mt-1">{d}</p>
-        <a className="text-brand font-bold text-sm inline-block mt-3" target="_blank" rel="noreferrer" href={waLink(`Hi ${SHOP}, I want to shop from ${t}.`)}>{cta}</a></div>))}</div>
-    </Section>
-
-    <section className="bg-amber-50 py-14"><div className="max-w-7xl mx-auto px-4">
-      <h2 className="text-3xl font-black text-navy">Festival products from India</h2>
-      <p className="text-slate-500">Pick a festival. We buy the items in India and ship them to you.</p>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 mt-7">
-        {[['Dussehra','Golu dolls, puja essentials, sweets and festive décor','/images/golu.webp'],['Diwali Collection','Diyas, sweets, rangoli, puja essentials and festive wear','/images/diwali.webp'],['Christmas','Cakes, decorations, gifts and festive outfits','/images/christmas.webp'],['New Year','Party props, treats, gifts and gadgets','/images/newyear.webp'],['Holi Specials','Holi colours and festive treats','/images/holi.webp']].map(([t,d,img]) => (
-          <div key={t} className="card overflow-hidden hover:-translate-y-1 hover:shadow-xl group"><img src={img} alt={t} loading="lazy" className="h-32 w-full object-cover group-hover:scale-105 transition duration-500"/>
-          <div className="p-4"><b className="text-navy">{t}</b><p className="text-sm text-slate-500">{d}</p>
-          <a className="text-brand font-bold text-sm" target="_blank" rel="noreferrer" href={waLink(`Hi ${SHOP}, I want ${t} products shipped.`)}>Shop these products</a></div></div>))}
-      </div>
-      <div className="card p-7 mt-10">
-        <h3 className="font-black text-navy text-2xl">Cannot find it? We buy it in India for you</h3>
-        <p className="text-slate-500 mt-1">Tell us what you need from a shop in India. We buy it, pack it and ship it to your address.</p>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-5">
-          {[['Spices & Staples','Masalas, ready mixes, tea and staples'],['Food Items','Pickles, flours, local snacks'],['Electronics','Mixer grinders, 110V appliances'],['Fashion & Sarees','Kanchipuram sarees, kurtas, sets'],['Kitchen & Brass','Brass idli pots, cast iron'],['Decoration Items','Torans, urli, brass diyas']].map(([t,d]) => (
-            <div key={t} className="border rounded-2xl p-4"><b className="text-navy">{t}</b><p className="text-sm text-slate-500">{d}</p>
-            <a className="text-brand font-bold text-sm" target="_blank" rel="noreferrer" href={waLink(`Hi ${SHOP}, please source ${t} for me.`)}>Send an enquiry</a></div>))}
-        </div>
-      </div>
-      <h3 className="font-black text-navy text-2xl mt-12 text-center">How {SHOP} works</h3>
-      <div className="grid md:grid-cols-3 gap-5 mt-6">
-        {[['Add to cart or enquire','Pick a priced item, or ask us about a product you cannot find.'],['We confirm the price and shipping','Our team in India checks stock and sends your quote on WhatsApp or email.'],[`${BRAND} ships it`,'We pack the order in India. The carrier delivers it to your address.']].map(([t,d],i) => (
-          <div key={t} className="card p-6 text-center"><span className="bg-navy text-sun font-black rounded-full w-10 h-10 grid place-items-center mx-auto">{i+1}</span>
-          <b className="block text-navy mt-3">{t}</b><p className="text-sm text-slate-500 mt-1">{d}</p></div>))}
-      </div>
-    </div></section>
-  </>)
-}
-
 /* ---------------- OFFERS ---------------- */
 export function OffersPage() {
   const [copied, setCopied] = useState('')
@@ -399,12 +269,14 @@ function AuthShell({ title, sub, children }) {
 const ErrBox = ({ msg }) => msg
   ? <p className="text-sm font-semibold text-red-600 bg-red-50 rounded-xl p-3">{msg}</p> : null
 
+/** The page that sent the visitor to sign in. Only pages of this website. */
+const useNext = () => { const n = useSearchParams()[0].get('next') || ''; return /^\/[a-z]/i.test(n) ? n : '' }
 export function SignInPage() {
   const [form, setForm] = useState({ email:'', password:'' })
-  const [err, setErr] = useState(''); const navigate = useNavigate()
+  const [err, setErr] = useState(''); const navigate = useNavigate(); const next = useNext()
   const submit = async e => { e.preventDefault(); setErr('')
     try { const r = await api('/api/auth/login', { method:'POST', body: form })
-      setToken(r.access_token); navigate('/profile') }
+      setToken(r.access_token); navigate(next || '/profile') }
     catch (e2) { setErr(e2.message) } }
   return <AuthShell title="Sign in" sub="Use the email and password you signed up with.">
     <form onSubmit={submit} className="space-y-4">
@@ -412,13 +284,14 @@ export function SignInPage() {
       <input className="input" type="password" required minLength={6} placeholder="Password" value={form.password} onChange={e => setForm({...form, password:e.target.value})}/>
       <ErrBox msg={err}/>
       <button className="btn bg-brand text-white w-full">Sign in</button>
-      <p className="text-center text-sm">New here? <Link className="text-brand font-bold" to="/signup">Create an account</Link></p>
+      <p className="text-center text-sm">New here? <Link className="text-brand font-bold" to={`/signup${next && `?next=${encodeURIComponent(next)}`}`}>Create an account</Link></p>
     </form></AuthShell>
 }
 export function SignUpPage() {
   const [form, setForm] = useState({ name:'', email:'', phone:'', password:'' })
   const [err, setErr] = useState('')
   const navigate = useNavigate()
+  const next = useNext()
   const set = key => event => setForm({ ...form, [key]: event.target.value })
   const submit = async event => {
     event.preventDefault()
@@ -426,7 +299,7 @@ export function SignUpPage() {
     try {
       const response = await api('/api/auth/signup', { method:'POST', body: form })
       setToken(response.access_token)
-      navigate('/profile')
+      navigate(next || '/profile')
     } catch (error) {
       setErr(error.message)
     }

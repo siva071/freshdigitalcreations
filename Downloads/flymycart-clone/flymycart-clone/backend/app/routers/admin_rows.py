@@ -8,12 +8,12 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, ValidationError, field_validator
-from sqlalchemy import delete, func, insert, or_, select
+from sqlalchemy import delete, func, insert, or_, select, update
 from sqlalchemy.orm import Session, joinedload
 
 from .. import pricing, rates, rows, site
 from ..database import get_db
-from ..models import AdminRow, Booking, QuoteRequest, ReservedTracking, Setting, User, Vendor
+from ..models import AdminRow, Booking, Product, QuoteRequest, ReservedTracking, Setting, User, Vendor
 from ..schemas import _check_email
 from ..security import hash_password
 from .admin import _dt, require_admin_token
@@ -41,7 +41,7 @@ def _columns(kind: str, raw: dict, where: str = "") -> dict:
 
 
 def _check_unique(db: Session, kind: str, cols: dict, skip: int = 0):
-    if kind in ("zone", "domestic_carrier") and db.scalar(select(AdminRow.id).where(
+    if kind in ("zone", "domestic_carrier", "shop_category") and db.scalar(select(AdminRow.id).where(
             AdminRow.kind == kind, AdminRow.k1 == cols["k1"], AdminRow.id != skip).limit(1)):
         raise HTTPException(409, "This name is already in the list. Edit that row instead.")
 
@@ -104,6 +104,9 @@ def update_row(kind: str, row_id: int, body: dict, db: Session = Depends(get_db)
     r = _row(db, _kind(kind), row_id)
     cols = _columns(kind, body)
     _check_unique(db, kind, cols, row_id)
+    if kind == "shop_category":  # products follow when a category gets a new name
+        old, new = json.loads(r.data)["name"], json.loads(cols["data"])["name"]
+        db.execute(update(Product).where(Product.category == old).values(category=new))
     for k, v in cols.items():
         setattr(r, k, v)
     db.commit(); db.refresh(r)

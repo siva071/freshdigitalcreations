@@ -45,6 +45,9 @@ details summary:focus-visible{outline:2px solid rgb(var(--main));outline-offset:
 .skeleton::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);animation:shimmer 1.4s infinite}
 @keyframes shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 .fade-in,.admin-main>*{animation:fade .22s ease-out}
+.cart-in{animation:cart .25s cubic-bezier(.2,.8,.3,1)}
+@keyframes cart{from{transform:translateX(100%)}}
+.shelf{content-visibility:auto;contain-intrinsic-size:auto 360px}
 .pop-in{animation:pop .2s cubic-bezier(.2,.8,.3,1)}
 .toast-in{animation:toast .25s cubic-bezier(.2,.8,.3,1)}
 .admin-main>.wait-in,.wait-in{animation:fade .25s ease-out .15s backwards}

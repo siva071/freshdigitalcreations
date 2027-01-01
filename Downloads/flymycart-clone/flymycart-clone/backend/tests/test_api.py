@@ -87,7 +87,7 @@ def test_booking_and_tracking_flow(client, auth_headers):
 
 def test_shopza_products_and_order_total(client, auth_headers):
     products = client.get("/api/shopza/products").json()
-    assert len(products) == 4
+    assert len(products) >= 4
     kaju = next(p for p in products if p["name"] == "Kaju Katli")
     assert kaju["price"] == 127
     r = client.post("/api/shopza/orders", headers=auth_headers, json={
