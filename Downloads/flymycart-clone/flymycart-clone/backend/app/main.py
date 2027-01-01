@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 
 from .config import CORS_ORIGINS
 from .database import Base, SessionLocal, engine
-from .routers import admin, auth, bookings, misc, seo_pages, shopza
+from .routers import admin, admin_extra, auth, bookings, misc, seo_pages, shopza
 from .seed import seed_all
 
 
@@ -30,6 +30,11 @@ def _migrate():
         "ALTER TABLE products ADD COLUMN IF NOT EXISTS stock INTEGER DEFAULT 0",
         "ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS handled BOOLEAN DEFAULT FALSE",
         "ALTER TABLE offers ADD COLUMN IF NOT EXISTS image_url TEXT DEFAULT ''",
+        "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS insurance BOOLEAN NOT NULL DEFAULT FALSE",
+        "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS payment_status VARCHAR(20) NOT NULL DEFAULT 'unpaid'",
+        "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS payment_method VARCHAR(20) NOT NULL DEFAULT 'cod'",
+        "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS coupon_code VARCHAR(40) NOT NULL DEFAULT ''",
+        "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS discount INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE seo_pages ADD COLUMN IF NOT EXISTS custom_css TEXT DEFAULT ''",
         "ALTER TABLE seo_pages ADD COLUMN IF NOT EXISTS custom_js TEXT DEFAULT ''",
     ]
@@ -81,6 +86,7 @@ app.add_middleware(
 )
 
 app.include_router(admin.router)
+app.include_router(admin_extra.router)
 app.include_router(auth.router)
 app.include_router(bookings.router)
 app.include_router(shopza.router)

@@ -55,6 +55,8 @@ BOOKING_STATUSES = [
     "out_for_delivery",
     "delivered",
 ]
+# Side steps that can happen at any point
+BOOKING_SIDE_STATUSES = ["customs_clearance", "on_hold", "cancelled"]
 
 
 class Booking(Base):
@@ -81,6 +83,11 @@ class Booking(Base):
     receiver_name: Mapped[str] = mapped_column(String(120), default="")
     receiver_address: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(30), default="booked")
+    insurance: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    payment_status: Mapped[str] = mapped_column(String(20), default="unpaid", server_default="unpaid")
+    payment_method: Mapped[str] = mapped_column(String(20), default="cod", server_default="cod")
+    coupon_code: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    discount: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # rupees
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     user: Mapped[User] = relationship(back_populates="bookings")
@@ -227,3 +234,72 @@ class SeoPage(Base):
     show_in_social: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class Setting(Base):
+    """Small key/value store for things the admin edits (rates, password, payment keys)."""
+    __tablename__ = "settings"
+
+    key: Mapped[str] = mapped_column(String(60), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class QuoteRequest(Base):
+    """One row per price check, so the team can follow up."""
+    __tablename__ = "quote_requests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    name: Mapped[str] = mapped_column(String(120), default="Guest User")
+    phone: Mapped[str] = mapped_column(String(20), default="", index=True)
+    shipment_type: Mapped[str] = mapped_column(String(20), default="international")
+    destination: Mapped[str] = mapped_column(String(120), default="")
+    category: Mapped[str] = mapped_column(String(80), default="")
+    weight_kg: Mapped[float] = mapped_column(Float, default=0)
+    quotes: Mapped[str] = mapped_column(Text, default="[]")  # JSON list shown to the customer
+    status: Mapped[str] = mapped_column(String(20), default="completed")  # completed | selected
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Coupon(Base):
+    __tablename__ = "coupons"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    title: Mapped[str] = mapped_column(String(160))
+    description: Mapped[str] = mapped_column(Text, default="")
+    discount_type: Mapped[str] = mapped_column(String(10), default="percent")  # percent | fixed
+    discount_value: Mapped[int] = mapped_column(Integer, default=0)
+    min_order: Mapped[int] = mapped_column(Integer, default=0)
+    max_discount: Mapped[int] = mapped_column(Integer, default=0)  # 0 = no cap
+    usage_limit: Mapped[int] = mapped_column(Integer, default=0)  # 0 = no limit
+    used_count: Mapped[int] = mapped_column(Integer, default=0)
+    valid_from: Mapped[str] = mapped_column(String(10), default="")
+    valid_to: Mapped[str] = mapped_column(String(10), default="")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class WalletTransaction(Base):
+    """Wallet ledger. A balance is the sum of its rows, so it always has a history."""
+    __tablename__ = "wallet_transactions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    amount: Mapped[int] = mapped_column(Integer)  # rupees, negative = deducted
+    note: Mapped[str] = mapped_column(String(255), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Payment(Base):
+    """Money received or refunded for a booking."""
+    __tablename__ = "payments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    awb: Mapped[str] = mapped_column(String(32), index=True)
+    type: Mapped[str] = mapped_column(String(20), default="payment")  # payment | refund
+    amount: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(20), default="captured")
+    method: Mapped[str] = mapped_column(String(20), default="")
+    reference: Mapped[str] = mapped_column(String(80), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

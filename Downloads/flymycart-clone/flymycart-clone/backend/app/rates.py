@@ -3,6 +3,7 @@
 IMPORTANT: these are ESTIMATES only. Live DHL/FedEx/UPS/Aramex prices need
 carrier API accounts + keys (see backend/README.md TODOs).
 """
+import json
 
 # Rupees per kg by destination country (estimate table from the frontend clone)
 ZONE_PER_KG = {
@@ -46,17 +47,36 @@ def chargeable_weight(weight_kg, length_cm=None, width_cm=None, height_cm=None):
     return max(weight_kg, dimensional, 0.5), dimensional
 
 
+def default_table() -> dict:
+    """Built-in prices. The admin can override them (settings key "rates")."""
+    def carriers(rows):
+        return [{"name": n, "transit": t, "multiplier": m, "active": True} for n, t, m in rows]
+    return {"countries": dict(ZONE_PER_KG), "default_per_kg": DEFAULT_PER_KG, "domestic_per_kg": DOMESTIC_PER_KG,
+            "international": carriers(INTERNATIONAL_CARRIERS), "domestic": carriers(DOMESTIC_CARRIERS)}
+
+
+def load_table(db) -> dict:
+    from .models import Setting
+    table, row = default_table(), db.get(Setting, "rates")
+    if row:
+        saved = json.loads(row.value)
+        table["countries"].update(saved.pop("countries", {}))
+        table.update(saved)
+    return table
+
+
 def quote(shipment_type: str, destination_country: str, weight_kg: float,
-          length_cm=None, width_cm=None, height_cm=None) -> dict:
+          length_cm=None, width_cm=None, height_cm=None, table: dict | None = None) -> dict:
+    table = table or default_table()
     chargeable, dimensional = chargeable_weight(weight_kg, length_cm, width_cm, height_cm)
     if shipment_type == "domestic":
-        per_kg, carriers = DOMESTIC_PER_KG, DOMESTIC_CARRIERS
+        per_kg, carriers = table["domestic_per_kg"], table["domestic"]
     else:
-        per_kg = ZONE_PER_KG.get(destination_country, DEFAULT_PER_KG)
-        carriers = INTERNATIONAL_CARRIERS
+        per_kg = table["countries"].get(destination_country, table["default_per_kg"])
+        carriers = table["international"]
     quotes = [
-        {"carrier": name, "transit": transit, "price": round(chargeable * per_kg * mult)}
-        for name, transit, mult in carriers
+        {"carrier": c["name"], "transit": c["transit"], "price": round(chargeable * per_kg * c["multiplier"])}
+        for c in carriers if c["active"]
     ]
     return {
         "chargeable_weight_kg": round(chargeable, 2),

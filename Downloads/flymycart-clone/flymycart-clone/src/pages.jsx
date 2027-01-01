@@ -184,7 +184,7 @@ export function RatePage({ domestic = false }) {
     try {
       const q = await api('/api/rates/quote', { method:'POST', body: {
         shipment_type: tab.toLowerCase(), destination_country: country,
-        pickup_pincode: fromPin, delivery_pincode: toPin, category: cat, weight_kg: w,
+        pickup_pincode: fromPin, delivery_pincode: toPin, category: cat, weight_kg: w, phone,
         length_cm: parseFloat(dims.l)||null, width_cm: parseFloat(dims.w)||null, height_cm: parseFloat(dims.h)||null } })
       setResult({ chargeable: q.chargeable_weight_kg, dimW: q.dimensional_weight_kg,
         source:'backend estimate', rows: q.quotes.map(x => ({ n:x.carrier, t:x.transit, price:x.price })) })

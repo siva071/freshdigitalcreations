@@ -7,7 +7,7 @@ import './index.css'
 import { Header, Footer, WhatsAppFloat, MobileActionBar } from './components.jsx'
 import { HomePage, RatePage, ShopzaPage, OffersPage, SocialPage, TrackPage, SignInPage, SignUpPage, VendorPage, ProfilePage, LegalPage, NotFound } from './pages.jsx'
 import { CourierRoutePage, BlogIndexPage, BlogPostPage } from './seoPages.jsx'
-import { AdminPage } from './admin.jsx'
+const AdminPage = React.lazy(() => import('./admin/index.jsx'))
 import { SeoIndexPage, SeoPageView } from './seoPublic.jsx'
 import { cityBySlug, countryBySlug } from './seoData.js'
 import { BLOG_POSTS } from './blogData.js'
@@ -73,6 +73,11 @@ function PageSeo() {
   return null
 }
 
+// The admin panel is its own full-page screen, without the shop header and footer
+function SiteOnly({ children }) {
+  return /^\/admin(\/|$)/.test(useLocation().pathname) ? null : children
+}
+
 function ScrollTop() {
   const { pathname } = useLocation()
   useEffect(() => {
@@ -82,7 +87,7 @@ function ScrollTop() {
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode><BrowserRouter><PageSeo/><ScrollTop/><Header/>
+  <React.StrictMode><BrowserRouter><PageSeo/><ScrollTop/><SiteOnly><Header/></SiteOnly>
     <Routes>
       <Route path="/" element={<HomePage/>}/>
       <Route path="/shipping_rate" element={<RatePage/>}/>
@@ -102,8 +107,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <Route path="/blog/:slug" element={<BlogPostPage/>}/>
       <Route path="/seo" element={<SeoIndexPage/>}/>
       <Route path="/seo/:slug" element={<SeoPageView/>}/>
-      <Route path="/admin" element={<AdminPage/>}/>
+      <Route path="/admin/:section?" element={<React.Suspense fallback={<p className="p-8">Loading…</p>}><AdminPage/></React.Suspense>}/>
       <Route path="*" element={<NotFound/>}/>
     </Routes>
-  <Footer/><WhatsAppFloat/><MobileActionBar/></BrowserRouter></React.StrictMode>
+  <SiteOnly><Footer/><WhatsAppFloat/><MobileActionBar/></SiteOnly></BrowserRouter></React.StrictMode>
 )
