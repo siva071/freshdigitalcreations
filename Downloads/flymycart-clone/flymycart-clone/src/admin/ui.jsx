@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Loader2, Search, X } from 'lucide-react'
+import { API_URL } from '../lib/server.js'
 
-const API_URL = (import.meta.env.VITE_API_URL || 'https://flymycart-api.vercel.app').replace(/\/$/, '')
 const KEY = 'fmc_admin_token'
 /* Lists already seen in this visit, so a tab you come back to opens at once while it checks for news. Any save empties it. */
 const memory = new Map()

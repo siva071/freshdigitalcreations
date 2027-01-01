@@ -9,7 +9,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, ValidationError, field_validator
 from sqlalchemy import delete, func, insert, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from .. import pricing, rates, rows, site
 from ..database import get_db
@@ -66,10 +66,13 @@ def list_rows(kind: str, q: str = "", k1: str = "", k2: str = "", k3: str = "", 
         where.append(AdminRow.hi == hi)
     total, amount, active = db.execute(select(func.count(), func.coalesce(func.sum(AdminRow.amount), 0),
                                               func.count().filter(AdminRow.active)).where(*where)).one()
+    # The same numbers without search and filters, so the page needs only one request
+    every, every_on = (total, active) if len(where) == 1 else db.execute(
+        select(func.count(), func.count().filter(AdminRow.active)).where(AdminRow.kind == kind)).one()
     order = {"zone_rate": (AdminRow.k1, AdminRow.k2, AdminRow.k3, AdminRow.hi), "intl_rate": (AdminRow.k1, AdminRow.k2, AdminRow.hi),
              "zone": (AdminRow.k1,), "pincode": (AdminRow.lo,)}.get(kind, (AdminRow.position, AdminRow.id))
     items = db.scalars(select(AdminRow).where(*where).order_by(*order).limit(min(max(limit, 1), 20000)).offset(max(offset, 0)))
-    return {"total": total, "active": active, "amount": amount, "items": [rows.out(r) for r in items]}
+    return {"total": total, "active": active, "amount": amount, "all": {"total": every, "active": every_on}, "items": [rows.out(r) for r in items]}
 
 
 @router.get("/rows/{kind}/options")
@@ -353,6 +356,7 @@ def site_content(db: Session = Depends(get_db)):
         if r.active:
             found[r.kind].append(rows.out(r))
     found["banner"] = found["banner"] and sorted(found["banner"], key=lambda b: b["order"])
+    _settings = db.scalars(select(Setting).where(Setting.key.in_(("site", "slider", "home", "pages")))).all()  # one trip: the lines below reuse these
     zones = db.execute(select(AdminRow.data, AdminRow.active).where(AdminRow.kind == "zone")).all()
     def names(on):
         found = [json.loads(d) for d, a in zones if a == on]
@@ -384,7 +388,7 @@ def vendors(db: Session = Depends(get_db)):
     return [{"id": v.id, "code": v.code, "name": v.user.name, "email": v.user.email, "phone": v.user.phone, "company": v.company,
              "notes": v.notes, "discount": v.discount, "active": v.active, "created_at": _dt(v.created_at),
              "bookings": stats.get(v.user_id, (0, 0))[0], "revenue": int(stats.get(v.user_id, (0, 0))[1] or 0)}
-            for v in db.scalars(select(Vendor).order_by(Vendor.id.desc()))]
+            for v in db.scalars(select(Vendor).options(joinedload(Vendor.user)).order_by(Vendor.id.desc()))]
 
 
 @router.post("/vendors", status_code=201)

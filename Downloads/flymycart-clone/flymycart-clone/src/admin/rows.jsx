@@ -20,14 +20,13 @@ export function useRows(kind, filters = {}, limit = 50) {
   const text = useDelay(q)
   const params = new URLSearchParams({ q: text, limit: show, ...Object.fromEntries(Object.entries(filters).filter(f => f[1] !== '')) })
   const { data, err, loading, reload } = useLoad(`/api/admin/rows/${kind}?${params}`)
-  const base = useLoad(`/api/admin/rows/${kind}?limit=1`)
-  const again = async () => { await Promise.all([reload(), base.reload()]) }
-  const [act, busy] = useAct(again)
+  const all = data?.all || data // counts without search and filters
+  const [act, busy] = useAct(reload)
   const url = `/api/admin/rows/${kind}`
   const clean = ({ id, position, ...r }) => r
   return {
-    kind, q, setQ, err, loading: loading || q !== text, reload: again, act, busy, picked, setPicked, items: data?.items || [], ready: Boolean(data && base.data),
-    found: data?.total || 0, amount: data?.amount || 0, total: base.data?.total || 0, active: base.data?.active || 0,
+    kind, q, setQ, err, loading: loading || q !== text, reload, act, busy, picked, setPicked, items: data?.items || [], ready: Boolean(data),
+    found: data?.total || 0, amount: data?.amount || 0, total: all?.total || 0, active: all?.active || 0,
     more: () => setShow(show + 200),
     save: (r, done = 'Saved') => act(() => adminApi(r.id ? `${url}/${r.id}` : url, { method: r.id ? 'PUT' : 'POST', body: clean(r) }), done),
     toggle: (r, on = 'Turned on', off = 'Turned off') => act(() => adminApi(`${url}/${r.id}`, { method: 'PUT', body: { ...clean(r), active: !r.active } }), r.active ? off : on),

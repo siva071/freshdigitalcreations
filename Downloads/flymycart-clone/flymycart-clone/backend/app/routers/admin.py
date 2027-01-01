@@ -11,7 +11,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..config import ADMIN_PASSWORD, ADMIN_PASSWORD_RESET
 from ..database import get_db
@@ -110,8 +110,8 @@ def order_out(o: ShopzaOrder):
 @router.get("/stats", dependencies=[Depends(require_admin_token)])
 def stats(db: Session = Depends(get_db)):
     def count(model, *where):
-        return db.scalar(select(func.count()).select_from(model).where(*where)) or 0
-    return {
+        return select(func.count()).select_from(model).where(*where).scalar_subquery()
+    numbers = {
         "users": count(User), "bookings": count(Booking), "bookings_pending": count(Booking, Booking.status == "booked"),
         "bookings_active": count(Booking, Booking.status.not_in(["delivered", "cancelled"])),
         "products": count(Product), "products_active": count(Product, Product.is_active),
@@ -119,16 +119,17 @@ def stats(db: Session = Depends(get_db)):
         "enquiries": count(Enquiry), "enquiries_unhandled": count(Enquiry, Enquiry.handled.is_(False)),
         "vendor_applications": count(VendorApplication),
         "vendor_pending": count(VendorApplication, VendorApplication.status == "pending"),
-        "revenue_orders_total": db.scalar(select(func.coalesce(func.sum(ShopzaOrder.total), 0))) or 0,
+        "revenue_orders_total": select(func.coalesce(func.sum(ShopzaOrder.total), 0)).scalar_subquery(),
         "seo_pages": count(SeoPage), "seo_pages_published": count(SeoPage, SeoPage.status == "published"),
-        "booking_statuses": BOOKING_STATUSES + BOOKING_SIDE_STATUSES,
     }
+    row = db.execute(select(*(q.label(k) for k, q in numbers.items()))).one()  # one trip to the database
+    return {**row._mapping, "booking_statuses": BOOKING_STATUSES + BOOKING_SIDE_STATUSES}
 
 
 # ---------- bookings ----------
 @router.get("/bookings", dependencies=[Depends(require_admin_token)])
 def list_bookings(db: Session = Depends(get_db)):
-    return [booking_out(b) for b in db.scalars(select(Booking).order_by(Booking.id.desc())).all()]
+    return [booking_out(b) for b in db.scalars(select(Booking).options(joinedload(Booking.user), selectinload(Booking.events)).order_by(Booking.id.desc())).all()]
 
 
 class BookingUpdateIn(BaseModel):
@@ -310,7 +311,7 @@ ORDER_STATUSES = ["placed", "confirmed", "packed", "shipped", "delivered", "canc
 
 @router.get("/orders", dependencies=[Depends(require_admin_token)])
 def list_orders(db: Session = Depends(get_db)):
-    return [order_out(o) for o in db.scalars(select(ShopzaOrder).order_by(ShopzaOrder.id.desc())).all()]
+    return [order_out(o) for o in db.scalars(select(ShopzaOrder).options(joinedload(ShopzaOrder.user), selectinload(ShopzaOrder.items)).order_by(ShopzaOrder.id.desc())).all()]
 
 
 class OrderUpdateIn(BaseModel):
