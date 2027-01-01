@@ -43,6 +43,23 @@ const BUILT_IN = {
     { title: 'Seller price', text: 'You pay what the seller charges', icon: 'rupee', color: '#15934f' }, { title: 'No product commission', text: 'We add nothing to the product price', icon: 'percent', color: '#15934f' },
     { title: 'Rates by weight', text: 'See each carrier for your parcel', icon: 'truck', color: '#15934f' }, { title: 'Invoice and AWB', text: 'We prepare the shipping papers', icon: 'file', color: '#15934f' },
   ],
+  shop_category: [
+    { name: 'Sweets & Snacks', color: '#fff1d6', image: '/images/shop/besan-laddu.webp' },
+    { name: 'Pickles & Papad', color: '#ffe9dc', image: '/images/shop/mango-pickle.webp' },
+    { name: 'Spices & Masala', color: '#ffe3d3', image: '/images/shop/red-chilli-powder.webp' },
+    { name: 'Rice, Atta & Dal', color: '#f6efd9', image: '/images/shop/basmati-rice.webp' },
+    { name: 'Tea, Coffee & Health', color: '#e5f3e1', image: '/images/shop/assam-tea.webp' },
+    { name: 'Ethnic Wear', color: '#fce7f0', image: '/images/shop/silk-blend-saree.webp' },
+    { name: 'Pooja Needs', color: '#fff0cc', image: '/images/shop/brass-diya.webp' },
+    { name: 'Kitchen & Steel', color: '#e6edf5', image: '/images/shop/stainless-steel-kadhai.webp' },
+    { name: 'Beauty & Care', color: '#e4f4ef', image: '/images/shop/coconut-hair-oil.webp' },
+    { name: 'Gifts, Decor & Toys', color: '#ece8fb', image: '/images/shop/festive-gift-hamper.webp' },
+  ],
+  shop_banner: [
+    { main: true, title: '', text: '', button: 'Shop snacks and sweets', link: '/shopza/c/sweets-snacks', image: '/images/diwali.webp', color: '#3b0d4f' },
+    { title: 'Sarees, kurtas and bangles', text: 'Festive clothes from India, packed with care.', button: 'Shop ethnic wear', link: '/shopza/c/ethnic-wear', image: '/images/ethnic.webp', color: '#7a1236' },
+    { title: 'Fill your kitchen from India', text: 'Rice, dal, masala, tea and steel cookware.', button: 'Shop masala', link: '/shopza/c/spices-masala', image: '/images/spices.webp', color: '#0b3b2e' },
+  ],
   step: [
     { title: 'Pick products or book a courier', icon: 'cart', color: '#1257d6' }, { title: 'Agree the cost', icon: 'clipboard', color: '#d97706' }, { title: 'We buy or collect', icon: 'box', color: '#15934f' },
     { title: 'Packing and papers', icon: 'file', color: '#6d4bd8' }, { title: 'Dispatch and tracking', icon: 'plane', color: '#1257d6' }, { title: 'Delivered to the door', icon: 'home', color: '#15934f' },
@@ -101,13 +118,6 @@ export let FAQS = [
   ['Can I ship prescription medicines abroad for family or students?','Yes, for many destinations. Keep the prescription and the purchase invoice ready. We check the medicine name against destination rules before pickup.'],
   ['How do I track my shipment once it has departed?','Enter your AWB number on the track page. You can also message us on WhatsApp on the number at the top of this site.'],
   ['Are there charges beyond the quote?','The quote shows the carrier price for your chargeable weight. ShopGlobe adds no product commission. Customs duty at the destination is extra when the destination charges it.'],
-]
-
-export const PRODUCTS = [
-  { name:'Kaju Katli', tag:'Signature', desc:'Cashew sweet with a smooth finish.', rating:'5.0 (120)', price:127, mrp:134, off:'5% off', per:'₹1,272 / kg', img:'/images/kaju-katli.webp', sizes:['100 g · ₹127','250 g · ₹318','500 g · ₹636','1 kg · ₹1,272'] },
-  { name:'Motichoor Laddu', tag:'Festive pick', desc:'Soft laddu pearls made with ghee and saffron.', rating:'', price:4500, mrp:5000, off:'10% off', per:'500g', img:'/images/sweets-box.webp', sizes:['500g'] },
-  { name:'Mysore Pak', tag:'Traditional', desc:'Golden fudge with a butter texture.', rating:'4.5 (50)', price:150, mrp:200, off:'25% off', per:'₹300 / kg', img:'/images/festive.webp', sizes:['500 g · ₹150','1 kg · ₹300'] },
-  { name:'Ghee Laddu', tag:'Classic', desc:'Ghee laddu from Kanti Sweets.', rating:'4.5 (120)', price:78, mrp:82, off:'5% off', per:'₹780 / kg', img:'/images/ghee-laddu.webp', sizes:['100 g · ₹78','250 g · ₹195','500 g · ₹390','1 kg · ₹780'] },
 ]
 
 export const BRANDS = [

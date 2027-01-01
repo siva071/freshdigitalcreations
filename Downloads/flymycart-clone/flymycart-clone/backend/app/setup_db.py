@@ -16,7 +16,7 @@ from . import database
 from .config import ADMIN_EMAIL, ADMIN_PASSWORD
 from .database import Base
 from .models import Offer, Product, Setting
-from .seed import seed_admin, seed_samples
+from .seed import seed_admin, seed_samples, seed_shop
 
 KEY = "schema_version"
 # Columns added after the first release (create_all does not change existing tables)
@@ -32,6 +32,9 @@ CHANGES = (
     "ALTER TABLE bookings ADD COLUMN IF NOT EXISTS discount INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE seo_pages ADD COLUMN IF NOT EXISTS custom_css TEXT DEFAULT ''",
     "ALTER TABLE seo_pages ADD COLUMN IF NOT EXISTS custom_js TEXT DEFAULT ''",
+    "ALTER TABLE products ADD COLUMN IF NOT EXISTS category VARCHAR(120) NOT NULL DEFAULT ''",
+    "ALTER TABLE products ADD COLUMN IF NOT EXISTS unit VARCHAR(40) NOT NULL DEFAULT ''",
+    "ALTER TABLE products ADD COLUMN IF NOT EXISTS sample BOOLEAN NOT NULL DEFAULT FALSE",
 )
 # Columns that started as short VARCHARs and are now TEXT
 TEXT_COLUMNS = {
@@ -74,6 +77,7 @@ def _update(wanted: str):
             if not any(db.scalar(select(func.count()).select_from(m)) for m in (Product, Offer, Setting)):
                 seed_samples(db)
             seed_admin(db)
+            seed_shop(db)
             row = db.get(Setting, KEY)
             if row:
                 row.value = wanted
@@ -107,8 +111,8 @@ def ready():
             try:
                 _update(wanted)
             except SQLAlchemyError:
-                # Another copy may be doing the same work. Keep answering, and look again in a minute.
+                # Another copy may be doing the same work. Keep answering, and look again in a few seconds.
                 log.exception("Database update did not finish")
-                _retry_at = time.monotonic() + 60
+                _retry_at = time.monotonic() + 10
                 return
         _done = True

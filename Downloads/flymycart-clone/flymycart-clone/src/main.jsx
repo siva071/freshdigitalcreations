@@ -6,9 +6,11 @@ import { Capacitor } from '@capacitor/core'
 import './index.css'
 import { Header, Footer, WhatsAppFloat, MobileActionBar } from './components.jsx'
 import { HomePage } from './home.jsx'
-import { RatePage, ShopzaPage, OffersPage, SocialPage, TrackPage, SignInPage, SignUpPage, VendorPage, ProfilePage, LegalPage, NotFound } from './pages.jsx'
+import { RatePage, OffersPage, SocialPage, TrackPage, SignInPage, SignUpPage, VendorPage, ProfilePage, LegalPage, NotFound } from './pages.jsx'
 import { CourierRoutePage, BlogIndexPage, BlogPostPage } from './seoPages.jsx'
+const Shop = React.lazy(() => import('./shop.jsx'))
 const AdminPage = React.lazy(() => import('./admin/index.jsx'))
+const ShopStarting = () => <div role="status" aria-label="Loading" className="min-h-screen bg-slate-50"><div className="border-b border-slate-200 bg-white p-4"><div className="skeleton mx-auto h-12 max-w-7xl rounded-xl"/></div><div className="mx-auto max-w-7xl space-y-6 p-4"><div className="skeleton h-64 rounded-2xl"/><div className="grid grid-cols-2 gap-3 md:grid-cols-6">{[0, 1, 2, 3, 4, 5].map(i => <div key={i} className="skeleton h-64 rounded-xl"/>)}</div></div></div>
 // The frame of the admin panel, shown while its code downloads
 const AdminStarting = () => <div role="status" aria-label="Loading" className="min-h-screen bg-slate-50"><div className="flex items-center gap-4 border-b border-slate-200 bg-white px-4 py-4 lg:px-9"><div className="skeleton h-12 w-12 rounded-xl"/><div className="skeleton h-6 w-40 rounded-lg"/></div><div className="flex gap-3 overflow-hidden border-b border-slate-200 bg-white px-9 py-4">{[0, 1, 2, 3, 4, 5].map(i => <div key={i} className="skeleton h-8 w-32 shrink-0 rounded-lg"/>)}</div></div>
 import { SeoIndexPage, SeoPageView } from './seoPublic.jsx'
@@ -85,8 +87,10 @@ function PageSeo() {
 }
 
 // The admin panel is its own full-page screen, without the shop header and footer
-function SiteOnly({ children }) {
-  return /^\/admin(\/|$)/.test(useLocation().pathname) ? null : children
+// The store has its own header and bottom bar (shop={false} hides a part there)
+function SiteOnly({ children, shop = true }) {
+  const { pathname } = useLocation()
+  return /^\/admin(\/|$)/.test(pathname) || (!shop && /^\/shopza(\/|$)/.test(pathname)) ? null : children
 }
 
 // Each page can have its own colours, set in Admin > Website > Page texts and colours
@@ -114,12 +118,12 @@ function App() {
     window.addEventListener('site-changed', load) // sent by the admin panel after a save
     return () => { document.removeEventListener('visibilitychange', load); window.removeEventListener('site-changed', load) }
   }, [])
-  return <><PageSeo/><ScrollTop/><SiteOnly><Header/></SiteOnly>
+  return <><PageSeo/><ScrollTop/><SiteOnly shop={false}><Header/></SiteOnly>
     <PageColours><Routes>
       <Route path="/" element={<HomePage/>}/>
       <Route path="/shipping_rate" element={<RatePage/>}/>
       <Route path="/domestic-quote" element={<RatePage domestic/>}/>
-      <Route path="/shopza" element={<ShopzaPage/>}/>
+      <Route path="/shopza/*" element={<React.Suspense fallback={<ShopStarting/>}><Shop/></React.Suspense>}/>
       <Route path="/offers" element={<OffersPage/>}/>
       <Route path="/social" element={<SocialPage/>}/>
       <Route path="/track" element={<TrackPage/>}/>
@@ -137,7 +141,7 @@ function App() {
       <Route path="/admin/:section?" element={<React.Suspense fallback={<AdminStarting/>}><AdminPage/></React.Suspense>}/>
       <Route path="*" element={<NotFound/>}/>
     </Routes></PageColours>
-  <SiteOnly><Footer/><WhatsAppFloat/><MobileActionBar/></SiteOnly></>
+  <SiteOnly><Footer/></SiteOnly><SiteOnly shop={false}><WhatsAppFloat/><MobileActionBar/></SiteOnly></>
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(<React.StrictMode><BrowserRouter><App/></BrowserRouter></React.StrictMode>)

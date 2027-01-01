@@ -10,7 +10,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..config import ADMIN_PASSWORD, ADMIN_PASSWORD_RESET
@@ -21,6 +21,7 @@ from ..models import (
 )
 from ..coupons import coupon_discount
 from ..security import create_admin_token, is_admin_token, verify_password
+from .shopza import product_rows
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -86,7 +87,7 @@ def product_out(p: Product):
     return {"id": p.id, "name": p.name, "brand": p.brand, "tag": p.tag,
             "description": p.description, "price": p.price, "mrp": p.mrp,
             "image": p.image, "rating": p.rating, "is_active": p.is_active,
-            "stock": getattr(p, "stock", 0) or 0}
+            "stock": p.stock or 0, "category": p.category, "unit": p.unit, "sample": p.sample}
 
 
 def offer_out(o: Offer):
@@ -264,11 +265,13 @@ class ProductIn(BaseModel):
     rating: str = Field(default="", max_length=30)
     is_active: bool = True
     stock: int = Field(default=0, ge=0, le=100_000_000)
+    category: str = Field(default="", max_length=120)
+    unit: str = Field(default="", max_length=40)
 
 
 @router.get("/products", dependencies=[Depends(require_admin_token)])
 def list_products(db: Session = Depends(get_db)):
-    return [product_out(p) for p in db.scalars(select(Product).order_by(Product.id.desc())).all()]
+    return product_rows(db, order=Product.id.desc())
 
 
 @router.post("/products", status_code=201, dependencies=[Depends(require_admin_token)])
@@ -288,10 +291,23 @@ def update_product(product_id: int, body: ProductIn, db: Session = Depends(get_d
     dup = db.scalar(select(Product).where(Product.name == body.name, Product.id != product_id))
     if dup:
         raise HTTPException(409, "A product with this name already exists.")
-    for k, v in body.model_dump().items():
+    new = body.model_dump()
+    if body.image.startswith(f"/api/shopza/products/{product_id}/image"):
+        del new["image"]  # the short link from the list: the uploaded picture did not change
+    for k, v in new.items():
         setattr(p, k, v)
+    p.sample = False  # the owner checked it
     db.commit(); db.refresh(p)
     return product_out(p)
+
+
+@router.delete("/sample-products", dependencies=[Depends(require_admin_token)])
+def delete_samples(db: Session = Depends(get_db)):
+    ordered = select(ShopzaOrderItem.product_id)
+    n = db.execute(delete(Product).where(Product.sample, Product.id.not_in(ordered))).rowcount
+    hidden = db.execute(update(Product).where(Product.sample).values(is_active=False, sample=False)).rowcount  # in an order: keep, but hide
+    db.commit()
+    return {"message": f"{n} sample products deleted." + (f" {hidden} are in customer orders, so they are hidden." if hidden else "")}
 
 
 @router.delete("/products/{product_id}", dependencies=[Depends(require_admin_token)])

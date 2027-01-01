@@ -163,6 +163,9 @@ class ProductOut(BaseModel):
     mrp: int
     image: str
     rating: str
+    category: str = ""
+    unit: str = ""
+    left: int | None = None  # shown when only a few are left
 
 
 class OrderItemIn(BaseModel):

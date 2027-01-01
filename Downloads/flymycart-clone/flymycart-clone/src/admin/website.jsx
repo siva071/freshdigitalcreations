@@ -123,7 +123,7 @@ function HomeEditor({ go }) {
 }
 
 /** A list that starts with the website's built-in items. Editing copies them into the database first. */
-function ListEditor({ kind, title, blank, fields, empty, groups }) {
+export function ListEditor({ kind, title, blank, fields, empty, groups }) {
   const list = useRows(kind, {}, 200)
   const [form, setForm] = useState(null)
   const start = kind === 'faq' ? FAQS.map(([question, answer]) => ({ question, answer })) : kind === 'stat' ? [] : CONTENT[kind].map(({ id, position, active, ...r }) => r)
