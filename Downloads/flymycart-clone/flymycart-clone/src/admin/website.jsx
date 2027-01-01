@@ -126,7 +126,7 @@ function HomeEditor({ go }) {
 export function ListEditor({ kind, title, blank, fields, empty, groups }) {
   const list = useRows(kind, {}, 200)
   const [form, setForm] = useState(null)
-  const start = kind === 'faq' ? FAQS.map(([question, answer]) => ({ question, answer })) : kind === 'stat' ? [] : CONTENT[kind].map(({ id, position, active, ...r }) => r)
+  const start = kind === 'faq' ? FAQS.map(([question, answer]) => ({ question, answer })) : kind === 'stat' ? [] : CONTENT[kind].map(({ id, position, active, main, ...r }) => (main ? { ...r, title: page('shopza').title, text: page('shopza').text } : r)) // the first store banner shows the page text
   if (!list.ready) return <State small flat err={list.err} reload={list.reload} />
   const rows = groups ? groups.flatMap(([k, t]) => [t, ...list.items.filter(r => r.place === k)]) : list.items
   return <div className="space-y-3"><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-xl font-semibold text-slate-900">{title}</h3>{(list.total > 0 || !start.length) && <Button small icon={Plus} onClick={() => setForm({ ...blank, active: true })}>Add</Button>}</div>
