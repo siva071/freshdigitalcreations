@@ -4,7 +4,7 @@ import { api, DEMO } from './api'
 import { brand } from './brand'
 import { COUNTRIES } from './data'
 import { changed, live, SECTIONS, type Section, type Site } from './site'
-import { c, tint } from './theme'
+import { c, shade, tint } from './theme'
 
 type Content = Partial<Omit<typeof live, 'faq' | 'home' | 'site'>> & {
   site?: Partial<Site>; home?: Section[] | null; faq?: { question: string; answer: string }[] | null
@@ -17,11 +17,28 @@ const LISTS = ['service', 'trust', 'feature', 'step', 'carrier_info', 'stat', 's
 /** The name used in the quote form, so a card saved as "USA" opens "United States" */
 export const listedCountry = (name: string) => COUNTRIES.find(x => key(x) === key(name)) ?? name
 
-function apply(x: Content) {
-  if (!x.site) return
-  const s = (live.site = { ...live.site, ...x.site })
-  Object.assign(brand, { name: s.name, phone: s.phone, whatsapp: s.whatsapp, email: s.email, instagram: s.instagram, notice: s.strip_on ? s.strip : '', shopAddress: `${s.name}, ${s.shop_address}` })
-  Object.assign(c, { navy: s.color_dark, blue: s.color_main, yellow: s.color_accent, blueSoft: tint(s.color_main, 0.1), yellowSoft: tint(s.color_accent, 0.17) })
+const escape = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** Shows the current shop name in texts written while it had another one */
+function renamed<V>(value: V, shop: string): V {
+  const old = new RegExp(`${escape(shop)}|Shopza|ShopGlobe`, 'g')
+  return JSON.parse(JSON.stringify(value).replace(old, () => JSON.stringify(shop).slice(1, -1)))
+}
+function apply(raw: Content) {
+  if (!raw.site) return
+  const shop = raw.site.shop_name || brand.shopName, x: Content = { ...renamed({ ...raw, site: undefined }, shop), site: raw.site }
+  for (const k of LISTS) Object.assign(live, { [k]: renamed(live[k], shop) })
+  live.home = renamed(live.home, shop)
+  live.faq = renamed(live.faq, shop)
+  const s = (live.site = { ...live.site, ...raw.site })
+  Object.assign(brand, { name: s.name, shopName: s.shop_name, phone: s.phone, whatsapp: s.whatsapp, email: s.email, instagram: s.instagram, notice: s.strip_on ? s.strip : '', shopAddress: `${s.name}, ${s.shop_address}` })
+  const dark = s.color_dark
+  Object.assign(c, {
+    navy: dark, blue: s.color_main, yellow: s.color_accent, page: s.color_bg, bg: s.color_soft, card: s.color_card, line: s.color_line, head: s.color_head || dark, text: s.color_text, muted: s.color_text,
+    top: s.color_top || dark, topText: s.color_top_text, header: s.color_header, headerText: s.color_header_text || dark, hero: s.color_hero || dark, heroText: s.color_hero_text, foot: s.color_foot || dark, footText: s.color_foot_text,
+    onBlue: s.color_btn_text, onYellow: s.color_accent_text || dark, wa: s.color_wa, strip: s.color_strip, stripText: s.color_strip_text,
+    blueSoft: tint(s.color_main, 0.1, s.color_card), yellowSoft: tint(s.color_accent, 0.17, s.color_card),
+    green: shade('#15803d', s.color_card), red: shade('#b91c1c', s.color_card), greenSoft: tint('#15803d', 0.13, s.color_card), redSoft: tint('#b91c1c', 0.1, s.color_card),
+  })
   if (x.branch) brand.branches = x.branch.map(b => [b.name, b.address])
   const own = x.countries ?? [], known = new Set([...own, ...(x.countries_off ?? [])].map(key))
   COUNTRIES.splice(0, COUNTRIES.length, ...own, ...BUILT_IN.filter(n => !known.has(key(n))))

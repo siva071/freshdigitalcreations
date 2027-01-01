@@ -6,7 +6,7 @@ import start from './start.json'
 export type Point = { title: string; text?: string; icon: string; color: string }
 export type ServiceCard = Point & { tags: string; link: string }
 export type Carrier = { name: string; desc: string; transit: string; pickup: string; tracking: string; coverage: string; badge: string; color: string }
-export type Section = { key: string; on: boolean; badge: string; title: string; accent: string; text: string; image: string }
+export type Section = { key: string; on: boolean; badge: string; title: string; accent: string; text: string; image: string; c_bg?: string; c_head?: string; c_text?: string }
 export type Slide = { id: number; title: string; style: string; image: string; color: string; link: string }
 export type Site = typeof start.site & { phone: string; whatsapp: string; email: string }
 type Lists = {
@@ -18,7 +18,7 @@ type Lists = {
 }
 export const SECTIONS = start.home as Section[]
 export const live = {
-  site: { ...start.site, phone: brand.phone, whatsapp: brand.whatsapp, email: brand.email } as Site, home: SECTIONS, faq: start.faq as [string, string][], pages: {} as Record<string, { title: string; text: string }>,
+  site: { ...start.site, phone: brand.phone, whatsapp: brand.whatsapp, email: brand.email } as Site, home: SECTIONS, faq: start.faq as [string, string][], pages: {} as Record<string, { title: string; text: string; colors?: Record<string, string> }>,
   slider: { show: true, auto: true, dots: true, heading: '', seconds: 3 },
   ...({ ...start.lists, stat: [], slide: [], banner: [], country_rate: [], review: [], testimonial: [], video: [], contact: [] } as Lists),
 }

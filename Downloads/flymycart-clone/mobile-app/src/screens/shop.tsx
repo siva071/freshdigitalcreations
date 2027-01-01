@@ -14,7 +14,7 @@ import { Btn, Card, Chip, Empty, Field, Head, Label, Loading, Note, Pic, Row, Sc
 
 const COLLECTIONS: [string, ImageSourcePropType][] = [['Ethnic wear', photo.ethnic], ['Gifts and decor', photo.decor], ['Pooja items', photo.pooja], ['Pickles', photo.pickles], ['Sweets and snacks', photo.snacks], ['Kitchen', photo.kitchen], ['Diwali', photo.diwali], ['Holi', photo.holi], ['Golu dolls', photo.golu], ['Christmas', photo.christmas], ['New Year', photo.newyear]]
 const Thumb = ({ product, size }: { product: Product; size?: number }) => <View style={{ width: size ?? '100%', aspectRatio: 1, borderRadius: size ? 10 : 0, overflow: 'hidden', backgroundColor: c.yellowSoft, alignItems: 'center', justifyContent: 'center' }}>
-  <Pic source={picture(product.image)} label={product.name} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} fallback={<Gift size={size ? 24 : 48} color={c.navy} />} /></View>
+  <Pic source={picture(product.image)} label={product.name} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} fallback={<Gift size={size ? 24 : 48} color={c.onYellow} />} /></View>
 
 export function Shop() {
   const nav = useNav()

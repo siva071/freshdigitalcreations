@@ -18,12 +18,12 @@ import { Cart, Orders, Shop } from './src/screens/shop'
 import { loadSaved, loadSite } from './src/remote'
 import { live, useSite } from './src/site'
 import { StoreProvider, useStore } from './src/store'
-import { c, f } from './src/theme'
+import { c, f, readable } from './src/theme'
 import { Loading, T } from './src/ui'
 
 const Tab = createBottomTabNavigator<TabParams>()
 const Stack = createNativeStackNavigator<StackParams>()
-const icon = (Icon: LucideIcon) => ({ focused }: { focused: boolean }) => <View style={{ width: 52, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? c.yellow : 'transparent' }}><Icon color={focused ? c.navy : c.muted} size={22} /></View>
+const icon = (Icon: LucideIcon) => ({ focused }: { focused: boolean }) => <View style={{ width: 52, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? c.yellow : 'transparent' }}><Icon color={focused ? c.onYellow : c.muted} size={22} /></View>
 
 /** The website's header: notice strip, dark line, then the logo on white */
 function TopBar() {
@@ -33,13 +33,13 @@ function TopBar() {
   const { signedIn } = useStore()
   const round = { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' } as const
   return (
-    <View style={{ backgroundColor: c.navy, paddingTop: inset.top }}>
-      {brand.notice ? <View style={{ backgroundColor: '#fbbf24', padding: 6 }}><T k="small" color="#07122e" style={{ textAlign: 'center' }}>{brand.notice}</T></View> : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8, gap: 12 }}><T k="small" numberOfLines={1} color="#fff" style={{ flex: 1 }}>{live.site.topline.split('\n')[0]}</T>
-        {brand.phone ? <Pressable accessibilityRole="button" accessibilityLabel={`Call ${brand.phone}`} hitSlop={10} onPress={() => { Linking.openURL(`tel:${brand.phone.replace(/[^+\d]/g, '')}`).catch(() => {}) }} style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><Phone size={13} color="#fff" /><T k="small" color="#fff">{brand.phone}</T></Pressable> : null}</View>
-      <View style={{ height: 62, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: c.line }}><View style={{ flex: 1 }}><Logo /></View>
+    <View style={{ backgroundColor: c.top, paddingTop: inset.top }}>
+      {brand.notice ? <View style={{ backgroundColor: c.strip, padding: 6 }}><T k="small" color={c.stripText} style={{ textAlign: 'center' }}>{brand.notice}</T></View> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8, gap: 12 }}><T k="small" numberOfLines={1} color={c.topText} style={{ flex: 1 }}>{live.site.topline.split('\n')[0]}</T>
+        {brand.phone ? <Pressable accessibilityRole="button" accessibilityLabel={`Call ${brand.phone}`} hitSlop={10} onPress={() => { Linking.openURL(`tel:${brand.phone.replace(/[^+\d]/g, '')}`).catch(() => {}) }} style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><Phone size={13} color={c.topText} /><T k="small" color={c.topText}>{brand.phone}</T></Pressable> : null}</View>
+      <View style={{ height: 62, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.header, borderBottomWidth: 1, borderColor: c.line }}><View style={{ flex: 1 }}><Logo /></View>
         <Pressable accessibilityRole="button" accessibilityLabel="Chat with us" onPress={() => contact(nav, 'Help', `Hi ${brand.name}, I need help.`)} style={{ ...round, backgroundColor: '#e8f7ee' }}><MessageCircle size={21} color="#15803d" /></Pressable>
-        {signedIn ? null : <Pressable accessibilityRole="button" onPress={() => nav.navigate('SignIn')} style={{ ...round, width: undefined, paddingHorizontal: 14, backgroundColor: c.blue }}><T b style={{ fontSize: 15 }} color="#fff">Sign in</T></Pressable>}</View>
+        {signedIn ? null : <Pressable accessibilityRole="button" onPress={() => nav.navigate('SignIn')} style={{ ...round, width: undefined, paddingHorizontal: 14, backgroundColor: c.blue }}><T b style={{ fontSize: 15 }} color={c.onBlue}>Sign in</T></Pressable>}</View>
     </View>
   )
 }
@@ -49,7 +49,7 @@ function Main() {
   const { cartCount } = useStore()
   const inset = useSafeAreaInsets()
   return (
-    <Tab.Navigator screenOptions={{ header: () => <TopBar />, tabBarActiveTintColor: c.navy, tabBarInactiveTintColor: c.muted, tabBarStyle: { height: 70 + inset.bottom, paddingTop: 6, paddingBottom: 8 + inset.bottom, borderTopColor: c.line }, tabBarLabelStyle: { fontSize: 12.5, fontFamily: f.bold }, tabBarBadgeStyle: { backgroundColor: c.blue, color: '#fff', fontFamily: f.bold } }}>
+    <Tab.Navigator screenOptions={{ header: () => <TopBar />, tabBarActiveTintColor: c.head, tabBarInactiveTintColor: c.muted, tabBarStyle: { backgroundColor: c.card, height: 70 + inset.bottom, paddingTop: 6, paddingBottom: 8 + inset.bottom, borderTopColor: c.line }, tabBarLabelStyle: { fontSize: 12.5, fontFamily: f.bold }, tabBarBadgeStyle: { backgroundColor: c.blue, color: c.onBlue, fontFamily: f.bold } }}>
       <Tab.Screen name="Home" component={Home} options={{ tabBarIcon: icon(House) }} />
       <Tab.Screen name="Rates" component={Rates} options={{ title: 'Prices', tabBarIcon: icon(Calculator) }} />
       <Tab.Screen name="Shop" component={Shop} options={{ title: brand.shopName, tabBarIcon: icon(ShoppingBag), tabBarBadge: cartCount || undefined }} />
@@ -73,7 +73,7 @@ function Root() {
   if (!ready || !site || (!fonts && !fontError)) return <Loading />
   return (
     <NavigationContainer theme={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, background: c.bg, primary: c.blue } }} documentTitle={{ formatter: () => brand.name }}>
-      <Stack.Navigator screenOptions={{ headerStyle: { backgroundColor: c.navy }, headerTintColor: '#fff', headerTitleStyle: { fontFamily: f.bold, fontSize: 18 }, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal' }}>
+      <Stack.Navigator screenOptions={{ headerStyle: { backgroundColor: c.navy }, headerTintColor: readable('#ffffff', c.navy), headerTitleStyle: { fontFamily: f.bold, fontSize: 18 }, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal' }}>
         <Stack.Screen name="Main" component={Main} options={{ headerShown: false }} />
         <Stack.Screen name="Results" component={Results} options={{ title: 'Prices' }} />
         <Stack.Screen name="Book" component={Book} options={{ title: 'Book a pickup' }} />
