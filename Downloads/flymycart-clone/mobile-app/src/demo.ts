@@ -1,5 +1,5 @@
 // In-memory stand-in for the backend. Only used when EXPO_PUBLIC_DEMO=1 (the browser preview).
-import type { Booking, Order, Product, Shipment, User } from './api'
+import type { Address, Bill, Booking, Order, Product, Shipment, User } from './api'
 
 const ZONE: Record<string, number> = { 'United Arab Emirates': 420, 'Saudi Arabia': 480, Qatar: 480, Singapore: 520, Malaysia: 520, 'United Kingdom': 680, 'United States': 780, Canada: 820, Australia: 860, 'New Zealand': 920 }
 const EU = ['Germany', 'France', 'Netherlands', 'Ireland', 'Italy']
@@ -12,6 +12,7 @@ const products: Product[] = [
 let user: User | null = null
 const bookings: Booking[] = []
 const orders: Order[] = []
+let addresses: Address[] = []
 
 function quote(s: Shipment) {
   const dim = s.length_cm && s.width_cm && s.height_cm ? (s.length_cm * s.width_cm * s.height_cm) / 5000 : 0
@@ -50,10 +51,27 @@ export async function demoApi(path: string, method: string, body: any, token: st
   }
   if (path.startsWith('/api/track/')) return bookings.find(b => b.awb === path.slice(11)) ?? fail('No shipment found for this AWB number.')
   if (path === '/api/shopza/products') return products
-  if (path === '/api/shopza/orders') {
+  const bill = (b: any): Bill => {
+    const lines = b.items.map((l: any) => ({ p: products.find(x => x.id === l.product_id)!, n: l.quantity }))
+    const goods = lines.reduce((t: number, l: any) => t + l.p.price * l.n, 0), mrp = lines.reduce((t: number, l: any) => t + l.p.mrp * l.n, 0), shipping = goods >= 499 ? 0 : 49
+    return { items: lines.reduce((t: number, l: any) => t + l.n, 0), mrp, goods, discount: 0, coupon: '', coupon_error: b.coupon ? 'This coupon code is not correct.' : '', options: [{ id: 'standard', name: 'Standard delivery', transit: '2 to 5 days', price: shipping }], option: 'standard', shipping, delivery_error: '', handling: 0, total: goods + shipping, weight_kg: 1, min_order: 0, methods: ['cod'] }
+  }
+  if (path === '/api/shopza/config') return { fee: 49, free_above: 499, eta: '2 to 5 days', handling: 0, min_order: 0, cod: true, cod_limit: 5000, online: false }
+  if (path === '/api/shopza/summary') return bill(body)
+  if (path.startsWith('/api/addresses')) {
+    const id = Number(path.split('/')[3])
+    if (method === 'GET') return addresses
+    if (method === 'DELETE') { addresses = addresses.filter(x => x.id !== id); return null }
+    const a: Address = { ...body, id: id || Date.now() }
+    addresses = id ? addresses.map(x => (x.id === id ? a : x)) : [...addresses, a]
+    return a
+  }
+  if (path.startsWith('/api/shopza/orders')) {
+    const [, , , , id, step] = path.split('/')
+    if (id) { const o = orders.find(x => x.id === Number(id)) ?? fail('Order not found.')!; if (step === 'cancel') { o.status = 'cancelled'; o.events = [...(o.events ?? []), { status: 'cancelled', at: now }] } return { ...o } }
     if (method === 'GET') return orders
-    const items = body.items.map((l: any) => { const p = products.find(x => x.id === l.product_id)!; return { product_id: p.id, product_name: p.name, unit_price: p.price, quantity: l.quantity } })
-    const o: Order = { id: orders.length + 1, total: items.reduce((s: number, i: any) => s + i.unit_price * i.quantity, 0), status: 'placed', payment_status: 'pending', delivery_country: body.delivery_country, created_at: now, items }
+    const b = bill(body)
+    const o: Order = { id: orders.length + 1, total: b.total, goods: b.goods, discount: 0, coupon_code: '', shipping: b.shipping, shipping_method: 'Standard delivery, 2 to 5 days', handling: 0, status: 'placed', payment_status: 'pending', payment_method: body.payment_method, delivery_country: body.address.country, address: body.address, events: [{ status: 'placed', at: now }], created_at: now, items: body.items.map((l: any) => { const p = products.find(x => x.id === l.product_id)!; return { product_id: p.id, product_name: p.name, unit_price: p.price, quantity: l.quantity } }) }
     orders.unshift(o)
     return o
   }
