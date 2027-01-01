@@ -603,7 +603,7 @@ export function SeoPagesAdmin({ adminApi }) {
 
   return (
     <div className="space-y-5">
-      {err && <p className="text-red-600 font-semibold">{err}</p>}
+      {err && list && <p className="text-red-600 font-semibold">{err}</p>}
       {msg && <p className="bg-green-50 text-green-800 font-semibold rounded-xl p-3 text-sm">{msg}</p>}
       <div className="rounded-2xl bg-white p-5 shadow-md sm:p-7"><div className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-3xl font-bold text-slate-900">SEO Pages</h1><p className="mt-1 text-lg text-slate-600">Create and manage SEO-friendly static pages</p></div>
         <div className="flex flex-wrap gap-3"><Button tone="plain" icon={Upload} onClick={() => setShowImport(v => !v)}>Import JSON</Button><Button icon={Plus} onClick={openCreate} className="bg-gradient-to-r from-blue-600 to-teal-600 hover:opacity-90">Create Page</Button></div></div>
@@ -624,7 +624,7 @@ export function SeoPagesAdmin({ adminApi }) {
           <button className={btnCls} onClick={() => doImport(importText)} disabled={!importText.trim()}>Import pasted JSON</button>
         </div>
       )}
-      {!list ? <State reload={() => {}} /> : (
+      {!list ? <State small err={err} reload={() => { setErr(''); load() }} /> : (
         <>
           <Table head={['Page', 'Category', 'Status', 'Social', 'Updated', 'Actions']} rows={list.items} empty="No pages found. Press Create Page to add one." render={p => {
             const patch = body => act(() => adminApi(`/api/admin/seo-pages/${p.id}`, { method: 'PATCH', body })), live = p.status === 'published'
