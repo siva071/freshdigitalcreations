@@ -5,6 +5,7 @@ import { ArrowLeft, Check, CircleCheck, FileText, MapPin, Package, Upload, User,
 import { api, getToken, isLoggedIn, setToken } from './lib/api.js'
 import { API_URL } from './lib/server.js'
 import { DIAL, dialCountry } from './lib/dial.js'
+import { usePlace } from './lib/pincode.js'
 import { DRAFT, FORM, OFFER, keep, load } from './lib/draft.js'
 
 const rupees = n => '₹' + Number(n).toLocaleString('en-IN')
@@ -64,7 +65,7 @@ function Done({ b, file }) {
 /* ---------- the page ---------- */
 export default function BookingPage() {
   const [draft] = useState(() => load(DRAFT))
-  const [f, setF] = useState(() => ({ sender_name: '', sender: { country: 'India', number: draft?.phone || '' }, pickup_address: '', receiver_name: '', receiver: { country: dialCountry(draft?.destination_country) || 'India', number: '' }, receiver_address: '', notes: '', insurance: false, ...load(FORM) }))
+  const [f, setF] = useState(() => ({ sender_name: '', sender: { country: 'India', number: draft?.phone || '' }, pickup_address: '', receiver_name: '', receiver: { country: dialCountry(draft?.destination_country) || 'India', number: '' }, receiver_address: '', notes: '', insurance: false, from_city: '', from_state: '', to_city: '', to_state: '', ...load(FORM) }))
   const [file, setFile] = useState(null), [place, setPlace] = useState('')
   const [typed, setTyped] = useState(() => load(OFFER) || ''), [coupon, setCoupon] = useState(typed), [round, setRound] = useState(0)
   const [bill, setBill] = useState(null), [billErr, setBillErr] = useState(''), [loading, setLoading] = useState(true)
@@ -72,6 +73,10 @@ export default function BookingPage() {
   const ask = draft && { shipment_type: draft.shipment_type, destination_country: draft.destination_country || '', pickup_pincode: draft.shipment_type === 'domestic' ? draft.pickup_pincode : '', delivery_pincode: draft.shipment_type === 'domestic' ? draft.delivery_pincode : '', category: draft.category, weight_kg: draft.weight_kg, length_cm: draft.length_cm, width_cm: draft.width_cm, height_cm: draft.height_cm, carrier: draft.carrier, coupon }
   const set = (k, v) => setF(x => ({ ...x, [k]: v })), box = k => ({ value: f[k], onChange: e => set(k, e.target.value) })
   const failed = (e, show) => { if (e.status === 401) { setToken(null); setOut(true) } else show(e.status ? e.message : 'We cannot reach the server. Check your internet and try again.') }
+  // Inside India: the pincode gives the city and state. The customer can still change them.
+  const domestic = draft?.shipment_type === 'domestic', from = usePlace(domestic ? draft.pickup_pincode : ''), to = usePlace(domestic ? draft.delivery_pincode : '')
+  useEffect(() => { if (from || to) setF(x => ({ ...x, from_city: x.from_city || from?.city || '', from_state: x.from_state || from?.state || '', to_city: x.to_city || to?.city || '', to_state: x.to_state || to?.state || '' })) }, [from, to])
+  const full = (address, k, pin) => (domestic ? `${address.trim()}\n${f[`${k}_city`].trim()}, ${f[`${k}_state`].trim()} ${pin}` : address)
   useEffect(() => { document.title = 'Complete your booking' }, [])
   useEffect(() => { if (draft && !done) keep(FORM, f) }, [f])
   useEffect(() => { if (!out && draft) api('/api/auth/me', { auth: true }).then(u => setF(x => ({ ...x, sender_name: x.sender_name || u.name }))).catch(e => failed(e, () => {})) }, [])
@@ -100,19 +105,19 @@ export default function BookingPage() {
     if (bad) return setErr(bad)
     setBusy(true)
     try {
-      const b = await api('/api/bookings/confirm', { method: 'POST', auth: true, body: { ...ask, coupon: bill.coupon, sender_name: f.sender_name, phone: fullPhone(f.sender), pickup_address: f.pickup_address, receiver_name: f.receiver_name, receiver_phone: fullPhone(f.receiver), receiver_address: f.receiver_address, notes: f.notes, insurance: f.insurance, payment_method: pay, total: bill.total, wallet_used: part } })
+      const b = await api('/api/bookings/confirm', { method: 'POST', auth: true, body: { ...ask, coupon: bill.coupon, sender_name: f.sender_name, phone: fullPhone(f.sender), pickup_address: full(f.pickup_address, 'from', draft.pickup_pincode), receiver_name: f.receiver_name, receiver_phone: fullPhone(f.receiver), receiver_address: full(f.receiver_address, 'to', draft.delivery_pincode), notes: f.notes, insurance: f.insurance, payment_method: pay, total: bill.total, wallet_used: part } })
       keep(DRAFT, null); keep(FORM, null); keep(OFFER, null); setDone(b); window.scrollTo(0, 0)
     } catch (x) { if (x.status === 409) setRound(n => n + 1); failed(x, m => setErr(x.status ? m : 'We cannot reach the server. Look in My account before you try again, because the booking may be saved.')); setBusy(false) }
   }
   const fact = (k, v) => <div><dt className="text-sm text-slate-500">{k}</dt><dd className="font-bold text-navy">{v}</dd></div>
   const cost = (k, v, c = '') => <div className={`flex justify-between gap-3 ${c}`}><dt>{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>
-  const domestic = draft.shipment_type === 'domestic'
+  const town = k => domestic && <div className="grid gap-5 sm:grid-cols-2"><Label text="City *"><input className="input" required maxLength={80} {...box(`${k}_city`)} /></Label><Label text="State *"><input className="input" required maxLength={80} {...box(`${k}_state`)} /></Label></div>
   return <div className="bg-slate-50 pb-16 pt-8"><div className="mx-auto max-w-6xl px-4"><Link to={domestic ? '/domestic-quote' : '/shipping_rate'} className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"><ArrowLeft size={18} />Back to quotes</Link>
     <div className="mb-8 mt-2 text-center"><h1 className="text-3xl font-black text-navy sm:text-4xl">Complete your booking</h1><p className="mt-2 text-slate-600">Fill in the details to confirm your shipment</p></div>
     <form onSubmit={confirm} className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]"><div className="min-w-0 space-y-6">
         <Box icon={User} title="Sender information"><div className="grid gap-5 sm:grid-cols-2"><Label text="Full name *"><input className="input" required minLength={2} maxLength={120} autoComplete="name" {...box('sender_name')} /></Label><Phone value={f.sender} onChange={v => set('sender', v)} /></div>
-          <div><Label text={domestic ? `Pickup address, pincode ${draft.pickup_pincode} *` : 'Address *'}><textarea className="input min-h-28" required maxLength={1000} autoComplete="street-address" {...box('pickup_address')} /></Label><button type="button" onClick={here} className="mt-2 inline-flex items-center gap-2 font-semibold text-brand hover:underline"><MapPin size={18} />Use current location</button><p role="status" className="text-sm text-slate-500">{place || 'This adds a Google Maps link of your position to the address.'}</p></div><Document file={file} onChange={setFile} /></Box>
-        <Box icon={UserRound} title="Receiver information"><div className="grid gap-5 sm:grid-cols-2"><Label text="Full name *"><input className="input" required minLength={2} maxLength={120} autoComplete="off" {...box('receiver_name')} /></Label><Phone value={f.receiver} onChange={v => set('receiver', v)} /></div><Label text={domestic ? `Address, pincode ${draft.delivery_pincode} *` : `Address in ${draft.destination_country} *`}><textarea className="input min-h-28" required maxLength={1000} autoComplete="off" {...box('receiver_address')} /></Label></Box>
+          <div><Label text={domestic ? `Pickup address, pincode ${draft.pickup_pincode} *` : 'Address *'}><textarea className="input min-h-28" required maxLength={800} autoComplete="street-address" {...box('pickup_address')} /></Label><button type="button" onClick={here} className="mt-2 inline-flex items-center gap-2 font-semibold text-brand hover:underline"><MapPin size={18} />Use current location</button><p role="status" className="text-sm text-slate-500">{place || 'This adds a Google Maps link of your position to the address.'}</p></div>{town('from')}<Document file={file} onChange={setFile} /></Box>
+        <Box icon={UserRound} title="Receiver information"><div className="grid gap-5 sm:grid-cols-2"><Label text="Full name *"><input className="input" required minLength={2} maxLength={120} autoComplete="off" {...box('receiver_name')} /></Label><Phone value={f.receiver} onChange={v => set('receiver', v)} /></div><Label text={domestic ? `Address, pincode ${draft.delivery_pincode} *` : `Address in ${draft.destination_country} *`}><textarea className="input min-h-28" required maxLength={800} autoComplete="off" {...box('receiver_address')} /></Label>{town('to')}</Box>
         <Box icon={FileText} title="Additional information"><Label text="Notes (optional)"><textarea className="input min-h-24" maxLength={1000} {...box('notes')} /></Label><label className="flex cursor-pointer items-start gap-3"><input type="checkbox" className="mt-1 h-5 w-5 accent-blue-600" checked={f.insurance} onChange={e => set('insurance', e.target.checked)} /><span><b className="text-navy">I want insurance</b><span className="block text-sm text-slate-500">It is not in this total. We tell you the price before pickup.</span></span></label></Box></div>
       <aside aria-label="Booking summary" className="card space-y-5 p-5 sm:p-6"><h2 className="flex items-center gap-3 text-xl font-extrabold text-navy"><Package size={22} className="text-brand" />Booking summary</h2>
         <dl className="grid grid-cols-2 gap-4">{fact('Service', draft.carrier)}{fact(domestic ? 'Route' : 'Destination', domestic ? `${draft.pickup_pincode} to ${draft.delivery_pincode}` : draft.destination_country)}{fact('Weight', `${draft.weight_kg} kg${bill && bill.chargeable_weight_kg !== draft.weight_kg ? `, billed ${bill.chargeable_weight_kg} kg` : ''}`)}{fact('Category', draft.category)}</dl>

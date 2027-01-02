@@ -5,7 +5,7 @@ import random
 import time
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, Path, Query
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -33,6 +33,12 @@ def rate_quote(body: QuoteIn, token: str | None = Depends(oauth2_scheme), db: Se
     _save_quote(db, body, user, result["quotes"])
     return QuoteOut(note=ESTIMATE_NOTE, shipment_type=body.shipment_type,
                     destination_country=body.destination_country, gst_percent=booking_money.gst_percent(db, result), **result)
+
+
+@router.get("/pincode/{pin}")
+def pincode_place(pin: str = Path(pattern=r"^[1-9]\d{5}$"), db: Session = Depends(get_db)):
+    """City and state for a pincode from Admin > Domestic Pincodes. Empty texts when it is not in the list."""
+    return pricing.place_of(db, int(pin))
 
 
 def _last10(phone: str) -> str:

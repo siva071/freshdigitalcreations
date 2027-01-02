@@ -6,6 +6,7 @@ import { Plane, ShoppingBag, Truck, PackageSearch, Globe2, MapPin, CheckCircle2,
 import { Badge, Fade, Logo } from './components.jsx'
 import { Go } from './homeParts.jsx'
 import { OFFER, keep, startBooking } from './lib/draft.js'
+import { placeText, usePlace } from './lib/pincode.js'
 import { BRAND, SHOP, CONTENT, COUNTRIES, RATE_CATEGORIES, SITE, PHONE, EMAIL, page, waLink } from './data.js'
 
 const Section = ({ eyebrow, title, sub, children, dark }) => (
@@ -24,6 +25,8 @@ const Section = ({ eyebrow, title, sub, children, dark }) => (
 /* ---------------- SHIPPING RATE / DOMESTIC ---------------- */
 // Estimate only. This table is not the real price list. Confirm the price on WhatsApp.
 const ZONE = { 'United Arab Emirates':420,'Saudi Arabia':480,'Qatar':480,'Singapore':520,'Malaysia':520,'United Kingdom':680,'Germany':720,'France':720,'Netherlands':720,'Ireland':720,'United States':780,'Canada':820,'Australia':860,'New Zealand':920,'Italy':720 }
+/** Under a pincode box: the city and state the team saved for it */
+export function PinPlace({ pin }) { const text = placeText(usePlace(pin)); return <span role="status" className="mt-1 block min-h-5 text-sm font-bold text-green-700">{text}</span> }
 export function RatePage({ domestic = false }) {
   const [params] = useSearchParams()
   const [tab, setTab] = useState(domestic ? 'Domestic' : 'International')
@@ -83,8 +86,8 @@ export function RatePage({ domestic = false }) {
           <label className="font-bold text-navy">Destination country *</label>
           <select className="input mt-1" value={country} onChange={e => setCountry(e.target.value)}><option value="">Select country</option>{[...new Set([...COUNTRIES, country].filter(Boolean))].map(c => <option key={c}>{c}</option>)}</select>
         </> : <div className="grid sm:grid-cols-2 gap-4">
-          <div><label className="font-bold text-navy">Pickup Pincode *</label><input className="input mt-1" maxLength={6} value={fromPin} onChange={e => setFromPin(e.target.value.replace(/\D/g,''))} placeholder="560043"/></div>
-          <div><label className="font-bold text-navy">Delivery Pincode *</label><input className="input mt-1" maxLength={6} value={toPin} onChange={e => setToPin(e.target.value.replace(/\D/g,''))} placeholder="110001"/></div>
+          <div><label className="font-bold text-navy">Pickup Pincode *</label><input className="input mt-1" maxLength={6} value={fromPin} onChange={e => setFromPin(e.target.value.replace(/\D/g,''))} placeholder="560043" aria-label="Pickup pincode" inputMode="numeric"/><PinPlace pin={fromPin}/></div>
+          <div><label className="font-bold text-navy">Delivery Pincode *</label><input className="input mt-1" maxLength={6} value={toPin} onChange={e => setToPin(e.target.value.replace(/\D/g,''))} placeholder="110001" aria-label="Delivery pincode" inputMode="numeric"/><PinPlace pin={toPin}/></div>
         </div>}
         <label className="font-bold text-navy block mt-5">Package category *</label>
         <select className="input mt-1" value={cat} onChange={e => setCat(e.target.value)}><option value="">Select category</option>{[...new Set([...RATE_CATEGORIES, cat].filter(Boolean))].map(c => <option key={c}>{c}</option>)}</select>

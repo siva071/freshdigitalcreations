@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { isLoggedIn, setToken } from './lib/api.js'
+import { placeText, usePlace } from './lib/pincode.js'
 import { motion, useInView, useReducedMotion } from 'framer-motion'
 import { styled } from 'goober'
 import { Phone, MessageCircle, Menu, X, Globe, ChevronDown, MapPin, Mail, Star, Truck, PackageSearch, UserRound, UserPlus, LifeBuoy, Instagram, Facebook, ArrowRight } from 'lucide-react'
@@ -197,7 +198,8 @@ export function QuoteWidget() {
     else if (tab === 'Domestic') nav(`/domestic-quote?${q({ ...pins, weight })}`)
     else nav(`/shipping_rate?${q({ country: place, category: cat, weight })}`)
   }
-  const pin = (k, label) => <label className="block"><span className="text-sm font-bold">{label}</span><input className="input mt-1" required inputMode="numeric" pattern="[0-9]{6}" title="6-digit pincode" maxLength={6} placeholder={k === 'from' ? '560043' : '110001'} value={pins[k]} onChange={e => setPins({ ...pins, [k]: e.target.value.replace(/\D/g, '') })}/></label>
+  const places = { from: usePlace(pins.from), to: usePlace(pins.to) }
+  const pin = (k, label) => <label className="block"><span className="text-sm font-bold">{label}</span><input className="input mt-1" required inputMode="numeric" pattern="[0-9]{6}" title="6-digit pincode" maxLength={6} placeholder={k === 'from' ? '560043' : '110001'} value={pins[k]} onChange={e => setPins({ ...pins, [k]: e.target.value.replace(/\D/g, '') })}/><span role="status" className="mt-1 block text-xs font-bold text-green-700">{placeText(places[k])}</span></label>
   return (
     <form className="bg-white rounded-3xl shadow-2xl shadow-slate-300/60 border border-slate-100 p-5 sm:p-8 text-navy" onSubmit={go}>
       <div role="tablist" aria-label="What do you need?" className="grid grid-cols-3 sm:flex gap-2 sm:gap-3 border-b pb-5">{[['International', 'International courier', Globe, `${COUNTRIES.length} countries`], ['Domestic', 'Inside India', Truck, 'By pincode'], ['Track', 'Track package', PackageSearch, 'By AWB']].map(([k, t, Icon, note]) => (

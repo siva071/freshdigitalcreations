@@ -4,6 +4,7 @@ import { Link, NavLink, Navigate, useLocation, useNavigate, useSearchParams } fr
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Gift, Heart, Home, IndianRupee, LayoutGrid, MapPin, MessageCircle, Minus, PackageCheck, Pencil, Plus, RotateCcw, Search, ShieldCheck, ShoppingCart, Smartphone, Tag, Trash2, Truck, UserRound, Wallet, X } from 'lucide-react'
 import { api, isLoggedIn, setToken } from './lib/api.js'
 import { pic } from './lib/server.js'
+import { findPlace, isPin } from './lib/pincode.js'
 import { OFFER, keep as keepTab, load as loadTab } from './lib/draft.js'
 import { BRAND, BRANDS, CONTENT, COUNTRIES, PHONE, SHOP, SITE, page, waLink } from './data.js'
 
@@ -310,7 +311,18 @@ const addressText = a => [a.line1, a.line2, a.city, a.state, a.pincode, a.countr
 const addressProblem = a => a.country === 'India' && !/^[1-9]\d{5}$/.test(a.pincode.trim()) ? 'Enter a 6-digit pincode.' : a.country === 'India' && !/^[6-9]\d{9}$/.test(a.phone.replace(/\D/g, '').slice(-10)) ? 'Enter a 10-digit Indian mobile number.' : a.phone.replace(/\D/g, '').length < 7 ? 'Enter a phone number the courier can call.' : ''
 function AddressForm({ value, onSaved, onCancel }) {
   const [f, setF] = useState(value), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
-  const set = k => e => setF({ ...f, [k]: e.target.value }), india = f.country === 'India'
+  const set = k => e => setF({ ...f, [k]: e.target.value }), india = f.country === 'India', filled = useRef('')
+  const setPin = e => {
+    const pincode = e.target.value
+    setF({ ...f, pincode })
+    if (india && isPin(pincode)) findPlace(pincode).then(p => {
+      setF(x => { // a city that the customer typed stays
+        if (x.pincode !== pincode || x.country !== 'India') return x
+        const city = p.city && (!x.city || x.city === filled.current) ? (filled.current = p.city) : x.city
+        return { ...x, city, state: p.state || x.state }
+      })
+    })
+  }
   const save = async e => {
     e.preventDefault()
     const bad = addressProblem(f)
@@ -319,7 +331,7 @@ function AddressForm({ value, onSaved, onCancel }) {
     const { id, ...body } = f
     try { onSaved(await api(`/api/addresses${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', auth: true, body: Object.fromEntries(Object.entries(body).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v])) })) } catch (x) { setErr(x.status ? x.message : 'We cannot reach the store. Try again.'); setBusy(false) }
   }
-  return <form onSubmit={save} className="grid gap-4 sm:grid-cols-2"><Input label="Country"><Countries value={f.country} onChange={set('country')} /></Input><Input label={india ? 'Pincode' : 'Postal code'} required maxLength={12} inputMode={india ? 'numeric' : undefined} autoComplete="postal-code" value={f.pincode} onChange={set('pincode')} /><Input label="Receiver name" required maxLength={120} autoComplete="name" value={f.full_name} onChange={set('full_name')} /><Input label="Phone number" type="tel" required maxLength={20} autoComplete="tel" value={f.phone} onChange={set('phone')} placeholder={india ? '' : 'With country code'} /><Input wide label="House, building and street" required minLength={3} maxLength={255} autoComplete="address-line1" value={f.line1} onChange={set('line1')} /><Input wide label="Area or landmark (optional)" maxLength={255} autoComplete="address-line2" value={f.line2} onChange={set('line2')} /><Input label="City" required maxLength={80} value={f.city} onChange={set('city')} /><Input label="State or region" required={india} maxLength={80} value={f.state} onChange={set('state')} />
+  return <form onSubmit={save} className="grid gap-4 sm:grid-cols-2"><Input label="Country"><Countries value={f.country} onChange={set('country')} /></Input><Input label={india ? 'Pincode' : 'Postal code'} required maxLength={12} inputMode={india ? 'numeric' : undefined} autoComplete="postal-code" value={f.pincode} onChange={setPin} hint={india ? 'We fill in the state for you when we know the pincode.' : ''} /><Input label="Receiver name" required maxLength={120} autoComplete="name" value={f.full_name} onChange={set('full_name')} /><Input label="Phone number" type="tel" required maxLength={20} autoComplete="tel" value={f.phone} onChange={set('phone')} placeholder={india ? '' : 'With country code'} /><Input wide label="House, building and street" required minLength={3} maxLength={255} autoComplete="address-line1" value={f.line1} onChange={set('line1')} /><Input wide label="Area or landmark (optional)" maxLength={255} autoComplete="address-line2" value={f.line2} onChange={set('line2')} /><Input label="City" required maxLength={80} value={f.city} onChange={set('city')} /><Input label="State or region" required={india} maxLength={80} value={f.state} onChange={set('state')} />
     <fieldset className="sm:col-span-2"><legend className="mb-2 font-semibold text-navy">Save as</legend><div className="flex flex-wrap gap-2">{['Home', 'Work', 'Other'].map(l => <button key={l} type="button" aria-pressed={f.label === l} onClick={() => setF({ ...f, label: l })} className={`rounded-full border px-5 py-2 font-semibold ${ring} ${f.label === l ? 'border-brand bg-brand text-white' : 'border-slate-300 text-navy'}`}>{l}</button>)}</div></fieldset>
     <div className="space-y-3 sm:col-span-2"><Wrong>{err}</Wrong><div className="flex gap-3"><button type="submit" disabled={busy} className="btn bg-brand text-white disabled:opacity-60">Save address</button>{onCancel && <button type="button" onClick={onCancel} className="btn border border-slate-300 text-navy">Cancel</button>}</div></div></form>
 }
