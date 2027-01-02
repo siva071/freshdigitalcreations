@@ -35,3 +35,7 @@ ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "").strip().lower()
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
 # Set to 1 to sign in with ADMIN_PASSWORD again if the password changed in the panel is lost
 ADMIN_PASSWORD_RESET = os.getenv("ADMIN_PASSWORD_RESET", "") == "1"
+# AI support agent (agent.py). Without a key the chat answers that it is not set up.
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+# The first model answers; the next ones are used when it is busy
+GEMINI_MODELS = [m.strip() for m in os.getenv("GEMINI_MODELS", "gemini-3.5-flash-lite,gemini-3.6-flash,gemini-3.1-flash-lite").split(",") if m.strip()]

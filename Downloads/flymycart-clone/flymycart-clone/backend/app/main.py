@@ -17,7 +17,7 @@ from sqlalchemy.exc import InterfaceError, OperationalError, TimeoutError as Poo
 
 from .config import CORS_ORIGINS
 from . import database, setup_db
-from .routers import admin, admin_extra, admin_rows, auth, bookings, misc, seo_pages, shopza
+from .routers import admin, admin_extra, admin_rows, auth, bookings, chat, misc, seo_pages, shopza
 
 
 @asynccontextmanager
@@ -59,6 +59,7 @@ app.include_router(admin_rows.router)
 app.include_router(admin_rows.public)
 app.include_router(auth.router)
 app.include_router(bookings.router)
+app.include_router(chat.router)
 app.include_router(shopza.router)
 app.include_router(misc.router)
 app.include_router(seo_pages.router)
