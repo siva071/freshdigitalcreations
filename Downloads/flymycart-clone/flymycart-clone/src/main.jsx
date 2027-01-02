@@ -11,6 +11,7 @@ import { HomePage } from './home.jsx'
 import { RatePage, OffersPage, SocialPage, TrackPage, SignInPage, SignUpPage, VendorPage, ProfilePage, LegalPage, NotFound } from './pages.jsx'
 import { CourierRoutePage, BlogIndexPage, BlogPostPage } from './seoPages.jsx'
 const Shop = part(() => import('./shop.jsx'))
+const Booking = part(() => import('./booking.jsx'))
 const AdminPage = part(() => import('./admin/index.jsx'))
 const ShopStarting = () => <div role="status" aria-label="Loading" className="min-h-screen bg-slate-50"><div className="border-b border-slate-200 bg-white p-4"><div className="skeleton mx-auto h-12 max-w-7xl rounded-xl"/></div><div className="mx-auto max-w-7xl space-y-6 p-4"><div className="skeleton h-64 rounded-2xl"/><div className="grid grid-cols-2 gap-3 md:grid-cols-6">{[0, 1, 2, 3, 4, 5].map(i => <div key={i} className="skeleton h-64 rounded-xl"/>)}</div></div></div>
 // The frame of the admin panel, shown while its code downloads
@@ -96,7 +97,7 @@ function SiteOnly({ children, shop = true }) {
 }
 
 // Each page can have its own colours, set in Admin > Website > Page texts and colours
-const pageOf = path => path === '/domestic-quote' ? 'rate' : ({ shipping_rate: 'rate', shopza: 'shopza', offers: 'offers', social: 'videos', track: 'track', terms: 'terms', privacy: 'privacy', signin: 'account', signup: 'account', profile: 'account', vendor: 'vendor', blog: 'blog', seo: 'blog' })[path.split('/')[1]] || (path.startsWith('/courier-from-') ? 'blog' : '')
+const pageOf = path => ['/domestic-quote', '/booking'].includes(path) ? 'rate' : ({ shipping_rate: 'rate', shopza: 'shopza', offers: 'offers', social: 'videos', track: 'track', terms: 'terms', privacy: 'privacy', signin: 'account', signup: 'account', profile: 'account', vendor: 'vendor', blog: 'blog', seo: 'blog' })[path.split('/')[1]] || (path.startsWith('/courier-from-') ? 'blog' : '')
 function PageColours({ children }) {
   const key = pageOf(useLocation().pathname), c = key ? page(key).colors || {} : {}
   return <div className={c.bg ? 'own-bg' : ''} style={tone(c)}>{children}</div>
@@ -127,6 +128,7 @@ function App() {
       <Route path="/shipping_rate" element={<RatePage/>}/>
       <Route path="/domestic-quote" element={<RatePage domestic/>}/>
       <Route path="/shopza/*" element={<React.Suspense fallback={<ShopStarting/>}><Shop/></React.Suspense>}/>
+      <Route path="/booking" element={<React.Suspense fallback={<div role="status" aria-label="Loading" className="mx-auto max-w-6xl p-8"><div className="skeleton h-96 rounded-2xl"/></div>}><Booking/></React.Suspense>}/>
       <Route path="/offers" element={<OffersPage/>}/>
       <Route path="/social" element={<SocialPage/>}/>
       <Route path="/track" element={<TrackPage/>}/>

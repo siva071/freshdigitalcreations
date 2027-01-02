@@ -1,7 +1,7 @@
 """Database tables (SQLAlchemy 2.0 style)."""
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -89,12 +89,30 @@ class Booking(Base):
     payment_method: Mapped[str] = mapped_column(String(20), default="cod", server_default="cod")
     coupon_code: Mapped[str] = mapped_column(String(40), default="", server_default="")
     discount: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # rupees
+    # From the booking page. estimated_price is then the total with GST, after the coupon.
+    sender_name: Mapped[str] = mapped_column(String(120), default="")
+    receiver_phone: Mapped[str] = mapped_column(String(20), default="")
+    notes: Mapped[str] = mapped_column(Text, default="")
+    quoted_rate: Mapped[int] = mapped_column(Integer, default=0)  # before coupon and GST; 0 on older bookings
+    gst_percent: Mapped[float] = mapped_column(Float, default=0)
+    gst: Mapped[int] = mapped_column(Integer, default=0)
+    wallet_paid: Mapped[int] = mapped_column(Integer, default=0)
+    document_name: Mapped[str] = mapped_column(String(160), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     user: Mapped[User] = relationship(back_populates="bookings")
     events: Mapped[list["TrackingEvent"]] = relationship(
         back_populates="booking", cascade="all, delete-orphan", order_by="TrackingEvent.id"
     )
+
+
+class BookingDocument(Base):
+    """Identity document of the sender. Encrypted, and only the admin can open it."""
+    __tablename__ = "booking_documents"
+
+    booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id"), primary_key=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class TrackingEvent(Base):

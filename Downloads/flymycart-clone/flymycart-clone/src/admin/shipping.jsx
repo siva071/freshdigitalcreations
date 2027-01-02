@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
-import { BadgeCheck, Box, CheckCircle2, CircleAlert, Clock, Download, Eye, MapPin, MessageCircle, Package, Pencil, Phone, Plane, IndianRupee, ShieldCheck, Star, Trash2, User } from 'lucide-react'
-import { ask, adminApi, Banner, Button, Check, dateOf, DateCell, downloadCsv, Facts, Field, Filter, IconButton, input, matches, Modal, Panel, Pill, rupees, SearchBox, State, Stats, Table, Td, timeOf, title, useAct, useLoad, usePanel } from './ui.jsx'
+import { BadgeCheck, Box, CheckCircle2, CircleAlert, Clock, Download, Eye, MapPin, MessageCircle, Package, Pencil, Phone, Plane, IndianRupee, Settings, ShieldCheck, Star, Trash2, User } from 'lucide-react'
+import { ask, adminApi, Banner, Button, Check, dateOf, DateCell, downloadCsv, Facts, Field, Filter, getToken, IconButton, input, matches, Modal, Panel, Pill, rupees, SearchBox, State, Stats, Table, Td, timeOf, title, useAct, useLoad, usePanel } from './ui.jsx'
+import { API_URL } from '../lib/server.js'
 
 const Person = ({ name, lines }) => <div className="flex items-center gap-4"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-blue-100 text-blue-600"><User size={20} /></span><div className="min-w-0"><div className="text-lg text-slate-900">{name}</div>{lines.filter(Boolean).map(l => <div key={l} className="break-all text-slate-500">{l}</div>)}</div></div>
 const phoneOf = p => { const d = (p || '').replace(/\D/g, ''); return d.length === 10 ? `+91${d}` : p || '' }
@@ -45,10 +46,24 @@ const STATUS = [['booked', 'Pending'], ['pickup_scheduled', 'Confirmed'], ['pick
 const statusName = Object.fromEntries(STATUS)
 const GROUPS = { pending: ['booked'], confirmed: ['pickup_scheduled', 'picked_up'], transit: ['in_transit', 'out_for_delivery'], delivered: ['delivered'], cancelled: ['cancelled'], hold: ['on_hold'], customs: ['customs_clearance'] }
 const TONE = { booked: ['amber', Clock], pickup_scheduled: ['blue', BadgeCheck], picked_up: ['blue', Box], in_transit: ['blue', Plane], out_for_delivery: ['blue', Plane], customs_clearance: ['purple', ShieldCheck], delivered: ['green', CheckCircle2], on_hold: ['orange', CircleAlert], cancelled: ['red', CircleAlert] }
-const METHODS = [['cod', 'COD'], ['cash', 'Cash'], ['upi', 'UPI'], ['card', 'Card'], ['bank', 'Bank transfer'], ['razorpay', 'Razorpay']]
+const METHODS = [['cod', 'COD'], ['cash', 'Cash'], ['upi', 'UPI'], ['card', 'Card'], ['bank', 'Bank transfer'], ['razorpay', 'Razorpay'], ['wallet', 'Wallet'], ['wallet_cod', 'Wallet and COD']]
 const methodName = Object.fromEntries(METHODS)
 const place = b => b.shipment_type === 'domestic' ? `${b.pickup_pincode} to ${b.delivery_pincode}` : b.destination_country || 'Not set'
 
+async function openDocument(b) {
+  const r = await fetch(`${API_URL}/api/admin/bookings/${b.id}/document`, { headers: { Authorization: `Bearer ${getToken()}` } })
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || 'The document did not open.')
+  const url = URL.createObjectURL(await r.blob()), a = document.createElement('a')
+  a.href = url; a.download = b.document_name; a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 60000)
+}
+function BookingSettings({ onClose }) {
+  const { data, err, reload } = useLoad('/api/admin/booking-settings')
+  const [f, setF] = useState(null)
+  const [act, busy] = useAct(reload)
+  useEffect(() => { if (data) setF(data) }, [data])
+  return <Modal title="Booking page settings" onClose={onClose}>{!f ? <State small flat err={err} reload={reload} /> : <form className="space-y-5" onSubmit={async e => { e.preventDefault(); if (await act(() => adminApi('/api/admin/booking-settings', { method: 'PUT', body: { ...f, gst: Number(f.gst) } }), 'Saved')) onClose() }}><Field label="GST (%)" hint="Added to the quoted rate. Your own Domestic Rates already contain GST, so nothing is added to those." type="number" min="0" max="100" step="any" required value={f.gst} onChange={e => setF({ ...f, gst: e.target.value })} /><Check label="Offer cash on delivery" checked={f.cod} onChange={v => setF({ ...f, cod: v })} /><Check label="Offer wallet payment" checked={f.wallet} onChange={v => setF({ ...f, wallet: v })} /><Button type="submit" busy={busy}>Save</Button></form>}</Modal>
+}
 export function Bookings() {
   const { query } = usePanel()
   const { data, err, reload } = useLoad('/api/admin/bookings', true)
@@ -56,6 +71,7 @@ export function Bookings() {
   const [group, setGroup] = useState('')
   const [view, setView] = useState(null)
   const [edit, setEdit] = useState(null)
+  const [setup, setSetup] = useState(false)
   const [act, busy] = useAct(reload)
   useEffect(() => setQ(query), [query])
   if (!data) return <State err={err} reload={reload} />
@@ -71,7 +87,8 @@ export function Bookings() {
   const csv = () => downloadCsv('bookings.csv', ['Tracking ID', 'Customer', 'Email', 'Phone', 'Destination', 'Category', 'Weight kg', 'Carrier', 'Pickup address', 'Receiver', 'Receiver address', 'Amount', 'Payment', 'Method', 'Insurance', 'Status', 'Date'],
     rows.map(b => [b.awb, b.user_name, b.user_email, b.phone, place(b), b.category, b.chargeable_weight_kg, b.carrier, b.pickup_address, b.receiver_name, b.receiver_address, b.estimated_price, b.payment_status, methodName[b.payment_method], b.insurance ? 'Yes' : 'No', statusName[b.status], dateOf(b.created_at)]))
   return <>
-    <Banner title="Bookings Management" sub="Manage all customer bookings and shipments" number={data.length} label="Total Bookings"><Button tone="white" icon={Download} onClick={csv}>Download CSV</Button></Banner>
+    <Banner title="Bookings Management" sub="Manage all customer bookings and shipments" number={data.length} label="Total Bookings"><Button tone="white" icon={Settings} onClick={() => setSetup(true)}>Booking settings</Button><Button tone="white" icon={Download} onClick={csv}>Download CSV</Button></Banner>
+    {setup && <BookingSettings onClose={() => setSetup(false)} />}
     <Stats cols={6} items={[['Pending', n('pending'), 'text-blue-600', Clock], ['Confirmed', n('confirmed'), 'text-blue-600', Box], ['In Transit', n('transit'), 'text-blue-600', Plane], ['Delivered', n('delivered'), 'text-green-600', CheckCircle2], ['Cancelled', n('cancelled'), 'text-red-600', CircleAlert], ['On Hold', n('hold'), 'text-amber-600', CircleAlert],
       ['Customs Clearance', n('customs'), 'text-purple-600', ShieldCheck], ['Total Revenue', rupees(data.filter(b => b.status !== 'cancelled').reduce((s, b) => s + b.estimated_price, 0)), 'text-purple-600', IndianRupee, 'Value of bookings, not cancelled']]} />
     <Panel className="flex flex-col gap-4 sm:flex-row"><SearchBox value={q} onChange={setQ} placeholder="Search by tracking ID, name, phone, or destination..." />
@@ -87,7 +104,8 @@ export function Bookings() {
           <select aria-label={`Status of ${b.awb}`} disabled={busy} className="rounded-md border border-slate-300 bg-white px-2 py-1.5" value={b.status} onChange={e => act(() => adminApi(`/api/admin/bookings/${b.id}`, { method: 'PATCH', body: { status: e.target.value } }), `${b.awb} updated`)}>{STATUS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
           <IconButton icon={Pencil} tone="text-amber-600" label={`Edit ${b.awb}`} onClick={() => open(b)} /></div></Td></tr>) }} />
     {view && <Modal wide title={view.awb} onClose={() => setView(null)}>
-      <Facts rows={[['Customer', view.user_name], ['Email', view.user_email], ['Phone', phoneOf(view.phone)], ['Carrier', view.carrier], ['Route', `${view.origin} to ${place(view)}`], ['Contents', `${view.category}, ${view.weight_kg} kg (billed ${view.chargeable_weight_kg} kg)`], ['Pickup address', view.pickup_address], ['Receiver', [view.receiver_name, view.receiver_address].filter(Boolean).join('\n')], ['Amount', `${rupees(view.estimated_price)}${view.discount ? ` after ${rupees(view.discount)} off with ${view.coupon_code}` : ''}`], ['Payment', `${title(view.payment_status)}, ${methodName[view.payment_method] || view.payment_method}`]]} />
+      <Facts rows={[['Customer', view.user_name], ['Email', view.user_email], ['Phone', phoneOf(view.phone)], ['Carrier', view.carrier], ['Route', `${view.origin} to ${place(view)}`], ['Contents', `${view.category}, ${view.weight_kg} kg (billed ${view.chargeable_weight_kg} kg)`], ['Sender', view.sender_name], ['Pickup address', view.pickup_address], ['Receiver', [view.receiver_name, view.receiver_phone, view.receiver_address].filter(Boolean).join('\n')], ['Notes', view.notes], ['Insurance', view.insurance ? 'Customer wants insurance' : ''], ['Rate', view.quoted_rate ? `${rupees(view.quoted_rate)}${view.gst ? `, GST ${view.gst_percent}% ${rupees(view.gst)}` : ''}` : ''], ['Amount', `${rupees(view.estimated_price)}${view.discount ? ` after ${rupees(view.discount)} off with ${view.coupon_code}` : ''}`], ['Payment', `${title(view.payment_status)}, ${methodName[view.payment_method] || view.payment_method}${view.wallet_paid ? `. ${rupees(view.wallet_paid)} came from the wallet${view.estimated_price > view.wallet_paid ? `, ${rupees(view.estimated_price - view.wallet_paid)} in cash` : ''}` : ''}`]]} />
+      {view.document_name && <div className="mt-5 flex flex-wrap items-center gap-3 rounded-lg bg-slate-50 p-4"><span className="mr-auto break-all"><b className="text-slate-900">Identity document</b><br />{view.document_name}</span><Button small tone="outline" icon={Download} busy={busy} onClick={() => act(() => openDocument(view), 'Document downloaded')}>Download</Button><Button small tone="softRed" icon={Trash2} busy={busy} onClick={() => ask('Delete this identity document? The booking stays.', async () => { const ok = await act(() => adminApi(`/api/admin/bookings/${view.id}/document`, { method: 'DELETE' }), 'Document deleted'); if (ok) setView({ ...view, document_name: '' }); return ok })}>Delete</Button></div>}
       <h3 className="mb-3 mt-7 font-bold text-slate-900">Tracking history</h3><ol className="space-y-3 border-l-2 border-blue-200 pl-5">{[...view.events].reverse().map(e => <li key={e.id}><div className="font-medium text-slate-900">{statusName[e.status] || title(e.status)}{e.location && `, ${e.location}`}</div><div className="text-slate-600">{e.description}</div><div className="text-sm text-slate-500">{dateOf(e.created_at)}, {timeOf(e.created_at)}</div></li>)}</ol>
       <div className="mt-7 flex gap-3"><Button icon={Pencil} onClick={() => { open(view); setView(null) }}>Edit</Button><Button tone="softRed" icon={Trash2} busy={busy} onClick={async () => { if (await ask(`Delete booking ${view.awb}? This cannot be undone.`, () => act(() => adminApi(`/api/admin/bookings/${view.id}`, { method: 'DELETE' }), 'Booking deleted'))) setView(null) }}>Delete</Button></div></Modal>}
     {edit && <Modal wide title={`Edit ${edit.awb}`} onClose={() => setEdit(null)}><form onSubmit={save} className="grid gap-5 sm:grid-cols-2">
@@ -95,7 +113,7 @@ export function Bookings() {
       <Field label="Location" hint="Shown in tracking when the status changes." placeholder="Bengaluru hub" maxLength={120} value={edit.location} onChange={e => set('location', e.target.value)} />
       <Field label="Carrier" value={edit.carrier} maxLength={80} onChange={e => set('carrier', e.target.value)} />
       <Field label="Amount (₹)" type="number" min="0" required value={edit.estimated_price} disabled={edit.was.payment_status !== 'unpaid'} onChange={e => set('estimated_price', e.target.value)} hint={edit.was.payment_status !== 'unpaid' ? 'Cannot change after payment.' : ''} />
-      <Field label="Payment method"><select className={input} value={edit.payment_method} onChange={e => set('payment_method', e.target.value)}>{METHODS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Field>
+      <Field label="Payment method"><select className={input} disabled={edit.was.payment_method === 'wallet'} value={edit.payment_method} onChange={e => set('payment_method', e.target.value)}>{METHODS.filter(([v]) => !v.startsWith('wallet') || v === edit.was.payment_method).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Field>
       <Field label="Payment status"><select className={input} value={edit.payment_status} onChange={e => set('payment_status', e.target.value)}><option value="unpaid">Unpaid</option><option value="paid">Paid</option><option value="refunded">Refunded</option></select></Field>
       <Field label="Payment reference" hint="UPI or Razorpay ID, if there is one." maxLength={80} value={edit.payment_reference} onChange={e => set('payment_reference', e.target.value)} />
       <Field label="Coupon code" hint="The discount comes off the amount when you save." maxLength={40} disabled={edit.was.payment_status !== 'unpaid'} value={edit.coupon_code} onChange={e => set('coupon_code', e.target.value.toUpperCase())} />

@@ -100,6 +100,7 @@ class QuoteOut(BaseModel):
     chargeable_weight_kg: float
     dimensional_weight_kg: float
     vendor_discount_percent: float = 0
+    gst_percent: float = 0  # added on the booking page; 0 = already in the price
     quotes: list[CarrierQuote]
 
 
@@ -119,6 +120,47 @@ class BookingIn(BaseModel):
     pickup_address: str = ""
     receiver_name: str = ""
     receiver_address: str = ""
+
+
+class BookingSummaryIn(QuoteIn):
+    carrier: str = Field(min_length=1, max_length=80)
+    coupon: str = Field(default="", max_length=40)
+    weight_kg: float = Field(gt=0, le=5000)
+    category: str = Field(default="", max_length=80)
+    destination_country: str = Field(default="", max_length=80)
+    pickup_pincode: str = Field(default="", pattern=r"^(\d{6})?$")
+    delivery_pincode: str = Field(default="", pattern=r"^(\d{6})?$")
+    shipment_type: Literal["international", "domestic"] = "international"
+
+    @model_validator(mode="after")
+    def _route(self):
+        if not (self.destination_country.strip() if self.shipment_type == "international" else self.pickup_pincode and self.delivery_pincode):
+            raise ValueError("The destination is missing. Get a new quote.")
+        return self
+
+
+class BookingFormIn(BookingSummaryIn):
+    """The booking page on the website"""
+    model_config = ConfigDict(str_strip_whitespace=True)
+    sender_name: str = Field(min_length=2, max_length=120)
+    phone: str = Field(pattern=r"^\+\d{8,15}$")
+    pickup_address: str = Field(min_length=8, max_length=1000)
+    receiver_name: str = Field(min_length=2, max_length=120)
+    receiver_phone: str = Field(pattern=r"^\+\d{8,15}$")
+    receiver_address: str = Field(min_length=8, max_length=1000)
+    notes: str = Field(default="", max_length=1000)
+    insurance: bool = False
+    payment_method: Literal["cod", "wallet", "wallet_cod"] = "cod"
+    total: int  # what the customer saw
+
+    @field_validator("phone", "receiver_phone")
+    @classmethod
+    def _india(cls, v):
+        if v.startswith("+91"):
+            if not re.fullmatch(r"\+91[6-9]\d{9}", v):
+                raise ValueError("An Indian mobile number has 10 digits.")
+            return v[3:]  # saved like every other Indian number
+        return v
 
 
 class TrackingEventOut(BaseModel):
@@ -143,6 +185,15 @@ class BookingOut(BaseModel):
     status: str
     created_at: datetime
     events: list[TrackingEventOut] = []
+    quoted_rate: int = 0
+    discount: int = 0
+    coupon_code: str = ""
+    gst_percent: float = 0
+    gst: int = 0
+    wallet_paid: int = 0
+    payment_method: str = ""
+    payment_status: str = ""
+    document_name: str = ""
 
 
 class TrackOut(BaseModel):

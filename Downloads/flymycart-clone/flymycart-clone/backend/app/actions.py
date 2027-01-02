@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import pricing
+from . import booking_money, pricing
 from .models import Booking, Enquiry, TrackingEvent, User
 from .routers import bookings
 from .schemas import BookingIn, QuoteIn
@@ -104,6 +104,7 @@ def cancel_booking(db: Session, user: User | None, save: bool, awb: str):
     if not save:
         return {"awb": b.awb, "to": b.destination_country or b.delivery_pincode, "carrier": b.carrier, "estimated_price": f"₹{b.estimated_price:,}"}
     b.status = "cancelled"
+    booking_money.return_wallet_money(db, b)
     b.events.append(TrackingEvent(status="cancelled", description="Cancelled by the customer in the chat"))
     db.commit()
     return {"done": f"Booking {b.awb} is cancelled.", "awb": b.awb}

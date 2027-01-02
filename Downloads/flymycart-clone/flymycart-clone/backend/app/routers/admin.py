@@ -9,12 +9,12 @@ import json
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from .. import store
+from .. import booking_money, documents, store
 from ..config import ADMIN_PASSWORD, ADMIN_PASSWORD_RESET
 from ..database import get_db
 from ..models import (
@@ -78,7 +78,8 @@ def booking_out(b: Booking):
         "pickup_address": b.pickup_address, "receiver_name": b.receiver_name,
         "receiver_address": b.receiver_address, "status": b.status,
         "insurance": b.insurance, "payment_status": b.payment_status, "payment_method": b.payment_method,
-        "coupon_code": b.coupon_code, "discount": b.discount,
+        "coupon_code": b.coupon_code, "discount": b.discount, "sender_name": b.sender_name, "receiver_phone": b.receiver_phone, "notes": b.notes,
+        "quoted_rate": b.quoted_rate, "gst_percent": b.gst_percent, "gst": b.gst, "wallet_paid": b.wallet_paid, "document_name": b.document_name,
         "created_at": _dt(b.created_at),
         "events": [{"id": e.id, "status": e.status, "description": e.description,
                     "location": e.location, "created_at": _dt(e.created_at)} for e in b.events],
@@ -143,7 +144,7 @@ class BookingUpdateIn(BaseModel):
     estimated_price: int | None = Field(default=None, ge=0, le=100_000_000)
     insurance: bool | None = None
     payment_status: Literal["unpaid", "paid", "refunded"] | None = None
-    payment_method: Literal["cod", "cash", "upi", "card", "bank", "razorpay"] | None = None
+    payment_method: Literal["cod", "cash", "upi", "card", "bank", "razorpay", "wallet", "wallet_cod"] | None = None
     payment_reference: str = Field(default="", max_length=80)
     coupon_code: str | None = Field(default=None, max_length=40)
     reserved_awb: str = Field(default="", max_length=32)  # swap in a pre-printed tracking ID
@@ -164,10 +165,12 @@ def update_booking(booking_id: int, body: BookingUpdateIn, db: Session = Depends
         raise HTTPException(409, "This booking is already paid, so the price and coupon cannot change.")
     if body.insurance is not None:
         b.insurance = body.insurance
-    if body.payment_method is not None:
+    if body.payment_method is not None and body.payment_method != b.payment_method:
+        if b.payment_method == "wallet" and b.wallet_paid or body.payment_method in ("wallet", "wallet_cod"):
+            raise HTTPException(409, "Wallet payments are made by the customer on the booking page. To give the money back, cancel the booking.")
         b.payment_method = body.payment_method
     if body.estimated_price is not None and body.estimated_price != b.estimated_price:
-        b.estimated_price = body.estimated_price
+        booking_money.set_total(b, body.estimated_price)
     code = (body.coupon_code or "").strip().upper()
     if body.coupon_code is not None and code != b.coupon_code:
         if b.coupon_code:  # take the old coupon off first
@@ -176,16 +179,22 @@ def update_booking(booking_id: int, body: BookingUpdateIn, db: Session = Depends
                 old.used_count -= 1
             b.estimated_price += b.discount
             b.coupon_code, b.discount = "", 0
+            if b.quoted_rate:
+                booking_money.reprice(b)
         if code:
             coupon = db.scalar(select(Coupon).where(Coupon.code == code).with_for_update())
             if coupon is None:
                 raise HTTPException(404, f"Coupon {code} was not found.")
-            off, problem = coupon_discount(coupon, b.estimated_price)
+            off, problem = coupon_discount(coupon, b.quoted_rate or b.estimated_price)
             if problem:
                 raise HTTPException(409, problem)
             coupon.used_count += 1
             b.coupon_code, b.discount = code, off
             b.estimated_price -= off
+            if b.quoted_rate:
+                booking_money.reprice(b)
+    if b.estimated_price < b.wallet_paid:
+        raise HTTPException(409, f"The customer already paid ₹{b.wallet_paid} from the wallet. The amount cannot be lower.")
     if body.payment_status is not None and body.payment_status != b.payment_status:
         if body.payment_status == "refunded" and b.payment_status != "paid":
             raise HTTPException(409, "Only a paid booking can be refunded.")
@@ -193,12 +202,17 @@ def update_booking(booking_id: int, body: BookingUpdateIn, db: Session = Depends
             last = db.scalar(select(Payment).where(Payment.awb == b.awb).order_by(Payment.id.desc()).limit(1))
             if b.payment_status == "refunded":
                 raise HTTPException(409, "This booking is already refunded.")
+            if b.payment_method == "wallet":
+                raise HTTPException(409, "The customer paid from the wallet. To give the money back, cancel the booking.")
             if last:
                 db.delete(last)
         else:
-            db.add(Payment(awb=b.awb, type="refund" if body.payment_status == "refunded" else "payment",
-                           amount=b.estimated_price, method=b.payment_method, reference=body.payment_reference,
+            if b.estimated_price > b.wallet_paid:  # the part that did not come from the wallet
+                db.add(Payment(awb=b.awb, type="refund" if body.payment_status == "refunded" else "payment",
+                           amount=b.estimated_price - b.wallet_paid, method=b.payment_method, reference=body.payment_reference,
                            status="refunded" if body.payment_status == "refunded" else "captured"))
+            if body.payment_status == "refunded":
+                booking_money.return_wallet_money(db, b)
         b.payment_status = body.payment_status
     if body.reserved_awb.strip():
         new = db.scalar(select(ReservedTracking).where(ReservedTracking.awb == body.reserved_awb.strip().upper()).with_for_update())
@@ -211,6 +225,8 @@ def update_booking(booking_id: int, body: BookingUpdateIn, db: Session = Depends
         if body.status not in BOOKING_STATUSES + BOOKING_SIDE_STATUSES:
             raise HTTPException(422, f"Status must be one of {BOOKING_STATUSES + BOOKING_SIDE_STATUSES}")
         b.status = body.status
+        if body.status == "cancelled":
+            booking_money.return_wallet_money(db, b)
         db.add(TrackingEvent(
             booking_id=b.id, status=body.status,
             description=body.description or body.status.replace("_", " ").title(),
@@ -224,8 +240,47 @@ def delete_booking(booking_id: int, db: Session = Depends(get_db)):
     b = db.get(Booking, booking_id)
     if b is None:
         raise HTTPException(404, "Booking not found.")
+    if b.wallet_paid and b.status != "delivered":
+        raise HTTPException(409, "The customer paid from the wallet. Cancel the booking first, so the money goes back.")
+    documents.remove(db, b)
     db.delete(b); db.commit()
     return {"message": "Booking deleted.", "id": booking_id}
+
+
+@router.get("/bookings/{booking_id}/document", dependencies=[Depends(require_admin_token)])
+def open_document(booking_id: int, db: Session = Depends(get_db)):
+    data, mime, _ = documents.load(db, booking_id)
+    return Response(data, media_type=mime, headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Content-Disposition": "attachment"})
+
+
+@router.delete("/bookings/{booking_id}/document", dependencies=[Depends(require_admin_token)])
+def delete_document(booking_id: int, db: Session = Depends(get_db)):
+    b = db.get(Booking, booking_id)
+    if b is None:
+        raise HTTPException(404, "Booking not found.")
+    documents.remove(db, b)
+    db.commit()
+    return booking_out(b)
+
+
+class BookingSettingsIn(BaseModel):
+    gst: float = Field(ge=0, le=100)
+    cod: bool
+    wallet: bool
+
+
+@router.get("/booking-settings", dependencies=[Depends(require_admin_token)])
+def get_booking_settings(db: Session = Depends(get_db)):
+    return booking_money.settings(db)
+
+
+@router.put("/booking-settings", dependencies=[Depends(require_admin_token)])
+def save_booking_settings(body: BookingSettingsIn, db: Session = Depends(get_db)):
+    if not (body.cod or body.wallet):
+        raise HTTPException(422, "Keep at least one way to pay.")
+    db.merge(Setting(key="booking", value=json.dumps(body.model_dump())))
+    db.commit()
+    return body
 
 
 # ---------- users ----------
