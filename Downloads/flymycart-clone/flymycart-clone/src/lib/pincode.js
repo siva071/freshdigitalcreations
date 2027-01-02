@@ -11,9 +11,14 @@ export function findPlace(pin) {
   if (!known.has(pin)) known.set(pin, api(`/api/pincode/${pin}`).catch(() => { known.delete(pin); return { city: '', state: '' } }))
   return known.get(pin)
 }
-export const placeText = p => [p?.city, p?.state].filter(Boolean).join(', ')
 export function usePlace(pin) {
   const [place, setPlace] = useState(null)
   useEffect(() => { let live = true; setPlace(null); if (isPin(pin)) findPlace(pin).then(p => live && setPlace(p)); return () => { live = false } }, [pin])
   return place
+}
+/** What to show under the pickup and the delivery pincode: both or nothing, and the same details for both. */
+export function usePair(from, to) {
+  const a = usePlace(from), b = usePlace(to)
+  if (!a?.state || !b?.state) return ['', '']
+  return [a, b].map(p => `${a.city && b.city ? `City: ${p.city}, ` : ''}State: ${p.state}`)
 }
