@@ -74,6 +74,7 @@ def booking_out(b: Booking):
         "origin": b.origin, "destination_country": b.destination_country,
         "pickup_pincode": b.pickup_pincode, "delivery_pincode": b.delivery_pincode,
         "weight_kg": b.weight_kg, "chargeable_weight_kg": b.chargeable_weight_kg,
+        "length_cm": b.length_cm, "width_cm": b.width_cm, "height_cm": b.height_cm,
         "estimated_price": b.estimated_price, "phone": b.phone,
         "pickup_address": b.pickup_address, "receiver_name": b.receiver_name,
         "receiver_address": b.receiver_address, "status": b.status,
