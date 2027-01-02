@@ -103,6 +103,7 @@ def quote(db: Session, b, user: User | None = None) -> dict:
     if b.shipment_type == "domestic":
         if own := _in_india(db, b):
             result["quotes"], result["chargeable_weight_kg"] = own[0], round(own[1], 2)
+            result["gst_included"] = True  # _in_india adds the tax of each rate
             result["dimensional_weight_kg"] = round(_volume(b) / (domestic_settings(db)["divisor"] or 5000), 2)
         off = {r.k1 for r in db.scalars(select(AdminRow).where(AdminRow.kind == "domestic_carrier", AdminRow.active.is_(False)))}
         result["quotes"] = [q for q in result["quotes"] if (q.get("_c") or q["carrier"]).lower() not in off]

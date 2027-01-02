@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import { Plane, ShoppingBag, Truck, PackageSearch, Globe2, MapPin, CheckCircle2, ChevronDown, Gift, Play, Search, ShoppingCart, Star, Copy, ArrowRight, BadgeCheck, MessageCircle, FileText, Boxes, Home } from 'lucide-react'
 import { Badge, Fade, Logo } from './components.jsx'
 import { Go } from './homeParts.jsx'
+import { startBooking } from './lib/draft.js'
 import { BRAND, SHOP, CONTENT, COUNTRIES, RATE_CATEGORIES, SITE, PHONE, EMAIL, page, waLink } from './data.js'
 
 const Section = ({ eyebrow, title, sub, children, dark }) => (
@@ -33,7 +34,6 @@ export function RatePage({ domestic = false }) {
   const [dims, setDims] = useState({ l:'', w:'', h:'' })
   const [fromPin, setFromPin] = useState(params.get('from') || ''); const [toPin, setToPin] = useState(params.get('to') || '')
   const [result, setResult] = useState(null); const [err, setErr] = useState('')
-  const [bookMsg, setBookMsg] = useState('')
   const navigate = useNavigate()
   const localEstimate = w => {
     const dimW = (parseFloat(dims.l)||0)*(parseFloat(dims.w)||0)*(parseFloat(dims.h)||0)/5000
@@ -46,7 +46,7 @@ export function RatePage({ domestic = false }) {
       rows: carriers.map(([n,t,m]) => ({ n, t, price: Math.round(chargeable*perKg*m) })) }
   }
   const submit = async e => {
-    e.preventDefault(); setErr(''); setBookMsg('')
+    e.preventDefault(); setErr('')
     const w = parseFloat(weight)
     if (tab==='International' && !country) return setErr('Please select destination country.')
     if (!cat) return setErr('Please select package category.')
@@ -59,22 +59,15 @@ export function RatePage({ domestic = false }) {
         pickup_pincode: fromPin, delivery_pincode: toPin, category: cat, weight_kg: w, phone,
         length_cm: parseFloat(dims.l)||null, width_cm: parseFloat(dims.w)||null, height_cm: parseFloat(dims.h)||null } })
       setResult({ chargeable: q.chargeable_weight_kg, dimW: q.dimensional_weight_kg,
-        source:'current rate list', vendor: q.vendor_discount_percent, rows: q.quotes.map(x => ({ n:x.carrier, t:x.transit, price:x.price })) })
+        source:'current rate list', vendor: q.vendor_discount_percent, gst: q.gst_percent, rows: q.quotes.map(x => ({ n:x.carrier, t:x.transit, price:x.price })) })
     } catch (x) {
       if (x.status >= 400 && x.status < 500) { setResult(null); return setErr(x.message) }
       setResult(localEstimate(w)) } // backend down -> local estimate, labelled below
   }
-  const book = async row => {
-    if (!isLoggedIn()) return navigate('/signin')
-    setBookMsg('')
-    try {
-      const b = await api('/api/bookings', { method:'POST', auth:true, body: {
-        shipment_type: tab.toLowerCase(), carrier: row.n, category: cat,
-        destination_country: country, pickup_pincode: fromPin, delivery_pincode: toPin,
-        weight_kg: parseFloat(weight), phone,
-        length_cm: parseFloat(dims.l)||null, width_cm: parseFloat(dims.w)||null, height_cm: parseFloat(dims.h)||null } })
-      setBookMsg(`Booked. Your AWB is ${b.awb}. Track it on the track page. The estimate is ₹${b.estimated_price.toLocaleString('en-IN')}. We confirm the final price after we re-weigh the parcel at pickup.`)
-    } catch (e2) { setBookMsg(e2.message) }
+  const book = row => {
+    startBooking({ shipment_type: tab.toLowerCase(), carrier: row.n, category: cat, destination_country: tab === 'Domestic' ? '' : country, pickup_pincode: fromPin, delivery_pincode: toPin,
+      weight_kg: parseFloat(weight), phone, length_cm: parseFloat(dims.l)||null, width_cm: parseFloat(dims.w)||null, height_cm: parseFloat(dims.h)||null })
+    navigate(isLoggedIn() ? '/booking' : '/signin?next=/booking')
   }
   return (<>
     <section className="bg-navy text-white py-12"><div className="max-w-7xl mx-auto px-4 grid lg:grid-cols-2 gap-8 items-center">
@@ -120,14 +113,13 @@ export function RatePage({ domestic = false }) {
         <div className="mt-4 space-y-3">{result.rows.map(r => (
           <div key={r.n} className="flex flex-wrap justify-between items-center gap-3 border rounded-2xl p-4">
             <span><b className="text-navy">{r.n}</b><span className="block text-sm text-slate-500">{r.t} · Free pickup in Bengaluru</span></span>
-            <span className="text-2xl font-black text-brand">₹{r.price.toLocaleString('en-IN')}</span>
+            <span className="text-2xl font-black text-brand">₹{r.price.toLocaleString('en-IN')}{result.gst > 0 && <span className="block text-right text-sm font-semibold text-slate-500">+ {result.gst}% GST</span>}</span>
             <span className="flex gap-2">
-            <button className="btn bg-brand text-white !py-2 text-sm" onClick={() => book(r)}>Book</button>
+            <button className="btn bg-brand text-white !py-2 text-sm" onClick={() => book(r)}>Book now</button>
             <a className="btn bg-wa text-white !py-2 text-sm" target="_blank" rel="noreferrer"
                href={waLink(`Hi ${BRAND}, I want to book ${r.n} ${tab} shipment${country?` to ${country}`:''}, ${result.chargeable.toFixed(2)} kg, category ${cat}. Estimated ₹${r.price}. Please confirm final price.`)}>Book on WhatsApp</a>
             </span>
           </div>))}</div>
-        {bookMsg && <p className="text-sm font-semibold text-navy bg-blue-50 rounded-xl p-3 mt-4">{bookMsg}</p>}
         <p className="text-xs text-amber-700 bg-amber-50 rounded-xl p-3 mt-4"><b>Estimate only.</b> Live carrier rate systems are not connected yet. The {BRAND} team confirms the final price on WhatsApp ({PHONE}) after re-weighing your parcel at pickup. You need an account to book.</p>
       </motion.div>}
       <div className="grid md:grid-cols-3 gap-5 mt-10">
@@ -339,7 +331,7 @@ export function VendorPage() {
 }
 export function ProfilePage() {
   const [me, setMe] = useState(null); const [bookings, setBookings] = useState([])
-  const [orders, setOrders] = useState([]); const [err, setErr] = useState('')
+  const [orders, setOrders] = useState([]); const [err, setErr] = useState(''); const [wallet, setWallet] = useState(null)
   const navigate = useNavigate()
   useEffect(() => {
     if (!isLoggedIn()) return
@@ -347,6 +339,7 @@ export function ProfilePage() {
       if (e.status === 401) setToken(null); setErr(e.message) })
     api('/api/bookings', { auth:true }).then(setBookings).catch(() => {})
     api('/api/shopza/orders', { auth:true }).then(setOrders).catch(() => {})
+    api('/api/wallet', { auth:true }).then(setWallet).catch(() => {})
   }, [])
   if (!isLoggedIn()) return (<section className="py-14 bg-slate-50 min-h-[65vh]"><div className="max-w-md mx-auto px-4 text-center">
     <div className="card p-8"><h1 className="text-3xl font-black text-navy">My account</h1>
@@ -360,14 +353,15 @@ export function ProfilePage() {
       <button className="btn border border-navy text-navy !py-2" onClick={() => { setToken(null); navigate('/signin') }}>Sign out</button>
     </div>
     <ErrBox msg={err}/>
+    {wallet && <details className="card mt-6 p-5"><summary className="cursor-pointer font-bold text-navy">Wallet balance ₹{wallet.balance.toLocaleString('en-IN')}</summary>{wallet.items.length ? <ul className="mt-3 divide-y divide-slate-200">{wallet.items.map(t => <li key={t.id} className="flex justify-between gap-4 py-2 text-slate-600"><span>{t.note}<span className="block text-sm text-slate-500">{new Date(t.created_at).toLocaleDateString('en-IN')}</span></span><b className={t.amount > 0 ? 'text-green-700' : 'text-navy'}>{t.amount > 0 ? '+' : '−'}₹{Math.abs(t.amount).toLocaleString('en-IN')}</b></li>)}</ul> : <p className="mt-3 text-slate-500">You can use it to pay for a booking. To add money, contact us.</p>}</details>}
     <h2 className="text-2xl font-black text-navy mt-10">My bookings</h2>
     {bookings.length === 0 ? <p className="text-slate-500 mt-2">No bookings yet. <Link className="text-brand font-bold" to="/shipping_rate">Get a quote and book</Link></p>
     : <div className="space-y-3 mt-4">{bookings.map(b => (
       <div key={b.id} className="card p-5 flex flex-wrap justify-between gap-3">
         <span><b className="text-navy">AWB {b.awb}</b><span className="block text-sm text-slate-500">
-          {b.carrier || b.shipment_type}{b.destination_country && ` to ${b.destination_country}`} · {b.chargeable_weight_kg} kg · Est. ₹{b.estimated_price.toLocaleString('en-IN')}</span></span>
+          {b.carrier || b.shipment_type}{b.destination_country && ` to ${b.destination_country}`} · {b.chargeable_weight_kg} kg, ₹{b.estimated_price.toLocaleString('en-IN')}{b.gst > 0 && ' with GST'}</span></span>
         <span className="flex items-center gap-3"><span className="bg-blue-50 text-brand font-bold text-sm rounded-full px-3 py-1">{b.status.replaceAll('_',' ')}</span>
-        <Link className="text-brand font-bold text-sm" to="/track">Track it</Link></span>
+        <Link className="text-brand font-bold text-sm" to={`/track?awb=${b.awb}`}>Track it</Link></span>
       </div>))}</div>}
     <h2 className="text-2xl font-black text-navy mt-10">My {SHOP} orders</h2>
     {orders.length === 0 ? <p className="text-slate-500 mt-2">No {SHOP} orders yet. <Link className="text-brand font-bold" to="/shopza">Shop now</Link></p>
