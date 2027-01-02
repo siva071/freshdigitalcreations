@@ -122,3 +122,11 @@ def test_answers_use_the_admin_panel(client, gemini):
 def test_test_page(client):
     r = client.get("/api/chat/test")
     assert r.status_code == 200 and "Test the AI agent" in r.text and r.headers["x-robots-tag"] == "noindex"
+
+
+def test_invented_links_are_removed(client, gemini):
+    site = "https://flymycart-clone.vercel.app"
+    slug = client.get("/api/seo-pages").json()[0]["slug"]
+    good = f"Prices: {site}/shipping_rate. Guide: {site}/seo/{slug}"
+    gemini["script"] = [f"{good} {site}/contact {site}/seo/no-such-page"]
+    assert client.post("/api/chat", json={"message": "x"}).json()["text"] == good
