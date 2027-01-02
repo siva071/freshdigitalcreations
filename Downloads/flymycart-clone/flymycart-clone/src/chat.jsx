@@ -31,7 +31,7 @@ export function ChatFloat() {
   }
 
   return <>
-    {open && <section aria-label="Chat" className="fixed inset-x-3 bottom-36 z-50 flex h-[min(520px,calc(100dvh-170px))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:left-auto sm:w-96 lg:bottom-32">
+    {open && <section aria-label="Chat" className="fixed inset-x-3 bottom-36 z-50 flex h-[min(520px,calc(100dvh-160px))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:left-4 sm:right-auto sm:w-96 lg:bottom-20">
       <header className="flex items-center justify-between bg-navy px-4 py-3 text-white"><b>{BRAND} assistant</b>
         <button type="button" onClick={() => setOpen(false)} aria-label="Close chat"><X size={20}/></button></header>
       <div aria-live="polite" className="flex-1 space-y-2 overflow-y-auto bg-slate-50 p-3 text-sm">

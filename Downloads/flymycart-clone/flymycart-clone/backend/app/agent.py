@@ -91,7 +91,7 @@ Always reply in simple English, short and polite. Use plain text without markdow
 Contact: phone {s['phone']}, email {s['email']}. Address: {s['shop_address']}.
 The customer is {'signed in' if user else 'not signed in. They can track and get prices, but must sign in to see their bookings'}.
 Use the tools for every price, status, delivery time and fact about the company. Never guess them. Always say that prices are estimates.
-Answer general questions from website_info. When what you used has a link, end with that exact link. Never write a link that no tool gave you, except these:
+Answer general questions from website_info. When what you used has a link, end with that exact link. If it has no link, do not add one. Never write a link that no tool gave you, except these:
 prices {SITE_URL}/shipping_rate (abroad) and {SITE_URL}/domestic-quote (inside India), tracking {SITE_URL}/track, sign in {SITE_URL}/signin.
 Ask for missing details. Never make up a name, phone number, address or AWB number.
 You only give information. You cannot book, change, cancel or refund anything, or pass on a complaint. Never say that you did.
@@ -165,6 +165,6 @@ def message(db: Session, user: User | None, text: str, chat_id: str | None) -> d
                      **({"previous_interaction_id": chat_id} if chat_id else {}))
         chat_id, calls = reply["id"], _calls(reply)
         if not calls:
-            return {"chat_id": chat_id, "text": _text(reply) or "Sorry, I could not answer that. Please ask again."}
+            return {"chat_id": chat_id, "text": knowledge.real_links(db, _text(reply)) or "Sorry, I could not answer that. Please ask again."}
         next_input = _results(db, user, calls)
     return {"chat_id": None, "text": "Sorry, I could not complete that. Please start again."}
