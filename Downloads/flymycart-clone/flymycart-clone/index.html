@@ -23,6 +23,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Lexend:wght@500;600;700;800&display=swap" rel="stylesheet" />
 </head>
 <body>
+  <button id="ai-btn" aria-label="Open chat" style="position:fixed;left:16px;bottom:80px;width:56px;height:56px;border:0;border-radius:50%;background:#1257d6;color:#fff;font-size:24px;cursor:pointer;z-index:9999">💬</button>
+
+<iframe id="ai-box" title="AI assistant" hidden style="position:fixed;left:16px;bottom:148px;width:min(380px,calc(100vw - 32px));height:min(520px,calc(100vh - 170px));border:0;border-radius:14px;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.3);z-index:9999"></iframe>
+
+<script>
+  document.getElementById('ai-btn').onclick = function () {
+    var box = document.getElementById('ai-box');
+    if (!box.src) box.src = 'https://flymycart-api.vercel.app/api/chat/test';
+    box.hidden = !box.hidden;
+  };
+</script>
 <div id="root"></div>
 <script type="module" src="/src/main.jsx"></script>
 </body>
