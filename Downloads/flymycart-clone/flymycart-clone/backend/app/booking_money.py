@@ -2,12 +2,10 @@
 import json
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import pricing, wallet
-from .coupons import coupon_discount
-from .models import Booking, Coupon, Setting, User
+from . import coupons, pricing, wallet
+from .models import Booking, Setting, User
 
 DEFAULTS = {"gst": 18, "cod": True, "wallet": True}
 
@@ -29,9 +27,7 @@ def bill(db: Session, body, user: User, lock: bool = False) -> dict:
         raise HTTPException(409, "This courier is not available for the parcel now. Get a new quote.")
     off, coupon_error, coupon = 0, "", None
     if code := body.coupon.strip().upper():
-        query = select(Coupon).where(func.upper(Coupon.code) == code)
-        coupon = db.scalar(query.with_for_update() if lock else query)
-        off, coupon_error = coupon_discount(coupon, chosen["price"]) if coupon else (0, "This coupon code is not correct.")
+        off, coupon_error, coupon = coupons.discount_of(db, code, chosen["price"], lock)
     percent, subtotal = gst_percent(db, quote), chosen["price"] - off
     gst = round(subtotal * percent / 100)
     s, total, money = settings(db), subtotal + gst, wallet.balance(db, user.id)

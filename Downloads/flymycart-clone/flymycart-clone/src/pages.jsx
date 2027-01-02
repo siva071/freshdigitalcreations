@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import { Plane, ShoppingBag, Truck, PackageSearch, Globe2, MapPin, CheckCircle2, ChevronDown, Gift, Play, Search, ShoppingCart, Star, Copy, ArrowRight, BadgeCheck, MessageCircle, FileText, Boxes, Home } from 'lucide-react'
 import { Badge, Fade, Logo } from './components.jsx'
 import { Go } from './homeParts.jsx'
-import { startBooking } from './lib/draft.js'
+import { OFFER, keep, startBooking } from './lib/draft.js'
 import { BRAND, SHOP, CONTENT, COUNTRIES, RATE_CATEGORIES, SITE, PHONE, EMAIL, page, waLink } from './data.js'
 
 const Section = ({ eyebrow, title, sub, children, dark }) => (
@@ -139,19 +139,17 @@ export function RatePage({ domestic = false }) {
 /* ---------------- OFFERS ---------------- */
 export function OffersPage() {
   const [copied, setCopied] = useState('')
-  const [offers, setOffers] = useState(null)
+  const [offers, setOffers] = useState(null), [failed, setFailed] = useState(false)
   useEffect(() => {
-    api('/api/offers').then(list => setOffers(Array.isArray(list) ? list : [])).catch(() => setOffers([]))
+    api('/api/offers').then(list => setOffers(Array.isArray(list) ? list : [])).catch(() => { setOffers([]); setFailed(true) })
   }, [])
-  const fallback = [{ id: 'xmas15', code: 'XMAS15', title: 'Christmas Special', discount_percent: 15,
-    description: 'Get 15% off your courier booking. Pickup in Bengaluru is free.',
-    valid_from: '2026-12-01', valid_to: '2026-12-31', image_url: '/offers/christmas-special.svg' }]
-  const list = offers === null ? [] : (offers.length ? offers : fallback)
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
+  const list = (offers || []).filter(o => !o.valid_to || o.valid_to >= today) // an ended code does not work, so do not show it
   const fmt = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-IN') : ''
   return (<section className="py-14 bg-slate-50 min-h-[60vh]"><div className="max-w-6xl mx-auto px-4">
     <div className="text-center"><Badge>Active offers</Badge><h1 className="text-4xl font-black text-navy mt-3">{page('offers').title}</h1>
     <p className="text-slate-500 mt-2">{page('offers').text}</p></div>
-    {offers === null ? <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-10" aria-label="Loading offers">{[0,1,2].map(i => <div key={i} className="card overflow-hidden"><div className="skeleton h-36"/><div className="p-4 space-y-3"><div className="skeleton h-5 rounded"/><div className="skeleton h-4 rounded w-2/3"/><div className="skeleton h-10 rounded-xl w-1/2"/></div></div>)}</div> : (
+    {offers === null ? <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-10" aria-label="Loading offers">{[0,1,2].map(i => <div key={i} className="card overflow-hidden"><div className="skeleton h-36"/><div className="p-4 space-y-3"><div className="skeleton h-5 rounded"/><div className="skeleton h-4 rounded w-2/3"/><div className="skeleton h-10 rounded-xl w-1/2"/></div></div>)}</div> : !list.length ? <p role="status" className="card mt-10 p-8 text-center text-lg text-slate-600">{failed ? 'The offers did not load. Refresh the page to try again.' : 'There are no offers right now. Look again soon.'}</p> : (
     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-10">
       {list.map(o => (
         <Fade key={o.id}><div className="card overflow-hidden h-full flex flex-col hover:-translate-y-1 hover:shadow-xl">
@@ -161,14 +159,14 @@ export function OffersPage() {
                 <div className="text-center"><p className="text-4xl font-black">{o.discount_percent}% OFF</p>
                 <p className="font-bold mt-1 text-sky-100">{o.title}</p></div>
               </div>}
-          <div className="p-4 flex flex-col flex-1"><h2 className="text-xl font-black text-navy">{o.title}</h2>
+          <div className="p-4 flex flex-col flex-1"><h2 className="text-xl font-black text-navy">{o.title}</h2>{o.image_url && o.discount_percent > 0 && <p className="mt-1 font-black text-brand">{o.discount_percent}% off</p>}
           {o.description && <p className="text-slate-600 mt-2">{o.description}</p>}
           <p className="mt-5 font-bold text-navy">Use this code</p>
           <button onClick={() => { navigator.clipboard?.writeText(o.code); setCopied(o.code) }}
             className="border-2 border-dashed border-brand text-brand font-black text-lg rounded-xl px-4 py-2 mt-1 flex items-center gap-2 self-start transition hover:bg-blue-50 active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">{o.code} <Copy size={18}/></button>
-          {copied === o.code && <p className="text-wa font-bold text-sm mt-2">Code copied. Paste it when you book.</p>}
+          {copied === o.code && <p className="text-wa font-bold text-sm mt-2">Code copied. Paste it at the checkout.</p>}
           {(o.valid_from || o.valid_to) && <p className="text-sm text-slate-500 mt-3">Valid {o.valid_from ? `from ${fmt(o.valid_from)}` : ''}{o.valid_to ? ` to ${fmt(o.valid_to)}` : ''}</p>}
-          <Link to="/shipping_rate" className="btn bg-brand text-white mt-5 self-start">Use this offer</Link></div>
+          {o.valid_from > today ? <p className="mt-5 font-bold text-amber-800">Starts on {fmt(o.valid_from)}</p> : <div className="mt-5 flex flex-wrap gap-3"><Link to="/shipping_rate" onClick={() => keep(OFFER, o.code)} className="btn bg-brand !px-5 text-white">Book a courier</Link><Link to="/shopza" onClick={() => keep(OFFER, o.code)} className="btn border border-brand !px-5 text-brand">Shop at {SHOP}</Link></div>}</div>
         </div></Fade>
       ))}
     </div>)}

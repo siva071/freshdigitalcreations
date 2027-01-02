@@ -115,7 +115,7 @@ def test_offers_validate(client):
     if r["valid"]:
         assert r["discount_amount"] == 150 and r["final_amount"] == 850
     else:
-        assert "valid from 2026-12-01" in r["message"]
+        assert "expired on 2026-12-31" in r["message"]
     bad = client.post("/api/offers/validate", json={"code": "NOPE", "amount": 1000}).json()
     assert bad["valid"] is False
 

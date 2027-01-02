@@ -1,14 +1,12 @@
 """Offers, vendor applications, enquiries."""
-from datetime import date
-
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import require_admin
-from ..coupons import coupon_discount
-from ..models import Coupon, Enquiry, Offer, User, VendorApplication
+from ..coupons import discount_of
+from ..models import Enquiry, Offer, User, VendorApplication
 from ..schemas import (
     EnquiryIn, MessageOut, OfferOut, OfferValidateIn, OfferValidateOut,
     VendorApplicationOut, VendorApplyIn,
@@ -25,27 +23,11 @@ def list_offers(db: Session = Depends(get_db)):
 @router.post("/offers/validate", response_model=OfferValidateOut)
 def validate_offer(body: OfferValidateIn, db: Session = Depends(get_db)):
     code = body.code.strip().upper()
-    offer = db.scalar(select(Offer).where(Offer.code == code, Offer.is_active))
-    if offer is None:
-        coupon = db.scalar(select(Coupon).where(Coupon.code == code))
-        if coupon is not None:
-            discount, problem = coupon_discount(coupon, body.amount)
-            return OfferValidateOut(valid=not problem, code=code, discount_amount=discount, final_amount=body.amount - discount,
-                                    discount_percent=coupon.discount_value if coupon.discount_type == "percent" and not problem else 0,
-                                    message=problem or f"₹{discount} off applied.")
-        return OfferValidateOut(valid=False, code=code, message="This offer code is not valid.")
-    today = date.today().isoformat()
-    if (offer.valid_from and today < offer.valid_from) or (offer.valid_to and today > offer.valid_to):
-        return OfferValidateOut(
-            valid=False, code=code,
-            message=f"This offer is valid from {offer.valid_from} to {offer.valid_to}.",
-        )
-    discount = round(body.amount * offer.discount_percent / 100)
-    return OfferValidateOut(
-        valid=True, code=code, discount_percent=offer.discount_percent,
-        discount_amount=discount, final_amount=body.amount - discount,
-        message=f"{offer.discount_percent}% off applied.",
-    )
+    off, problem, c = discount_of(db, code, body.amount or 1000)  # without an amount, only say if the code works
+    off = off if body.amount else 0
+    percent = 0 if c is None or problem else c.discount_percent if isinstance(c, Offer) else c.discount_value if c.discount_type == "percent" else 0
+    return OfferValidateOut(valid=not problem, code=code, discount_percent=percent, discount_amount=off, final_amount=body.amount - off,
+                            message=problem or (f"{percent}% off applied." if percent else f"₹{off} off applied."))
 
 
 @router.post("/vendor/apply", response_model=MessageOut, status_code=201)
