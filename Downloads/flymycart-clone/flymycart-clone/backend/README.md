@@ -55,7 +55,8 @@ cd backend && .venv/bin/python -m pytest -q     # 9 tests, temp SQLite
 | GET | `/api/vendor/applications` | admin | List applications |
 | POST | `/api/enquiries` | – | Contact enquiry |
 | GET | `/api/chat` | – | Is the AI agent set up? |
-| POST | `/api/chat` | optional | AI agent: track, quote, book (signed in), enquiry, and answers from the admin panel content with page links. Needs `GEMINI_API_KEY`. The window is `src/chat.jsx`, not shown on the site yet |
+| GET | `/api/chat/test` | – | Page to try the AI agent, not linked from the site |
+| POST | `/api/chat` | optional | AI agent, answers only: tracking, prices, own bookings (signed in) and website content with page links. It never books or changes anything. Needs `GEMINI_API_KEY`. The window is `src/chat.jsx`, not shown on the site yet |
 
 Booking status flow: `booked → pickup_scheduled → picked_up → in_transit →
 out_for_delivery → delivered` (events stored in `tracking_events`; ops/admin
