@@ -12,20 +12,17 @@ from app.routers import chat
 def gemini(monkeypatch):
     monkeypatch.setattr(chat, "GEMINI_API_KEY", "x")
     chat._seen.clear()
-    box = {"script": [], "sent": [], "saved": {}}
+    box = {"script": [], "sent": [], "count": 0}
 
-    def call(method, url, seconds, body=None):
-        if method == "GET":
-            return box["saved"][url.rsplit("/", 1)[1]]
+    def call(seconds, body):
         box["sent"].append(body)
         step = box["script"].pop(0)
         if isinstance(step, int):
-            raise httpx.HTTPStatusError("x", request=httpx.Request("POST", url), response=httpx.Response(step, text="x"))
-        n = f"i{len(box['saved']) + 1}"
+            raise httpx.HTTPStatusError("x", request=httpx.Request("POST", agent.GEMINI_URL), response=httpx.Response(step, text="x"))
+        box["count"] += 1
         steps = [{"type": "model_output", "content": [{"type": "text", "text": step}]}] if isinstance(step, str) else [
             {"type": "function_call", "id": "c1", "name": step[0], "arguments": step[1]}]
-        box["saved"][n] = {"id": n, "steps": steps}
-        return box["saved"][n]
+        return {"id": f"i{box['count']}", "steps": steps}
     monkeypatch.setattr(agent, "_call", call)
     return box
 
@@ -33,10 +30,6 @@ def gemini(monkeypatch):
 def result(box):
     r = box["sent"][-1]["input"][0]
     return json.loads(r["result"][0]["text"]), r["is_error"]
-
-
-BOOK = {"shipment_type": "international", "destination_country": "Canada", "weight_kg": 2, "carrier": "UPS Worldwide", "phone": "9000000009",
-        "pickup_address": "1 Test Street, Bengaluru", "receiver_name": "Asha", "receiver_address": "2 Test Road, Toronto"}
 
 
 def test_not_set_up(client):
@@ -55,49 +48,30 @@ def test_quote_is_the_website_price(client, gemini):
     assert result(gemini)[1] is True
 
 
-def test_book_confirm_then_track(client, gemini, auth_headers):
-    before = len(client.get("/api/bookings", headers=auth_headers).json())
-    gemini["script"] = [("book_shipment", BOOK)]
-    r = client.post("/api/chat", json={"message": "book"}, headers=auth_headers).json()
-    assert r["pending"][0]["details"]["receiver_name"] == "Asha"
-    assert len(client.get("/api/bookings", headers=auth_headers).json()) == before  # nothing saved before the yes
-    gemini["script"] = ["No problem"]
-    client.post("/api/chat", json={"approved": False, "chat_id": r["chat_id"]}, headers=auth_headers)
-    assert len(client.get("/api/bookings", headers=auth_headers).json()) == before
-    gemini["script"] = ["Booked"]
-    client.post("/api/chat", json={"approved": True, "chat_id": r["chat_id"]}, headers=auth_headers)
-    awb = result(gemini)[0]["awb"]
-    # A double click, with Gemini down: same booking, and the customer still gets the AWB
-    gemini["script"] = [503, 503, 503]
-    again = client.post("/api/chat", json={"approved": True, "chat_id": r["chat_id"]}, headers=auth_headers).json()
-    assert awb in again["text"]
-    assert len(client.get("/api/bookings", headers=auth_headers).json()) == before + 1
-    gemini["script"] = [("track_shipment", {"awb": awb}), "On its way"]
-    client.post("/api/chat", json={"message": "where"})
+def test_track_and_own_bookings(client, gemini, auth_headers):
+    booked = client.post("/api/bookings", json={"destination_country": "Canada", "weight_kg": 2, "carrier": "UPS Worldwide"}, headers=auth_headers).json()
+    gemini["script"] = [("track_shipment", {"awb": booked["awb"]}), "On its way"]
+    r = client.post("/api/chat", json={"message": "where"}).json()
     assert result(gemini)[0]["status"] == "booked"
-
-
-def test_guest_cannot_book_or_list(client, gemini):
-    gemini["script"] = [("my_bookings", {}), "Sign in", ("book_shipment", BOOK), "Sign in"]
-    client.post("/api/chat", json={"message": "my bookings"})
+    gemini["script"] = [("my_bookings", {}), "Here"]
+    client.post("/api/chat", json={"message": "mine", "chat_id": r["chat_id"]}, headers=auth_headers)
+    assert booked["awb"] in [b["awb"] for b in result(gemini)[0]]
+    assert gemini["sent"][-2]["previous_interaction_id"] == r["chat_id"]
+    gemini["script"] = [("my_bookings", {}), "Sign in"]
+    client.post("/api/chat", json={"message": "mine"})
     assert "not signed in" in result(gemini)[0]
-    r = client.post("/api/chat", json={"message": "book"}).json()
-    client.post("/api/chat", json={"approved": True, "chat_id": r["chat_id"]})
-    assert "sign in" in result(gemini)[0]
 
 
-def test_enquiry_reaches_admin(client, gemini):
-    gemini["script"] = [("send_enquiry", {"name": "Ravi", "phone": "9000000008", "subject": "Late", "message": "Parcel is late"}), "Sent"]
-    r = client.post("/api/chat", json={"message": "complain"}).json()
-    client.post("/api/chat", json={"approved": True, "chat_id": r["chat_id"]})
-    assert result(gemini)[0]["enquiry_id"]
-
-
-def test_wrong_details_and_busy(client, gemini, auth_headers):
-    gemini["script"] = [("book_shipment", {**BOOK, "carrier": "Nobody"}), "Pick a carrier"]
-    r = client.post("/api/chat", json={"message": "book"}, headers=auth_headers).json()
-    client.post("/api/chat", json={"approved": True, "chat_id": r["chat_id"]}, headers=auth_headers)
+def test_it_only_answers(client, gemini, auth_headers):
+    assert set(agent.FUNCTIONS) == {t["name"] for t in agent.TOOLS} == {"track_shipment", "get_quote", "website_info", "my_bookings"}
+    before = len(client.get("/api/bookings", headers=auth_headers).json())
+    gemini["script"] = [("book_shipment", {"destination_country": "Canada", "weight_kg": 2}), "I cannot book"]
+    client.post("/api/chat", json={"message": "book"}, headers=auth_headers)
     assert result(gemini)[1] is True
+    assert len(client.get("/api/bookings", headers=auth_headers).json()) == before
+
+
+def test_wrong_details_and_busy(client, gemini):
     gemini["script"] = [("track_shipment", {"awb": "NOPE"}), "Not found"]
     client.post("/api/chat", json={"message": "x"})
     assert result(gemini)[1] is True
@@ -106,7 +80,7 @@ def test_wrong_details_and_busy(client, gemini, auth_headers):
     gemini["script"] = [429, 429, 429]
     assert client.post("/api/chat", json={"message": "x"}).status_code == 503
     assert client.post("/api/chat", json={"message": " "}).status_code == 422
-    assert client.post("/api/chat", json={"approved": True, "chat_id": "../x"}).status_code == 422
+    assert client.post("/api/chat", json={"message": "x", "chat_id": "../x"}).status_code == 422
 
 
 def test_limit(client, gemini):
