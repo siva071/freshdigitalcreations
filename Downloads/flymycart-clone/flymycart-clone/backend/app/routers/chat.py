@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.orm import Session
 
 from .. import agent
@@ -23,8 +23,17 @@ _seen: dict[str, deque] = defaultdict(deque)
 
 
 class ChatIn(BaseModel):
-    message: str = Field(min_length=1, max_length=1000, pattern=r"\S")
+    message: str = Field(default="", max_length=1000)
+    approved: bool | None = None  # the answer to a "pending" reply
     chat_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,300}$")
+
+    @model_validator(mode="after")
+    def _one(self):
+        if self.approved is None and not self.message.strip():
+            raise ValueError("Please type a message")
+        if self.approved is not None and not self.chat_id:
+            raise ValueError("There is nothing to confirm")
+        return self
 
 
 def _limit(request: Request):
@@ -53,7 +62,8 @@ def chat_test_page():
 
 @router.post("")
 def chat(body: ChatIn, request: Request, token: str | None = Depends(oauth2_scheme), db: Session = Depends(get_db)):
-    """Reply: {chat_id, text}. Send the chat_id back with the next message to go on with the same chat."""
+    """Reply: {chat_id, text}, or {chat_id, pending: [{name, details}]} when the customer must confirm first.
+    Send the chat_id back with the next message, or with approved: true or false."""
     if not GEMINI_API_KEY:
         raise HTTPException(503, "The chat is not set up yet.")
     _limit(request)
@@ -61,6 +71,8 @@ def chat(body: ChatIn, request: Request, token: str | None = Depends(oauth2_sche
     user = db.get(User, user_id) if user_id else None
     user = user if user and user.is_active else None
     try:
+        if body.approved is not None:
+            return agent.decide(db, user, body.chat_id, body.approved)
         return agent.message(db, user, body.message.strip(), body.chat_id)
     except agent.AgentError as e:
         raise HTTPException(503, str(e))

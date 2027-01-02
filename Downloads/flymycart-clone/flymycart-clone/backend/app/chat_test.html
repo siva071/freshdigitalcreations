@@ -45,7 +45,7 @@ async function ask(message) {
     const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message, chat_id: chatId }) })
     const data = await res.json().catch(() => ({}))
     wait.remove()
-    if (res.ok) { chatId = data.chat_id; add(data.text) } else add(typeof data.detail === 'string' ? data.detail : 'Error ' + res.status, 'bad')
+    if (res.ok) { chatId = data.chat_id; if (data.pending) { chatId = null; add('The customer would confirm this on the website: ' + JSON.stringify(data.pending)) } else add(data.text) } else add(typeof data.detail === 'string' ? data.detail : 'Error ' + res.status, 'bad')
   } catch { wait.remove(); add('Could not connect. Please try again.', 'bad') }
   $('send').disabled = false
 }
