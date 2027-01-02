@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useLocation } from 'react-router-dom'
 import { Plane, PackageSearch, ArrowRight, CheckCircle2, ChevronDown, MessageCircle } from 'lucide-react'
 import { Badge, Fade } from './components.jsx'
 import { BRAND, waLink } from './data.js'
@@ -73,7 +73,8 @@ function FaqAccordion({ faqs }) {
 }
 
 export function CourierRoutePage() {
-  const { city: citySlug, country: countrySlug } = useParams()
+  // The router cannot split one part of an address, so this reads /courier-from-<city>-to-<country> itself
+  const [, citySlug, countrySlug] = useLocation().pathname.match(/^\/courier-from-([a-z-]+)-to-([a-z-]+)\/?$/) || []
   const city = cityBySlug[citySlug]
   const country = countryBySlug[countrySlug]
   if (!city || !country) return <RouteNotFound />
