@@ -136,7 +136,7 @@ function App() {
       <Route path="/profile" element={<ProfilePage/>}/>
       <Route path="/terms" element={<LegalPage kind="terms"/>}/>
       <Route path="/privacy" element={<LegalPage kind="privacy"/>}/>
-      <Route path="/courier-from-:city-to-:country" element={<CourierRoutePage/>}/>
+      <Route path="/:page" element={pathname.startsWith('/courier-from-') ? <CourierRoutePage/> : <NotFound/>}/>
       <Route path="/blog" element={<BlogIndexPage/>}/>
       <Route path="/blog/:slug" element={<BlogPostPage/>}/>
       <Route path="/seo" element={<SeoIndexPage/>}/>
