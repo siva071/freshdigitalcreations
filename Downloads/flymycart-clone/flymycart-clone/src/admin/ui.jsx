@@ -109,7 +109,7 @@ const BANNER = { blue: 'from-blue-600 to-blue-800', green: 'from-green-600 to-gr
 export const Banner = ({ tone = 'blue', title: t, sub, number, label, children }) => (
   <div className={`flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-gradient-to-r ${BANNER[tone]} p-6 text-white shadow-lg sm:px-10 sm:py-10`}>
     <div><h1 className="text-2xl font-bold sm:text-4xl">{t}</h1><p className="mt-2 text-base text-white/90 sm:text-xl">{sub}</p></div>
-    <div className="flex items-center gap-5">{number !== undefined && <div className="text-right"><div className="text-2xl font-bold sm:text-3xl">{number}</div><div className="text-white/90">{label}</div></div>}{children}</div>
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-3">{number !== undefined && <div className="text-right"><div className="text-2xl font-bold sm:text-3xl">{number}</div><div className="text-white/90">{label}</div></div>}{children}</div>
   </div>
 )
 export const PageTitle = ({ icon: Icon, title: t, sub, children }) => <div className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="flex items-center gap-3 text-3xl font-bold text-slate-900">{Icon && <Icon className="text-blue-600" size={30} />}{t}</h1><p className="mt-1 text-lg text-slate-600">{sub}</p></div>{children}</div>
@@ -147,7 +147,7 @@ export function Modal({ title: t, onClose, children, wide }) {
     document.addEventListener('keydown', key); document.body.style.overflow = 'hidden'; box.current?.focus()
     return () => { document.removeEventListener('keydown', key); document.body.style.overflow = ''; before?.focus?.() }
   }, [])
-  return <div className="fade-in fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-900/50 p-4" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+  return <div className="fade-in fixed inset-0 !mt-0 z-50 grid place-items-center overflow-y-auto bg-slate-900/50 p-4" onMouseDown={e => e.target === e.currentTarget && onClose()}>
     <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t} className={`w-full ${wide ? 'max-w-3xl' : 'max-w-xl'} pop-in rounded-2xl bg-white shadow-2xl outline-none`}>
       <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4"><h2 className="text-xl font-bold text-slate-900">{t}</h2><IconButton icon={X} label="Close" tone="text-slate-600" onClick={onClose} /></div><div className="p-6">{children}</div></div></div>
 }
@@ -162,7 +162,7 @@ export function AskHost() {
   useEffect(() => { if (!q) return; no.current?.focus(); const key = e => { if (e.key === 'Escape' && !busy) { e.stopImmediatePropagation(); end(false) } }; window.addEventListener('keydown', key, true); return () => window.removeEventListener('keydown', key, true) }, [q, busy])
   const end = ok => { q?.done(ok); setQ(null) }
   const go = async () => { setBusy(true); setFailed(false); const ok = (await q.run()) !== false; setBusy(false); if (ok) end(true); else setFailed(true) }
-  return q && <div className="fade-in fixed inset-0 z-[55] grid place-items-center bg-slate-900/60 p-4"><div role="alertdialog" aria-modal="true" aria-label={q.text} className="pop-in w-full max-w-md rounded-2xl bg-white p-7 shadow-2xl"><p className="text-xl font-semibold text-slate-900">{q.text}</p>
+  return q && <div className="fade-in fixed inset-0 !mt-0 z-[55] grid place-items-center bg-slate-900/60 p-4"><div role="alertdialog" aria-modal="true" aria-label={q.text} className="pop-in w-full max-w-md rounded-2xl bg-white p-7 shadow-2xl"><p className="text-xl font-semibold text-slate-900">{q.text}</p>
     {busy && <p className="mt-3 text-slate-600">Working. This can take a few seconds.</p>}{failed && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-red-800">This did not work. The reason is shown at the bottom of the screen. You can try again.</p>}
     <div className="mt-6 flex justify-end gap-3"><button ref={no} type="button" disabled={busy} onClick={() => end(false)} className="rounded-lg border border-slate-300 px-5 py-2.5 font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:opacity-50">Cancel</button><Button tone={q.tone} busy={busy} onClick={go}>{q.yes}</Button></div></div></div>
 }

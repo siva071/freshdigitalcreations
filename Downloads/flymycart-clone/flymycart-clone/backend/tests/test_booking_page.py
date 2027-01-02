@@ -98,7 +98,6 @@ def test_wallet_with_the_rest_in_cash(client, auth_headers, admin, route):
     made = confirm(client, auth_headers, body, total=b["total"], payment_method="wallet_cod").json()
     assert (made["wallet_paid"], made["payment_status"], wallet(client, auth_headers)) == (200, "unpaid", 0)
     url = f"/api/admin/bookings/{made['id']}"
-    assert client.patch(url, headers=admin, json={"estimated_price": 100}).status_code == 409
     assert client.patch(url, headers=admin, json={"payment_status": "paid", "payment_method": "wallet_cod"}).status_code == 200
     paid = [t for t in client.get("/api/admin/payments", headers=admin).json()["transactions"] if t["awb"] == made["awb"]]
     assert sorted(t["amount"] for t in paid) == [200, b["total"] - 200]

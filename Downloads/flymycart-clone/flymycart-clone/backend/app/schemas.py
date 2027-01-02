@@ -151,6 +151,7 @@ class BookingFormIn(BookingSummaryIn):
     notes: str = Field(default="", max_length=1000)
     insurance: bool = False
     payment_method: Literal["cod", "wallet", "wallet_cod"] = "cod"
+    wallet_used: int | None = None  # the amount from the wallet the customer saw
     total: int  # what the customer saw
 
     @field_validator("phone", "receiver_phone")
@@ -191,6 +192,7 @@ class BookingOut(BaseModel):
     gst_percent: float = 0
     gst: int = 0
     wallet_paid: int = 0
+    price_was: int = 0
     payment_method: str = ""
     payment_status: str = ""
     document_name: str = ""
@@ -253,15 +255,18 @@ class SummaryIn(BaseModel):
     country: str = Field(default="India", max_length=80)
     coupon: str = Field(default="", max_length=40)
     option: str = Field(default="", max_length=160)  # delivery option id
+    use_wallet: bool = False
 
 
 class OrderIn(BaseModel):
     items: list[OrderItemIn] = Field(min_length=1, max_length=100)
-    payment_method: Literal["online", "cod", "later", "whatsapp"] = "whatsapp"  # whatsapp: app versions before the full checkout
+    payment_method: Literal["online", "cod", "later", "wallet", "whatsapp"] = "whatsapp"  # whatsapp: app versions before the full checkout
     address: DeliveryIn | None = None
     coupon: str = Field(default="", max_length=40)
     option: str = Field(default="", max_length=160)
     total: int | None = None  # the total the customer saw
+    use_wallet: bool = False
+    wallet_used: int | None = None  # the amount from the wallet the customer saw
     delivery_country: str = Field(default="", max_length=80)
     note: str = Field(default="", max_length=2000)
 
@@ -295,6 +300,8 @@ class OrderOut(BaseModel):
     shipping: int = 0
     shipping_method: str = ""
     handling: int = 0
+    wallet_paid: int = 0
+    wallet_returned: bool = False
     address: dict | None = None
     events: list[dict] = []
     pay: dict | None = None  # what the browser needs to open the payment window

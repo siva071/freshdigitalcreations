@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
 
-from .. import razorpay, store
+from .. import razorpay, store, wallet
 from ..database import get_db
 from ..deps import get_current_user, oauth2_scheme
 from ..models import Coupon, Payment, Product, ShopzaOrder, ShopzaOrderItem, User
@@ -66,13 +66,15 @@ def _optional_user(token: str | None, db: Session) -> User | None:
 @router.post("/summary")
 def cart_summary(body: SummaryIn, token: str | None = Depends(oauth2_scheme), db: Session = Depends(get_db)):
     """The bill for a cart, before an order exists"""
-    s = store.summary(db, body.items, body.country, body.coupon, body.option, _optional_user(token, db))
-    return {**{k: v for k, v in s.items() if k[0] != "_"}, "methods": store.methods(db, body.country, s["total"], bool(razorpay.keys(db)))}
+    user = _optional_user(token, db)
+    s = store.summary(db, body.items, body.country, body.coupon, body.option, user)
+    w = store.split(db, user, s["total"], body.use_wallet)
+    return {**{k: v for k, v in s.items() if k[0] != "_"}, **w, "methods": store.methods(db, body.country, w["to_pay"], bool(razorpay.keys(db)), w["wallet_used"])}
 
 
 def _pay_info(db: Session, o: ShopzaOrder, user: User) -> dict:
     key_id, _, name = razorpay.keys(db)
-    return {"key": key_id, "order_id": o.gateway_order, "amount": o.total * 100, "currency": "INR", "name": name,
+    return {"key": key_id, "order_id": o.gateway_order, "amount": (o.total - o.wallet_paid) * 100, "currency": "INR", "name": name,
             "prefill": {"name": user.name, "email": user.email, "contact": json.loads(o.address)["phone"] if o.address else user.phone}}
 
 
@@ -87,6 +89,8 @@ def create_order(body: OrderIn, user: User = Depends(get_current_user), db: Sess
     if body.address is None:
         return _out(_old_order(body, user, db))
     a = body.address
+    if body.use_wallet:
+        wallet.lock(db, user.id)
     s = store.summary(db, body.items, a.country, body.coupon, body.option, user, lock=True)
     if s["coupon_error"] or s["delivery_error"]:
         raise HTTPException(409, s["coupon_error"] or s["delivery_error"])
@@ -96,12 +100,15 @@ def create_order(body: OrderIn, user: User = Depends(get_current_user), db: Sess
         raise HTTPException(409, "This delivery option is no longer offered. Choose another one.")
     if body.total is not None and body.total != s["total"]:
         raise HTTPException(409, f"A price changed. The new total is ₹{s['total']:,}. Look at the bill and order again.")
-    if body.payment_method not in store.methods(db, a.country, s["total"], bool(razorpay.keys(db))):
+    w = store.split(db, user, s["total"], body.use_wallet)
+    if body.wallet_used is not None and body.wallet_used != w["wallet_used"]:
+        raise HTTPException(409, f"Your wallet balance changed. It now pays ₹{w['wallet_used']:,}. Look at the bill and order again.")
+    if body.payment_method not in store.methods(db, a.country, w["to_pay"], bool(razorpay.keys(db)), w["wallet_used"]):
         raise HTTPException(409, "This way to pay is not available for this order. Choose another one.")
     online, ship = body.payment_method == "online", s["_chosen"]
     o = ShopzaOrder(user_id=user.id, total=s["total"], goods=s["goods"], discount=s["discount"], coupon_code=s["coupon"], shipping=s["shipping"],
                     shipping_method=f"{ship['name']}, {ship['transit']}"[:160], handling=s["handling"], address=json.dumps(a.model_dump()), delivery_country=a.country,
-                    status="awaiting_payment" if online else "placed", payment_status="pending", payment_method=body.payment_method, note=body.note,
+                    status="awaiting_payment" if online else "placed", payment_status="paid" if body.payment_method == "wallet" else "pending", wallet_paid=w["wallet_used"], payment_method=body.payment_method, note=body.note,
                     items=[ShopzaOrderItem(product_id=p.id, product_name=f"{p.name} ({p.unit})"[:160] if p.unit else p.name, unit_price=p.price, quantity=n) for p, n in s["_lines"]])
     store.add_event(o, o.status)
     if s["coupon"]:
@@ -109,8 +116,10 @@ def create_order(body: OrderIn, user: User = Depends(get_current_user), db: Sess
         c.used_count += 1
     db.add(o)
     db.flush()
+    if o.wallet_paid:
+        wallet.take(db, user.id, o.wallet_paid, f"SHOP-{o.id}", f"Store order #{o.id}")
     if online:  # when this fails nothing is saved
-        o.gateway_order = razorpay.create_order(db, o.id, o.total)
+        o.gateway_order = razorpay.create_order(db, o.id, o.total - o.wallet_paid)
     db.commit()
     db.refresh(o)
     return _out(o, _pay_info(db, o, user) if online else None)
@@ -151,7 +160,7 @@ def _mine(order_id: int, user: User, db: Session) -> ShopzaOrder:
 def _paid(db: Session, o: ShopzaOrder, payment_id: str):
     if o.payment_status != "paid":
         o.payment_status, o.payment_ref = "paid", payment_id
-        db.add(Payment(awb=f"SHOP-{o.id}", amount=o.total, method="razorpay", reference=payment_id))
+        db.add(Payment(awb=f"SHOP-{o.id}", amount=o.total - o.wallet_paid, method="razorpay", reference=payment_id))
         if o.status == "awaiting_payment":
             o.status = "placed"
             store.add_event(o, "placed")
@@ -164,7 +173,7 @@ def my_order(order_id: int, user: User = Depends(get_current_user), db: Session 
     o = _mine(order_id, user, db)
     if o.status == "awaiting_payment" and o.gateway_order:  # the customer may have paid and closed the window too early
         try:
-            if ref := razorpay.captured_payment(db, o.gateway_order, o.total):
+            if ref := razorpay.captured_payment(db, o.gateway_order, o.total - o.wallet_paid):
                 _paid(db, o, ref)
         except HTTPException:
             pass
@@ -197,6 +206,7 @@ def cancel_order(order_id: int, user: User = Depends(get_current_user), db: Sess
         raise HTTPException(409, "We are already working on this order, so it cannot be cancelled here. Contact us.")
     o.status = "cancelled"
     store.add_event(o, "cancelled")
+    store.return_wallet_money(db, o)
     if o.coupon_code and (c := db.scalar(select(Coupon).where(func.upper(Coupon.code) == o.coupon_code))) and c.used_count:
         c.used_count -= 1
     db.commit()

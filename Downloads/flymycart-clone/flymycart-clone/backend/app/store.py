@@ -7,12 +7,12 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import pricing
+from . import pricing, wallet
 from .coupons import coupon_discount
 from .models import Coupon, Product, Setting, ShopzaOrder, User
 from .schemas import QuoteIn
 
-DEFAULTS = {"fee": 49, "free_above": 499, "eta": "2 to 5 days", "handling": 0, "min_order": 0, "cod": True, "cod_limit": 5000,
+DEFAULTS = {"fee": 49, "free_above": 499, "eta": "2 to 5 days", "handling": 0, "min_order": 0, "cod": True, "cod_limit": 5000, "wallet": True,
             "packing_weight": 0.2, "default_weight": 0.5}
 # What a customer sees in the order history
 STEPS = {"awaiting_payment": "Waiting for payment", "placed": "Order placed", "confirmed": "Confirmed", "packed": "Packed", "shipped": "Shipped", "delivered": "Delivered", "cancelled": "Cancelled"}
@@ -77,7 +77,28 @@ def summary(db: Session, items, country: str, coupon: str = "", option: str = ""
             "min_order": s["min_order"] if goods < s["min_order"] else 0, "_lines": lines, "_chosen": chosen}
 
 
-def methods(db: Session, country: str, total: int, online: bool) -> list[str]:
+def split(db: Session, user: User | None, total: int, use: bool) -> dict:
+    """What the wallet pays and what is left"""
+    on = bool(settings(db)["wallet"])
+    money = wallet.balance(db, user.id) if user and on else 0
+    used = min(money, total) if use else 0
+    return {"wallet": money, "wallet_on": on, "wallet_used": used, "to_pay": total - used}
+
+
+def return_wallet_money(db: Session, o: ShopzaOrder):
+    """For a cancelled or refunded order. Safe to call twice. wallet_paid stays, because it is part of the bill."""
+    if not o.wallet_paid or o.wallet_returned:
+        return
+    wallet.give_back(db, o.user_id, o.wallet_paid, f"SHOP-{o.id}", f"Refund for store order #{o.id}")
+    o.wallet_returned = True
+    if o.payment_method == "wallet":
+        o.payment_status = "refunded"
+
+
+def methods(db: Session, country: str, total: int, online: bool, paid: int = 0) -> list[str]:
+    """Ways to pay `total`, the part that the wallet (`paid`) does not cover"""
+    if paid and not total:
+        return ["wallet"]
     s, out = settings(db), []
     if online:
         out.append("online")

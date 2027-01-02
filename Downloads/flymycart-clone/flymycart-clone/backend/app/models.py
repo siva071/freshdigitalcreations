@@ -97,6 +97,7 @@ class Booking(Base):
     gst_percent: Mapped[float] = mapped_column(Float, default=0)
     gst: Mapped[int] = mapped_column(Integer, default=0)
     wallet_paid: Mapped[int] = mapped_column(Integer, default=0)
+    price_was: Mapped[int] = mapped_column(Integer, default=0)  # total before the team changed it; 0 = never changed
     document_name: Mapped[str] = mapped_column(String(160), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
@@ -169,6 +170,8 @@ class ShopzaOrder(Base):
     events: Mapped[str] = mapped_column(Text, default="[]")  # JSON: [{status, at}]
     gateway_order: Mapped[str] = mapped_column(String(60), default="", index=True)
     payment_ref: Mapped[str] = mapped_column(String(80), default="")
+    wallet_paid: Mapped[int] = mapped_column(Integer, default=0)  # part of the total
+    wallet_returned: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     user: Mapped[User] = relationship(back_populates="orders")
