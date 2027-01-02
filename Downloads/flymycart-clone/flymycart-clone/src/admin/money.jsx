@@ -59,7 +59,7 @@ export function Offers() {
   const put = (o, done) => act(() => adminApi(`/api/admin/offers${o.id ? `/${o.id}` : ''}`, { method: o.id ? 'PUT' : 'POST', body: { ...o, discount_percent: Number(o.discount_percent) } }), done)
   const rows = data.filter(o => matches(q, o.code, o.title, o.description))
   return <>
-    <Panel><PageTitle title="Offers Management" sub="Manage promotional offers and discounts"><Button icon={Plus} onClick={() => setForm(NEW_OFFER)}>Add Offer</Button></PageTitle></Panel>
+    <Panel><PageTitle title="Offers Management" sub="Shown on the Offers page. Customers can use each code for courier bookings and in the store."><Button icon={Plus} onClick={() => setForm(NEW_OFFER)}>Add Offer</Button></PageTitle></Panel>
     <Panel className="flex"><SearchBox value={q} onChange={setQ} placeholder="Search offers by title, description, or code..." /></Panel>
     {!rows.length ? <Panel className="py-14 text-center text-lg text-slate-600">{data.length ? 'No offers match.' : 'No offers yet. Offers you add show on the website and in the app.'}</Panel> : <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">{rows.map(o => (
       <div key={o.id} className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white"><div className="relative grid h-52 place-items-center bg-slate-100 text-slate-400"><Tag size={54} />{o.image_url && <img src={o.image_url} alt="" onError={e => { e.currentTarget.style.display = 'none' }} className="absolute inset-0 h-full w-full object-cover" />}
@@ -69,8 +69,8 @@ export function Offers() {
           <div className="flex items-center justify-between text-slate-600"><span>{o.discount_percent}% off, {range(o)}</span><span className="flex"><IconButton icon={Pencil} label={`Edit ${o.code}`} onClick={() => setForm(o)} /><IconButton icon={Trash2} tone="text-red-600" label={`Delete ${o.code}`} onClick={() => ask(`Delete offer ${o.code}?`, () => act(() => adminApi(`/api/admin/offers/${o.id}`, { method: 'DELETE' }), 'Offer deleted'))} /></span></div></div></div>))}</div>}
     {form && <Modal wide title={form.id ? 'Edit offer' : 'Add offer'} onClose={() => setForm(null)}><form onSubmit={async e => { e.preventDefault(); if (await put(form, 'Offer saved')) setForm(null) }} className="grid gap-5 sm:grid-cols-2">
       <Field label="Title" required maxLength={160} value={form.title} onChange={e => set('title', e.target.value)} /><Field label="Code" required maxLength={40} value={form.code} onChange={e => set('code', e.target.value.toUpperCase())} />
-      <Field wide label="Description" value={form.description} onChange={e => set('description', e.target.value)} /><Field label="Discount (%)" type="number" min="0" max="100" required value={form.discount_percent} onChange={e => set('discount_percent', e.target.value)} />
-      <div className="self-center"><Check label="Show to customers" checked={form.is_active} onChange={v => set('is_active', v)} /></div>
+      <Field wide label="Description" value={form.description} onChange={e => set('description', e.target.value)} /><Field label="Discount (%)" type="number" min="1" max="100" required value={form.discount_percent} onChange={e => set('discount_percent', e.target.value)} />
+      <div className="self-center"><Check label="Active. Customers see it and can use the code" checked={form.is_active} onChange={v => set('is_active', v)} /></div>
       <Field label="Valid from" type="date" value={form.valid_from} onChange={e => set('valid_from', e.target.value)} /><Field label="Valid to" type="date" value={form.valid_to} onChange={e => set('valid_to', e.target.value)} />
       <ImageField value={form.image_url} onChange={v => set('image_url', v)} toast={toast} />
       <div className="flex gap-3 sm:col-span-2"><Button type="submit" busy={busy}>Save offer</Button><Button tone="plain" onClick={() => setForm(null)}>Cancel</Button></div></form></Modal>}

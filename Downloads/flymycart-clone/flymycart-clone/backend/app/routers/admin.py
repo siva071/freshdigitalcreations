@@ -21,7 +21,7 @@ from ..models import (
     BOOKING_SIDE_STATUSES, BOOKING_STATUSES, Booking, Coupon, Enquiry, Offer, Product, ShopzaOrder,
     Payment, ReservedTracking, SeoPage, Setting, ShopzaOrderItem, TrackingEvent, User, Vendor, VendorApplication, WalletTransaction,
 )
-from ..coupons import coupon_discount
+from ..coupons import count_use, discount_of, find
 from ..security import create_admin_token, is_admin_token, verify_password
 from .shopza import product_rows
 
@@ -179,21 +179,18 @@ def update_booking(booking_id: int, body: BookingUpdateIn, db: Session = Depends
     code = (body.coupon_code or "").strip().upper()
     if body.coupon_code is not None and code != b.coupon_code:
         if b.coupon_code:  # take the old coupon off first
-            old = db.scalar(select(Coupon).where(Coupon.code == b.coupon_code))
-            if old and old.used_count:
-                old.used_count -= 1
+            count_use(find(db, b.coupon_code), -1)
             b.estimated_price += b.discount
             b.coupon_code, b.discount = "", 0
             if b.quoted_rate:
                 booking_money.reprice(b)
         if code:
-            coupon = db.scalar(select(Coupon).where(Coupon.code == code).with_for_update())
+            off, problem, coupon = discount_of(db, code, b.quoted_rate or b.estimated_price, lock=True)
             if coupon is None:
-                raise HTTPException(404, f"Coupon {code} was not found.")
-            off, problem = coupon_discount(coupon, b.quoted_rate or b.estimated_price)
+                raise HTTPException(404, f"Code {code} was not found in Coupons or Offers.")
             if problem:
                 raise HTTPException(409, problem)
-            coupon.used_count += 1
+            count_use(coupon, 1)
             b.coupon_code, b.discount = code, off
             b.estimated_price -= off
             if b.quoted_rate:
@@ -488,6 +485,21 @@ class OfferIn(BaseModel):
     image_url: str = Field(default="", max_length=3_000_000)
 
 
+def _offer_data(body: OfferIn, db: Session, skip_id: int = 0) -> dict:
+    data = body.model_dump()
+    data["code"] = data["code"].strip().upper()
+    if not data["code"]:
+        raise HTTPException(422, "Enter an offer code.")
+    if body.valid_from and body.valid_to and body.valid_to < body.valid_from:
+        raise HTTPException(422, "The end date is before the start date.")
+    if db.scalar(select(Offer).where(Offer.code == data["code"], Offer.id != skip_id)):
+        raise HTTPException(409, "An offer with this code already exists.")
+    same = skip_id and db.scalar(select(Offer.code).where(Offer.id == skip_id)) == data["code"]  # hiding an old offer always works
+    if not same and db.scalar(select(Coupon).where(Coupon.code == data["code"])):
+        raise HTTPException(409, "A coupon already uses this code.")
+    return data
+
+
 @router.get("/offers", dependencies=[Depends(require_admin_token)])
 def list_offers(db: Session = Depends(get_db)):
     return [offer_out(o) for o in db.scalars(select(Offer).order_by(Offer.id.desc())).all()]
@@ -495,10 +507,7 @@ def list_offers(db: Session = Depends(get_db)):
 
 @router.post("/offers", status_code=201, dependencies=[Depends(require_admin_token)])
 def create_offer(body: OfferIn, db: Session = Depends(get_db)):
-    data = body.model_dump(); data["code"] = data["code"].strip().upper()
-    if db.scalar(select(Offer).where(Offer.code == data["code"])):
-        raise HTTPException(409, "An offer with this code already exists.")
-    o = Offer(**data)
+    o = Offer(**_offer_data(body, db))
     db.add(o); db.commit(); db.refresh(o)
     return offer_out(o)
 
@@ -508,10 +517,7 @@ def update_offer(offer_id: int, body: OfferIn, db: Session = Depends(get_db)):
     o = db.get(Offer, offer_id)
     if o is None:
         raise HTTPException(404, "Offer not found.")
-    data = body.model_dump(); data["code"] = data["code"].strip().upper()
-    if db.scalar(select(Offer).where(Offer.code == data["code"], Offer.id != offer_id)):
-        raise HTTPException(409, "An offer with this code already exists.")
-    for k, v in data.items():
+    for k, v in _offer_data(body, db, offer_id).items():
         setattr(o, k, v)
     db.commit(); db.refresh(o)
     return offer_out(o)

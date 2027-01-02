@@ -8,10 +8,10 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
 
-from .. import razorpay, store, wallet
+from .. import coupons, razorpay, store, wallet
 from ..database import get_db
 from ..deps import get_current_user, oauth2_scheme
-from ..models import Coupon, Payment, Product, ShopzaOrder, ShopzaOrderItem, User
+from ..models import Payment, Product, ShopzaOrder, ShopzaOrderItem, User
 from ..schemas import OrderIn, OrderOut, PaidIn, ProductOut, SummaryIn
 from ..security import decode_access_token
 
@@ -112,8 +112,7 @@ def create_order(body: OrderIn, user: User = Depends(get_current_user), db: Sess
                     items=[ShopzaOrderItem(product_id=p.id, product_name=f"{p.name} ({p.unit})"[:160] if p.unit else p.name, unit_price=p.price, quantity=n) for p, n in s["_lines"]])
     store.add_event(o, o.status)
     if s["coupon"]:
-        c = db.scalar(select(Coupon).where(func.upper(Coupon.code) == s["coupon"]))
-        c.used_count += 1
+        coupons.count_use(coupons.find(db, s["coupon"]), 1)
     db.add(o)
     db.flush()
     if o.wallet_paid:
@@ -207,8 +206,7 @@ def cancel_order(order_id: int, user: User = Depends(get_current_user), db: Sess
     o.status = "cancelled"
     store.add_event(o, "cancelled")
     store.return_wallet_money(db, o)
-    if o.coupon_code and (c := db.scalar(select(Coupon).where(func.upper(Coupon.code) == o.coupon_code))) and c.used_count:
-        c.used_count -= 1
+    coupons.count_use(coupons.find(db, o.coupon_code), -1)
     db.commit()
     db.refresh(o)
     return o

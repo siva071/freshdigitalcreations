@@ -9,7 +9,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from .. import booking_money, documents, pricing, wallet
+from .. import booking_money, coupons, documents, pricing, wallet
 from ..database import get_db
 from ..deps import get_current_user, oauth2_scheme
 from ..models import Booking, QuoteRequest, TrackingEvent, User, WalletTransaction
@@ -131,8 +131,7 @@ def confirm_booking(body: BookingFormIn, user: User = Depends(get_current_user),
                 wallet_paid=0, payment_status="unpaid", status="booked", **data)
     b.events = _first_events()
     db.add(b)
-    if bill["_coupon"]:
-        bill["_coupon"].used_count += 1
+    coupons.count_use(bill["_coupon"], 1)
     db.flush()
     if body.payment_method != "cod":
         booking_money.pay_from_wallet(db, b, whole=body.payment_method == "wallet")

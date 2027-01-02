@@ -4,12 +4,11 @@ import re
 from datetime import datetime, timezone
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import pricing, wallet
-from .coupons import coupon_discount
-from .models import Coupon, Product, Setting, ShopzaOrder, User
+from . import coupons, pricing, wallet
+from .models import Product, Setting, ShopzaOrder, User
 from .schemas import QuoteIn
 
 DEFAULTS = {"fee": 49, "free_above": 499, "eta": "2 to 5 days", "handling": 0, "min_order": 0, "cod": True, "cod_limit": 5000, "wallet": True,
@@ -54,9 +53,7 @@ def summary(db: Session, items, country: str, coupon: str = "", option: str = ""
     mrp = sum(max(p.mrp, p.price) * n for p, n in lines)
     code, off, coupon_error = coupon.strip().upper(), 0, ""
     if code:
-        query = select(Coupon).where(func.upper(Coupon.code) == code)
-        c = db.scalar(query.with_for_update() if lock else query)
-        off, coupon_error = coupon_discount(c, goods) if c else (0, "This coupon code is not correct.")
+        off, coupon_error, _ = coupons.discount_of(db, code, goods, lock)
     options, delivery_error = [], ""
     if country.strip().lower() == "india":
         free = s["free_above"] and goods - off >= s["free_above"]
