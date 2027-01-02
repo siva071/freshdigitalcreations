@@ -1,7 +1,4 @@
-/* Chat window for the AI support agent (backend/app/agent.py).
-   NOT shown on the website yet. To show it, in main.jsx:
-     import { ChatFloat } from './chat.jsx'
-   and put <ChatFloat/> next to <WhatsAppFloat/>. */
+/* Chat window for the AI support agent (backend/app/agent.py). Hidden while the backend has no Gemini key. */
 import { useEffect, useRef, useState } from 'react'
 import { Bot, X } from 'lucide-react'
 import { api } from './lib/api.js'

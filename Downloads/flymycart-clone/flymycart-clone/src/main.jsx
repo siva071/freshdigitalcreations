@@ -6,6 +6,7 @@ import { Capacitor } from '@capacitor/core'
 import './index.css'
 import { part, Safe } from './lib/renew.jsx'
 import { Header, Footer, WhatsAppFloat, MobileActionBar } from './components.jsx'
+import { ChatFloat } from './chat.jsx'
 import { HomePage } from './home.jsx'
 import { RatePage, OffersPage, SocialPage, TrackPage, SignInPage, SignUpPage, VendorPage, ProfilePage, LegalPage, NotFound } from './pages.jsx'
 import { CourierRoutePage, BlogIndexPage, BlogPostPage } from './seoPages.jsx'
@@ -143,7 +144,7 @@ function App() {
       <Route path="/admin/:section?" element={<React.Suspense fallback={<AdminStarting/>}><AdminPage/></React.Suspense>}/>
       <Route path="*" element={<NotFound/>}/>
     </Routes></Safe></PageColours>
-  <SiteOnly><Footer/></SiteOnly><SiteOnly shop={false}><WhatsAppFloat/><MobileActionBar/></SiteOnly></>
+  <SiteOnly><Footer/></SiteOnly><SiteOnly shop={false}><WhatsAppFloat/><ChatFloat/><MobileActionBar/></SiteOnly></>
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(<React.StrictMode><BrowserRouter><App/></BrowserRouter></React.StrictMode>)
