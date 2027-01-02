@@ -72,12 +72,26 @@ const Group = ({ title: name, children }) => <section aria-label={name} classNam
 const PhoneLink = ({ p }) => p ? <span className="flex flex-wrap gap-x-4"><a className="font-medium text-blue-700 hover:underline" href={`tel:${phoneOf(p)}`}>{phoneOf(p)}</a><a className="text-green-700 hover:underline" target="_blank" rel="noreferrer" href={`https://wa.me/${phoneOf(p).replace(/\D/g, '')}`}>WhatsApp</a></span> : null
 /** An address, with its Google Maps link as a link */
 const Address = ({ text }) => text ? text.split(/(https:\/\/www\.google\.com\/maps\?q=[-\d.,]+)/).map((x, i) => (i % 2 ? <a key={i} className="text-blue-700 underline" target="_blank" rel="noreferrer" href={x}>Open on the map</a> : x)) : null
+/** Paid by cash, UPI and so on: locked. Paid from the wallet: the price can still change, and the wallet follows. */
+const fixed = b => b.payment_status !== 'unpaid' && !(b.payment_method === 'wallet' && b.payment_status === 'paid')
+/** In the edit window: what the new amount means for the customer's wallet */
+function PriceHelp({ edit, set }) {
+  const { data } = useLoad(`/api/admin/bookings/${edit.id}/wallet`), b = edit.was, now = Number(edit.estimated_price) || 0
+  if (!data || fixed(b) || b.status === 'cancelled' || edit.status === 'cancelled') return null
+  const changed = now !== b.estimated_price, due = now - b.wallet_paid, part = Math.min(data.balance, due), coupon = edit.coupon_code.trim() !== b.coupon_code
+  if (coupon) return b.wallet_paid || data.balance ? <p role="status" className="rounded-lg bg-blue-50 p-4 text-slate-800 sm:col-span-2">Save the coupon first. Then open the booking again to see the new amount and use the wallet.</p> : null
+  if (!changed && (!due || !data.balance)) return null
+  return <div role="status" className="space-y-2 rounded-lg bg-blue-50 p-4 text-slate-800 sm:col-span-2">{changed && <p className="font-semibold">The price changes from {rupees(b.estimated_price)} to {rupees(now)}.</p>}
+    {due < 0 ? <p>{rupees(-due)} goes back to the customer's wallet when you save.</p> : due > 0 ? <><p>{b.wallet_paid > 0 && `${rupees(b.wallet_paid)} is already paid from the wallet. `}{rupees(due)} is still to pay. The customer has {rupees(data.balance)} in the wallet.</p>
+      {part > 0 ? <Check label={`Take ${rupees(part)} from the wallet now${due > part ? `. Then ${rupees(due - part)} is left to collect` : ''}`} checked={edit.from_wallet} onChange={v => set('from_wallet', v)} /> : <p>Collect it from the customer.</p>}{part > 0 && <p className="text-sm text-slate-600">Ask the customer first. The customer can also pay it in My account.</p>}</> : <p>The wallet has paid all of it.</p>}</div>
+}
 function Details({ b }) {
-  const size = [b.length_cm, b.width_cm, b.height_cm], cash = b.estimated_price - b.wallet_paid
+  const size = [b.length_cm, b.width_cm, b.height_cm], cash = b.estimated_price - b.wallet_paid, changed = b.price_was > 0 && b.price_was !== b.estimated_price
+  const open = b.payment_status === 'unpaid' && b.status !== 'cancelled' ? cash : 0, news = `Hello ${b.sender_name || b.user_name}, the price of your courier booking ${b.awb} is now ${rupees(b.estimated_price)} (before ${rupees(b.price_was)}).${open ? ` ${rupees(open)} is left to pay. You can pay it from your wallet in My account, or in cash.` : ' There is nothing more to pay.'}`
   return <><Group title="Shipment"><Facts rows={[['Courier', b.carrier], ['Type', b.shipment_type === 'domestic' ? 'Inside India' : 'International'], ['From', b.pickup_pincode || b.origin], ['To', b.shipment_type === 'domestic' ? b.delivery_pincode : b.destination_country], ['Contents', b.category], ['Weight', `${b.weight_kg} kg, billed ${b.chargeable_weight_kg} kg`], ['Box size', size.every(Boolean) ? `${size.join(' x ')} cm` : ''], ['Insurance', b.insurance ? 'Yes, the customer wants it' : 'No'], ['Booked on', `${dateOf(b.created_at)}, ${timeOf(b.created_at)}`], ['Notes from the customer', b.notes]]} /></Group>
     <div className="grid gap-5 sm:grid-cols-2"><Group title="Sender"><div className="space-y-4"><Facts rows={[['Name', b.sender_name || b.user_name], ['Phone', b.phone && <PhoneLink p={b.phone} />]]} /><Facts rows={[['Pickup address', b.pickup_address && <Address text={b.pickup_address} />]]} /><Facts rows={[['Account', b.user_name], ['Email', b.user_email]]} /></div></Group>
       <Group title="Receiver">{b.receiver_name || b.receiver_address ? <div className="space-y-4"><Facts rows={[['Name', b.receiver_name], ['Phone', b.receiver_phone && <PhoneLink p={b.receiver_phone} />]]} /><Facts rows={[['Address', b.receiver_address && <Address text={b.receiver_address} />]]} /></div> : <p className="text-slate-600">The customer did not give receiver details. Ask by phone.</p>}</Group></div>
-    <Group title="Price and payment"><Facts rows={[['Quoted rate', b.quoted_rate ? rupees(b.quoted_rate) : ''], ['Coupon', b.discount ? `${b.coupon_code}, ${rupees(b.discount)} off` : ''], [`GST ${b.gst_percent}%`, b.gst ? rupees(b.gst) : ''], ['Total', rupees(b.estimated_price)], ['Method', methodName[b.payment_method] || b.payment_method], ['Payment', title(b.payment_status)], ['Paid from wallet', b.wallet_paid ? rupees(b.wallet_paid) : ''], ['To collect', b.payment_status === 'unpaid' && b.status !== 'cancelled' ? rupees(cash) : '']]} /></Group></>
+    <Group title="Price and payment"><Facts rows={[['Quoted rate', b.quoted_rate ? rupees(b.quoted_rate) : ''], ['Coupon', b.discount ? `${b.coupon_code}, ${rupees(b.discount)} off` : ''], [`GST ${b.gst_percent}%`, b.gst ? rupees(b.gst) : ''], ['Price before the change', changed ? rupees(b.price_was) : ''], ['Total', rupees(b.estimated_price)], ['Method', methodName[b.payment_method] || b.payment_method], ['Payment', title(b.payment_status)], ['Paid from wallet', b.wallet_paid ? rupees(b.wallet_paid) : ''], ['To collect', open ? rupees(open) : '']]} />{changed && b.phone && b.status !== 'cancelled' && <a target="_blank" rel="noreferrer" href={`https://wa.me/${phoneOf(b.phone).replace(/\D/g, '')}?text=${encodeURIComponent(news)}`} className="mt-4 inline-flex items-center gap-2 font-semibold text-green-700 hover:underline"><MessageCircle size={18} />Tell the customer the new price on WhatsApp</a>}</Group></>
 }
 function BookingSettings({ onClose }) {
   const { data, err, reload } = useLoad('/api/admin/booking-settings')
@@ -100,7 +114,7 @@ export function Bookings() {
   const view = data.find(b => b.id === picked) // always the newest details
   const n = g => data.filter(b => GROUPS[g].includes(b.status)).length
   const rows = data.filter(b => (!group || GROUPS[group].includes(b.status)) && matches(q, b.awb, b.user_name, b.user_email, b.phone, place(b), b.receiver_name, b.sender_name, b.receiver_phone))
-  const open = b => setEdit({ id: b.id, awb: b.awb, was: b, status: b.status, location: '', carrier: b.carrier, estimated_price: b.estimated_price, insurance: b.insurance, payment_method: b.payment_method, payment_status: b.payment_status, payment_reference: '', coupon_code: b.coupon_code, reserved_awb: '' })
+  const open = b => setEdit({ id: b.id, awb: b.awb, was: b, status: b.status, location: '', carrier: b.carrier, estimated_price: b.estimated_price, insurance: b.insurance, payment_method: b.payment_method, payment_status: b.payment_status, payment_reference: '', coupon_code: b.coupon_code, reserved_awb: '', from_wallet: false })
   const save = async e => {
     e.preventDefault()
     const { id, awb, was, ...body } = edit
@@ -134,11 +148,12 @@ export function Bookings() {
       <Field label="Status"><select className={input} value={edit.status} onChange={e => set('status', e.target.value)}>{STATUS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Field>
       <Field label="Location" hint="Shown in tracking when the status changes." placeholder="Bengaluru hub" maxLength={120} value={edit.location} onChange={e => set('location', e.target.value)} />
       <Field label="Carrier" value={edit.carrier} maxLength={80} onChange={e => set('carrier', e.target.value)} />
-      <Field label="Amount (₹)" type="number" min="0" required value={edit.estimated_price} disabled={edit.was.payment_status !== 'unpaid'} onChange={e => set('estimated_price', e.target.value)} hint={edit.was.payment_status !== 'unpaid' ? 'Cannot change after payment.' : ''} />
+      <Field label="Amount (₹)" type="number" min="0" required value={edit.estimated_price} disabled={fixed(edit.was)} onChange={e => setEdit(f => ({ ...f, estimated_price: e.target.value, from_wallet: false }))} hint={fixed(edit.was) ? 'Cannot change after payment.' : ''} />
+      <PriceHelp edit={edit} set={set} />
       <Field label="Payment method"><select className={input} disabled={edit.was.payment_method === 'wallet'} value={edit.payment_method} onChange={e => set('payment_method', e.target.value)}>{METHODS.filter(([v]) => !v.startsWith('wallet') || v === edit.was.payment_method).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Field>
       <Field label="Payment status"><select className={input} value={edit.payment_status} onChange={e => set('payment_status', e.target.value)}><option value="unpaid">Unpaid</option><option value="paid">Paid</option><option value="refunded">Refunded</option></select></Field>
       <Field label="Payment reference" hint="UPI or Razorpay ID, if there is one." maxLength={80} value={edit.payment_reference} onChange={e => set('payment_reference', e.target.value)} />
-      <Field label="Coupon code" hint="The discount comes off the amount when you save." maxLength={40} disabled={edit.was.payment_status !== 'unpaid'} value={edit.coupon_code} onChange={e => set('coupon_code', e.target.value.toUpperCase())} />
+      <Field label="Coupon code" hint="The discount comes off the amount when you save." maxLength={40} disabled={fixed(edit.was)} value={edit.coupon_code} onChange={e => set('coupon_code', e.target.value.toUpperCase())} />
       <Field label="Use a reserved tracking ID" hint="Replaces the tracking ID with one you printed." maxLength={32} value={edit.reserved_awb} onChange={e => set('reserved_awb', e.target.value.toUpperCase())} />
       <Check label="Insurance opted" checked={edit.insurance} onChange={v => set('insurance', v)} />
       <div className="flex gap-3 sm:col-span-2"><Button type="submit" busy={busy}>Save booking</Button><Button tone="plain" onClick={() => setEdit(null)}>Cancel</Button></div></form></Modal>}

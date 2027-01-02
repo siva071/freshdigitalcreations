@@ -9,7 +9,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from .. import booking_money, documents, pricing
+from .. import booking_money, documents, pricing, wallet
 from ..database import get_db
 from ..deps import get_current_user, oauth2_scheme
 from ..models import Booking, QuoteRequest, TrackingEvent, User, WalletTransaction
@@ -115,7 +115,7 @@ def booking_summary(body: BookingSummaryIn, user: User = Depends(get_current_use
 @router.post("/bookings/confirm", response_model=BookingOut, status_code=201)
 def confirm_booking(body: BookingFormIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """The booking page: full details, GST, coupon and payment"""
-    db.scalar(select(User.id).where(User.id == user.id).with_for_update())  # one wallet change at a time
+    wallet.lock(db, user.id)
     bill = booking_money.bill(db, body, user, lock=True)
     if bill["coupon_error"]:
         raise HTTPException(409, bill["coupon_error"])
@@ -123,7 +123,9 @@ def confirm_booking(body: BookingFormIn, user: User = Depends(get_current_user),
         raise HTTPException(409, f"The price changed. The new total is ₹{bill['total']:,}. Look at the summary and confirm again.")
     if body.payment_method not in bill["methods"]:
         raise HTTPException(409, "This way to pay is not available now. Choose another one.")
-    data = body.model_dump(exclude={"total", "coupon", "carrier"})
+    if body.payment_method != "cod" and body.wallet_used is not None and body.wallet_used != min(bill["wallet"], bill["total"]):
+        raise HTTPException(409, "Your wallet balance changed. Look at the summary and confirm again.")
+    data = body.model_dump(exclude={"total", "coupon", "carrier", "wallet_used"})
     b = Booking(awb=_make_awb(db), user=user, carrier=bill["carrier"], chargeable_weight_kg=bill["chargeable_weight_kg"], estimated_price=bill["total"],
                 quoted_rate=bill["quoted"], discount=bill["discount"], coupon_code=bill["coupon"], gst_percent=bill["gst_percent"], gst=bill["gst"],
                 wallet_paid=0, payment_status="unpaid", status="booked", **data)
@@ -133,7 +135,7 @@ def confirm_booking(body: BookingFormIn, user: User = Depends(get_current_user),
         bill["_coupon"].used_count += 1
     db.flush()
     if body.payment_method != "cod":
-        booking_money.pay_from_wallet(db, b)
+        booking_money.pay_from_wallet(db, b, whole=body.payment_method == "wallet")
     _mark_quote_selected(db, user, body)
     db.commit()
     db.refresh(b)
@@ -158,10 +160,27 @@ def save_document(booking_id: int, name: str = Query(default="document", max_len
     return {"name": b.document_name}
 
 
+@router.post("/bookings/{booking_id}/wallet", response_model=BookingOut)
+def pay_open_amount(booking_id: int, amount: int = Body(embed=True, gt=0), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """My account: pay what is still open from the wallet, for example after the team changed the price"""
+    wallet.lock(db, user.id)
+    b = db.scalar(select(Booking).where(Booking.id == booking_id, Booking.user_id == user.id).with_for_update())
+    if b is None:
+        raise HTTPException(404, "Booking not found.")
+    if b.payment_status != "unpaid" or b.status in ("cancelled", "returned", "delivered") or not booking_money.settings(db)["wallet"]:
+        raise HTTPException(409, "This booking cannot be paid from the wallet now.")
+    if amount != min(wallet.balance(db, user.id), b.estimated_price - b.wallet_paid):
+        raise HTTPException(409, "The price or your wallet balance changed. Look at the new amount and try again.")
+    booking_money.pay_from_wallet(db, b)
+    db.commit()
+    db.refresh(b)
+    return b
+
+
 @router.get("/wallet")
 def my_wallet(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     rows = db.scalars(select(WalletTransaction).where(WalletTransaction.user_id == user.id).order_by(WalletTransaction.id.desc()).limit(50))
-    return {"balance": booking_money.balance(db, user), "items": [{"id": t.id, "amount": t.amount, "note": t.note, "created_at": t.created_at} for t in rows]}
+    return {"balance": wallet.balance(db, user.id), "on": booking_money.settings(db)["wallet"], "items": [{"id": t.id, "amount": t.amount, "note": t.note, "created_at": t.created_at} for t in rows]}
 
 
 @router.get("/bookings", response_model=list[BookingOut])

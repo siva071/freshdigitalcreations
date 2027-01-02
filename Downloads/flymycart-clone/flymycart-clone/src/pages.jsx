@@ -332,7 +332,15 @@ export function VendorPage() {
 export function ProfilePage() {
   const [me, setMe] = useState(null); const [bookings, setBookings] = useState([])
   const [orders, setOrders] = useState([]); const [err, setErr] = useState(''); const [wallet, setWallet] = useState(null)
+  const [note, setNote] = useState(''); const [paying, setPaying] = useState(0)
   const navigate = useNavigate()
+  const due = b => b.payment_status === 'unpaid' && !['cancelled', 'returned', 'delivered'].includes(b.status) ? b.estimated_price - b.wallet_paid : 0
+  const payNow = async (b, amount) => {
+    setPaying(b.id); setErr(''); setNote('')
+    try { await api(`/api/bookings/${b.id}/wallet`, { method: 'POST', auth: true, body: { amount } }); setNote(`₹${amount.toLocaleString('en-IN')} is paid from your wallet for ${b.awb}.`) } catch (e) { setErr(e.status ? e.message : 'We cannot reach the server. Refresh the page before you try again.') }
+    await Promise.all([api('/api/bookings', { auth:true }).then(setBookings), api('/api/wallet', { auth:true }).then(setWallet)]).catch(() => {})
+    setPaying(0)
+  }
   useEffect(() => {
     if (!isLoggedIn()) return
     api('/api/auth/me', { auth:true }).then(setMe).catch(e => {
@@ -353,7 +361,8 @@ export function ProfilePage() {
       <button className="btn border border-navy text-navy !py-2" onClick={() => { setToken(null); navigate('/signin') }}>Sign out</button>
     </div>
     <ErrBox msg={err}/>
-    {wallet && <details className="card mt-6 p-5"><summary className="cursor-pointer font-bold text-navy">Wallet balance ₹{wallet.balance.toLocaleString('en-IN')}</summary>{wallet.items.length ? <ul className="mt-3 divide-y divide-slate-200">{wallet.items.map(t => <li key={t.id} className="flex justify-between gap-4 py-2 text-slate-600"><span>{t.note}<span className="block text-sm text-slate-500">{new Date(t.created_at).toLocaleDateString('en-IN')}</span></span><b className={t.amount > 0 ? 'text-green-700' : 'text-navy'}>{t.amount > 0 ? '+' : '−'}₹{Math.abs(t.amount).toLocaleString('en-IN')}</b></li>)}</ul> : <p className="mt-3 text-slate-500">You can use it to pay for a booking. To add money, contact us.</p>}</details>}
+    {note && <p role="status" className="mt-4 rounded-xl bg-green-50 p-3 font-semibold text-green-900">{note}</p>}
+    {wallet && <details className="card mt-6 p-5"><summary className="cursor-pointer font-bold text-navy">Wallet balance ₹{wallet.balance.toLocaleString('en-IN')}</summary>{wallet.items.length ? <ul className="mt-3 divide-y divide-slate-200">{wallet.items.map(t => <li key={t.id} className="flex justify-between gap-4 py-2 text-slate-600"><span>{t.note}<span className="block text-sm text-slate-500">{new Date(t.created_at).toLocaleDateString('en-IN')}</span></span><b className={t.amount > 0 ? 'text-green-700' : 'text-navy'}>{t.amount > 0 ? '+' : '−'}₹{Math.abs(t.amount).toLocaleString('en-IN')}</b></li>)}</ul> : <p className="mt-3 text-slate-500">You can use it for courier bookings and {SHOP} orders. To add money, contact us.</p>}</details>}
     <h2 className="text-2xl font-black text-navy mt-10">My bookings</h2>
     {bookings.length === 0 ? <p className="text-slate-500 mt-2">No bookings yet. <Link className="text-brand font-bold" to="/shipping_rate">Get a quote and book</Link></p>
     : <div className="space-y-3 mt-4">{bookings.map(b => (
@@ -362,6 +371,10 @@ export function ProfilePage() {
           {b.carrier || b.shipment_type}{b.destination_country && ` to ${b.destination_country}`} · {b.chargeable_weight_kg} kg, ₹{b.estimated_price.toLocaleString('en-IN')}{b.gst > 0 && ' with GST'}</span></span>
         <span className="flex items-center gap-3"><span className="bg-blue-50 text-brand font-bold text-sm rounded-full px-3 py-1">{b.status.replaceAll('_',' ')}</span>
         <Link className="text-brand font-bold text-sm" to={`/track?awb=${b.awb}`}>Track it</Link></span>
+        {(b.wallet_paid > 0 || b.price_was > 0 || due(b) > 0) && <div className="flex w-full flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-200 pt-3 text-slate-600">
+          {b.price_was > 0 && b.price_was !== b.estimated_price && <b className="text-amber-800">The price changed from ₹{b.price_was.toLocaleString('en-IN')} to ₹{b.estimated_price.toLocaleString('en-IN')}</b>}
+          {b.wallet_paid > 0 && <span>₹{b.wallet_paid.toLocaleString('en-IN')} paid from your wallet</span>}{due(b) > 0 && <b className="text-navy">₹{due(b).toLocaleString('en-IN')} to pay</b>}
+          {due(b) > 0 && wallet?.on && wallet.balance > 0 && <button type="button" disabled={Boolean(paying)} onClick={() => payNow(b, Math.min(due(b), wallet.balance))} className="btn ml-auto bg-brand !px-5 !py-2 text-white disabled:opacity-60">{paying === b.id ? 'Please wait' : `Pay ₹${Math.min(due(b), wallet.balance).toLocaleString('en-IN')} from my wallet`}</button>}</div>}
       </div>))}</div>}
     <h2 className="text-2xl font-black text-navy mt-10">My {SHOP} orders</h2>
     {orders.length === 0 ? <p className="text-slate-500 mt-2">No {SHOP} orders yet. <Link className="text-brand font-bold" to="/shopza">Shop now</Link></p>

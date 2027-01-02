@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from .. import booking_money, documents, store
+from .. import booking_money, documents, store, wallet
 from ..config import ADMIN_PASSWORD, ADMIN_PASSWORD_RESET
 from ..database import get_db
 from ..models import (
@@ -80,7 +80,7 @@ def booking_out(b: Booking):
         "receiver_address": b.receiver_address, "status": b.status,
         "insurance": b.insurance, "payment_status": b.payment_status, "payment_method": b.payment_method,
         "coupon_code": b.coupon_code, "discount": b.discount, "sender_name": b.sender_name, "receiver_phone": b.receiver_phone, "notes": b.notes,
-        "quoted_rate": b.quoted_rate, "gst_percent": b.gst_percent, "gst": b.gst, "wallet_paid": b.wallet_paid, "document_name": b.document_name,
+        "quoted_rate": b.quoted_rate, "gst_percent": b.gst_percent, "gst": b.gst, "wallet_paid": b.wallet_paid, "price_was": b.price_was, "document_name": b.document_name,
         "created_at": _dt(b.created_at),
         "events": [{"id": e.id, "status": e.status, "description": e.description,
                     "location": e.location, "created_at": _dt(e.created_at)} for e in b.events],
@@ -108,7 +108,7 @@ def order_out(o: ShopzaOrder):
             "payment_method": o.payment_method, "delivery_country": o.delivery_country,
             "note": o.note, "created_at": _dt(o.created_at), "goods": o.goods, "discount": o.discount, "coupon_code": o.coupon_code, "shipping": o.shipping,
             "shipping_method": o.shipping_method, "handling": o.handling, "address": json.loads(o.address) if o.address else None,
-            "events": json.loads(o.events or "[]"), "payment_ref": o.payment_ref,
+            "events": json.loads(o.events or "[]"), "payment_ref": o.payment_ref, "wallet_paid": o.wallet_paid, "wallet_returned": o.wallet_returned,
             "items": [{"product_id": i.product_id, "product_name": i.product_name,
                        "unit_price": i.unit_price, "quantity": i.quantity} for i in o.items]}
 
@@ -146,6 +146,7 @@ class BookingUpdateIn(BaseModel):
     insurance: bool | None = None
     payment_status: Literal["unpaid", "paid", "refunded"] | None = None
     payment_method: Literal["cod", "cash", "upi", "card", "bank", "razorpay", "wallet", "wallet_cod"] | None = None
+    from_wallet: bool = False  # take the open amount from the customer's wallet
     payment_reference: str = Field(default="", max_length=80)
     coupon_code: str | None = Field(default=None, max_length=40)
     reserved_awb: str = Field(default="", max_length=32)  # swap in a pre-printed tracking ID
@@ -155,14 +156,17 @@ class BookingUpdateIn(BaseModel):
 
 @router.patch("/bookings/{booking_id}", dependencies=[Depends(require_admin_token)])
 def update_booking(booking_id: int, body: BookingUpdateIn, db: Session = Depends(get_db)):
-    b = db.get(Booking, booking_id)
+    if owner := db.scalar(select(Booking.user_id).where(Booking.id == booking_id)):
+        wallet.lock(db, owner)
+    b = db.get(Booking, booking_id, with_for_update={"of": Booking})
     if b is None:
         raise HTTPException(404, "Booking not found.")
+    price_before, status_before = b.estimated_price, b.payment_status
     if body.carrier is not None:
         b.carrier = body.carrier
     changes_price = (body.estimated_price is not None and body.estimated_price != b.estimated_price) or (
         body.coupon_code is not None and body.coupon_code.strip().upper() != b.coupon_code)
-    if changes_price and b.payment_status != "unpaid":
+    if changes_price and b.payment_status != "unpaid" and not (b.payment_method == "wallet" and b.payment_status == "paid"):
         raise HTTPException(409, "This booking is already paid, so the price and coupon cannot change.")
     if body.insurance is not None:
         b.insurance = body.insurance
@@ -194,13 +198,18 @@ def update_booking(booking_id: int, body: BookingUpdateIn, db: Session = Depends
             b.estimated_price -= off
             if b.quoted_rate:
                 booking_money.reprice(b)
-    if b.estimated_price < b.wallet_paid:
-        raise HTTPException(409, f"The customer already paid ₹{b.wallet_paid} from the wallet. The amount cannot be lower.")
-    if body.payment_status is not None and body.payment_status != b.payment_status:
+    if b.estimated_price != price_before:
+        booking_money.price_changed(db, b, price_before)
+    if body.from_wallet:
+        if b.payment_status != "unpaid" or "cancelled" in (b.status, body.status):
+            raise HTTPException(409, "There is nothing to take from the wallet for this booking.")
+        booking_money.pay_from_wallet(db, b)
+    # The form sends the old status again. After a price change that is not a wish to change it.
+    if body.payment_status is not None and body.payment_status not in (status_before, b.payment_status):
         if body.payment_status == "refunded" and b.payment_status != "paid":
             raise HTTPException(409, "Only a paid booking can be refunded.")
         if body.payment_status == "unpaid":  # correcting a mistake: remove the record it created
-            last = db.scalar(select(Payment).where(Payment.awb == b.awb).order_by(Payment.id.desc()).limit(1))
+            last = db.scalar(select(Payment).where(Payment.awb == b.awb, Payment.method != "wallet").order_by(Payment.id.desc()).limit(1))
             if b.payment_status == "refunded":
                 raise HTTPException(409, "This booking is already refunded.")
             if b.payment_method == "wallet":
@@ -246,6 +255,15 @@ def delete_booking(booking_id: int, db: Session = Depends(get_db)):
     documents.remove(db, b)
     db.delete(b); db.commit()
     return {"message": "Booking deleted.", "id": booking_id}
+
+
+@router.get("/bookings/{booking_id}/wallet", dependencies=[Depends(require_admin_token)])
+def booking_wallet(booking_id: int, db: Session = Depends(get_db)):
+    """What the customer of this booking has in the wallet"""
+    b = db.get(Booking, booking_id)
+    if b is None:
+        raise HTTPException(404, "Booking not found.")
+    return {"balance": wallet.balance(db, b.user_id)}
 
 
 @router.get("/bookings/{booking_id}/document", dependencies=[Depends(require_admin_token)])
@@ -398,9 +416,13 @@ class OrderUpdateIn(BaseModel):
 
 @router.patch("/orders/{order_id}", dependencies=[Depends(require_admin_token)])
 def update_order(order_id: int, body: OrderUpdateIn, db: Session = Depends(get_db)):
-    o = db.get(ShopzaOrder, order_id)
+    o = db.get(ShopzaOrder, order_id, with_for_update={"of": ShopzaOrder})
     if o is None:
         raise HTTPException(404, "Order not found.")
+    if o.wallet_returned and (body.status not in (None, "cancelled") or body.payment_status not in (None, "refunded", o.payment_status)):
+        raise HTTPException(409, "The wallet money of this order went back to the customer, so it cannot open again. The customer must place a new order.")
+    if o.payment_method == "wallet" and body.payment_status in ("pending", "failed"):
+        raise HTTPException(409, "The customer paid from the wallet. To give the money back, cancel the order.")
     if body.status is not None:
         if body.status not in ORDER_STATUSES:
             raise HTTPException(422, f"Status must be one of {ORDER_STATUSES}")
@@ -408,6 +430,8 @@ def update_order(order_id: int, body: OrderUpdateIn, db: Session = Depends(get_d
         store.add_event(o, body.status)
     if body.payment_status is not None:
         o.payment_status = body.payment_status
+    if "cancelled" == body.status or body.payment_status == "refunded":
+        store.return_wallet_money(db, o)
     db.commit(); db.refresh(o)
     return order_out(o)
 
@@ -417,6 +441,8 @@ def delete_order(order_id: int, db: Session = Depends(get_db)):
     o = db.get(ShopzaOrder, order_id)
     if o is None:
         raise HTTPException(404, "Order not found.")
+    if o.wallet_paid and not o.wallet_returned and o.status != "delivered":
+        raise HTTPException(409, "The customer paid from the wallet. Cancel the order first, so the money goes back.")
     db.delete(o); db.commit()
     return {"message": "Order deleted.", "id": order_id}
 
@@ -429,6 +455,7 @@ class StoreIn(BaseModel):
     min_order: int = Field(ge=0, le=10_000_000)
     cod: bool
     cod_limit: int = Field(ge=0, le=10_000_000)  # 0 = no limit
+    wallet: bool = True
     packing_weight: float = Field(ge=0, le=50)
     default_weight: float = Field(gt=0, le=50)
 
