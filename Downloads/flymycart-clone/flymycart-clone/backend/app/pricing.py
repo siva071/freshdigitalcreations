@@ -63,6 +63,15 @@ def _covers(spec: str, pin: int, areas: set[str]) -> bool:
     return spec in areas
 
 
+def place_of(db: Session, pin: int) -> dict:
+    """City and state of a pincode for the customer's form. The smallest range is the most exact one."""
+    rows = db.scalars(select(AdminRow).where(AdminRow.kind == "pincode", AdminRow.active, AdminRow.lo <= pin, AdminRow.hi >= pin)
+                      .order_by(AdminRow.hi - AdminRow.lo, AdminRow.id)).all()
+    found = [json.loads(r.data) for r in rows]
+    # "Delhi - Metro/Tier1": the customer sees only the state, not the price category
+    return {"state": found[0]["state"].rsplit(" - ", 1)[0].strip() if found else "", "city": next((d["city"] for d in found if d.get("city")), "")}
+
+
 def _in_india(db: Session, b) -> tuple[list[dict], float] | None:
     if not (b.pickup_pincode.isdigit() and b.delivery_pincode.isdigit()):
         return None

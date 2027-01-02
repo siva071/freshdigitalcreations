@@ -96,6 +96,7 @@ class Pincode(Row):
     start: int = Field(ge=100_000, le=999_999)
     end: int = Field(ge=100_000, le=999_999)
     state: Name  # "Delhi - Metro/Tier1": the part after the last " - " is the area
+    city: Short = ""
 
 
 class Video(Row):
