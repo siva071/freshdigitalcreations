@@ -150,3 +150,20 @@ def website_info(db: Session, topic: str, query: str = ""):
         out["pages"] = pages(db, words)
     names = site(db)
     return json.loads(rename(json.dumps(out, ensure_ascii=False), names))
+
+
+# Pages of the website (src/main.jsx). An answer may only link to these, a published page or a product on sale.
+PATHS = {"", "/shipping_rate", "/domestic-quote", "/shopza", "/offers", "/social", "/track", "/signin", "/signup", "/vendor", "/profile", "/terms", "/privacy", "/blog", "/seo"}
+
+
+def real_links(db: Session, text: str) -> str:
+    """Removes links to pages of our website that do not exist. The AI sometimes invents one."""
+    def check(m: re.Match) -> str:
+        path = re.split(r"[?#]", m[1])[0].rstrip("/")
+        if path in PATHS:
+            return m[0]
+        if path.startswith("/seo/") and db.scalar(select(SeoPage.id).where(SeoPage.slug == path[5:], SeoPage.status == "published")):
+            return m[0]
+        product = re.match(r"/shopza/p/(\d{1,9})(-|$)", path)
+        return m[0] if product and db.scalar(select(Product.id).where(Product.id == int(product[1]), Product.is_active)) else ""
+    return re.sub(re.escape(SITE_URL) + r"((?:/[^\s<>\"')]*[^\s<>\"').,;:!?])?)", check, text).strip()
